@@ -99,16 +99,17 @@ Use a multimeter, and leave servos and brain unplugged. A bench supply set to 7.
 | Step | Do this | Expect |
 | --- | --- | --- |
 | 1 | Before any power, measure resistance from TP1, TP2 and TP3 to TP4 | No short circuit |
-| 2 | Leave the charger unplugged. Check the battery plug: "+" on the battery meets "+" on the board | Match. Stop if not. The board survives a reversed battery, but the charger may not |
-| 3 | Power on, switch on, measure TP1 | About the supply voltage |
-| 4 | Measure TP2 | 4.8 to 5.2 V, LED D7 lit |
-| 5 | With the brain still unplugged, join socket hole D0 to TP2 through a 1k resistor. This turns servo power on | 5.75 to 6.25 V on both 6 V pins of J7, LEDs D8 and D9 lit |
-| 6 | Charger module, not yet connected: feed it USB-C | 8.4 V, **not** 12.6 V, and a current setting of 1 A or less |
-| 7 | One servo plug: compare its wires with the board. Ground must meet the pin marked GND | If it is reversed, lift the pins out of the plastic housing and swap the two outer ones |
-| 8 | One servo at a time, then the rest | Each one answers |
-| 9 | With the balance sensor fitted, run `tiltcheck` from the [firmware guide](../../firmware/README.md): flat, front lifted, left side lifted | The check passes. Until then the servos stay limp |
+| 2 | Read the battery label, then measure the battery by itself | The label says 2S, 7.6 V. The meter reads between 6 V and 8.8 V. Never connect a battery that reads higher: it has too many cells and would destroy parts |
+| 3 | Leave the charger unplugged. Check the battery plug: "+" on the battery meets "+" on the board | Match. Stop if not. The board survives a reversed battery, but the charger may not |
+| 4 | Power on, switch on, measure TP1 | About the supply voltage |
+| 5 | Measure TP2 | 4.8 to 5.2 V, LED D7 lit |
+| 6 | With the brain still unplugged, join socket hole D0 to TP2 through a 1k resistor. This turns servo power on | 5.75 to 6.25 V on both 6 V pins of J7, LEDs D8 and D9 lit |
+| 7 | Charger module, not yet connected: feed it USB-C | 8.4 V, **not** 12.6 V, and a current setting of 1 A or less |
+| 8 | One servo plug: compare its wires with the board. Ground must meet the pin marked GND | If it is reversed, lift the pins out of the plastic housing and swap the two outer ones |
+| 9 | One servo at a time, then the rest | Each one answers |
+| 10 | With the balance sensor fitted, run `tiltcheck` from the [firmware guide](../../firmware/README.md): flat, front lifted, left side lifted | The check passes. Until then the servos stay limp |
 
-**Step 7 matters.** The servo's datasheet gives the pin order, but it has not been compared with a real plug yet. A reversed plug can damage the servo and the board.
+**Step 8 matters.** The servo's datasheet gives the pin order, but it has not been compared with a real plug yet. A reversed plug can damage the servo and the board.
 
 ## If something fails
 
