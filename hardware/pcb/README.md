@@ -74,9 +74,9 @@ The balance sensor lies flat with its chip facing **up**. It hangs from its pin 
 This comes from the usual GY-521 layout, where X points away from the pin row and VCC is pin 1. It was compared with [another project that checked its fitted module](https://github.com/laurigates/mcu-tinkering-lab/pull/770), not with ours. Copies from different makers could differ, so check yours in two steps:
 
 1. **Before soldering:** hold it above the board with the chip up and VCC over the VCC hole. X must point to the front edge and Y to the penguin's left. If not, change the sensor direction setting in the firmware.
-2. **With firmware running and servos off:** read the acceleration. Flat gives about +1 g on Z. Lifting the front edge makes X positive. Lifting the penguin's left side makes Y positive.
+2. **With firmware running and servos limp:** type `tiltcheck` and follow it, as described in the [firmware guide](../../firmware/README.md). The penguin refuses to stand until this passes. Flat gives about +1 g on Z. Lifting the front edge makes X positive. Lifting the penguin's left side makes Y positive.
 
-**Don't let the penguin balance until step 2 passes.** A wrong sign makes it push itself over.
+A wrong sign would make it push itself over.
 
 ## Soldering order
 
@@ -104,6 +104,7 @@ Use a multimeter, and leave servos and brain unplugged. A bench supply set to 7.
 | 6 | Charger module, not yet connected: feed it USB-C | 8.4 V, **not** 12.6 V, and a current setting of 1 A or less |
 | 7 | One servo plug: compare its wires with the board. Ground must meet the pin marked GND | If it is reversed, lift the pins out of the plastic housing and swap the two outer ones |
 | 8 | One servo at a time, then the rest | Each one answers |
+| 9 | With the balance sensor fitted, run `tiltcheck` from the [firmware guide](../../firmware/README.md): flat, front lifted, left side lifted | The check passes. Until then the servos stay limp |
 
 **Step 7 matters.** The servo's datasheet gives the pin order, but it has not been compared with a real plug yet. A reversed plug can damage the servo and the board.
 
