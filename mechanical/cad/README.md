@@ -9,8 +9,8 @@
 
 | Check | Result |
 | --- | --- |
-| Printed parts | 32 pieces, about 172 g in PLA |
-| Whole robot | about 415 g, limit 420 g (estimate, with 25 g allowed for wires and screws) |
+| Printed parts | 32 pieces, about 170 g in PLA |
+| Whole robot | about 413 g, limit 420 g (estimate, with 25 g allowed for wires and screws) |
 | Hips 44 mm apart | Fit, with about 9 mm between the two hip brackets |
 | Legs, 20° sideways and 30° forward and back | Clear, tightest gap 0.7 mm, next to the hip servos and the charger |
 | Head, 45° left and right | Clear, 0.3 mm gap at the neck |
@@ -18,6 +18,24 @@
 | Main board, 84 x 58 mm | Fits, about 1 mm from the shell at the corners. It can't get wider |
 
 These are checks on a computer model with about 0.8 mm detail. They don't replace a test print.
+
+## How far the joints can move
+
+Checked on the model in 5° steps. The walking software has to stay inside these.
+
+| Movement | Safe range, each way |
+| --- | --- |
+| Hip roll (leg sideways) | 20° |
+| Hip pitch (leg forward and back) | 30° |
+| Ankle | 30° |
+| Hip pitch and ankle added together | 30°, or the foot can hit the lower edge of the body |
+| Both legs tilting inward, added together | 1°, because the feet are only 2 mm apart |
+
+Leaning both legs the same way is fine. For example, one leg 10° inward needs the other at least 9° outward.
+
+## Stand
+
+The penguin tips over when its motors are off, because its soles are rounded. `limits.py` also makes a separate stand that holds the body by its lower edge, so the legs carry nothing. It uses about 50 g of plastic and adds no weight to the robot.
 
 ## The servo (Feetech SCS0009)
 
@@ -38,8 +56,8 @@ These are checks on a computer model with about 0.8 mm detail. They don't replac
 | Beak | 1 | 4.0 | 37 x 34 x 28 |
 | Eyes | 2 | 0.8 | 17 x 11 x 17 |
 | Head tuft | 1 | 1.4 | 37 x 13 x 19 |
-| Body shell | 1 | 26.3 | 122 x 121 x 86 |
-| Belly hatch | 1 | 6.5 | 79 x 22 x 77 |
+| Body shell | 1 | 25.3 | 122 x 121 x 77 |
+| Belly hatch | 1 | 5.5 | 79 x 18 x 64 |
 | Flippers | 2 | 4.2 | 35 x 29 x 58 |
 | Flipper caps | 2 | 0.3 | 10 x 12 x 12 |
 | Leg, main half | 2 | 11.2 | 21 x 28 x 73 |
@@ -67,7 +85,6 @@ These are checks on a computer model with about 0.8 mm detail. They don't replac
 - Openings for the main board's USB port and switch, once the board layout is done.
 - A clear window for the camera eye, and whether the camera's short cable reaches it. The camera sits in the back of the eye, and its board is clipped just behind.
 - The shell is only 0.8 mm thick to save weight. A test print has to show whether that is strong enough.
-- The feet are only 2 mm apart, so both legs can't tilt inward at once. The walking software needs to respect that.
 - One printed hip joint with a real servo, before printing the rest.
 
 ## Rebuild it
@@ -80,5 +97,7 @@ mkdir out
 python penguin_fit.py 0.8 out
 python fit_render.py out /full/path/picture.png front 0 900 1150 40
 ```
+
+`python limits.py 0.9 out` checks the joint limits and writes `stand.stl`.
 
 The first script writes one STL per piece and a report, `fit.json`. In the render command, `front` can also be `cut` or `explode`, and the next number is the viewing angle.

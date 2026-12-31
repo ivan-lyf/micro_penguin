@@ -25,8 +25,8 @@
   "camera": 56.3,
   "head board": 57.1
  },
- "sweep_cuts_above_hem_mm3": 447.0,
- "shell_removed_pct": 16.0,
+ "sweep_cuts_above_hem_mm3": 0.0,
+ "shell_removed_pct": 19.6,
  "removed_top_z": 50.8,
  "magnets": [
   [
@@ -181,11 +181,11 @@
    "color": "F6F6F4"
   },
   "body": {
-   "g": 26.3,
+   "g": 25.3,
    "size": [
     122,
     121,
-    86
+    77
    ],
    "pieces": 1,
    "piece_at": [],
@@ -193,11 +193,11 @@
    "color": "86C3EE"
   },
   "belly hatch": {
-   "g": 6.5,
+   "g": 5.5,
    "size": [
     79,
-    22,
-    77
+    18,
+    64
    ],
    "pieces": 1,
    "piece_at": [],
@@ -464,14 +464,14 @@
    "color": "3A3F47"
   }
  },
- "printed_total_g": 170.3,
+ "printed_total_g": 168.2,
  "electronics_g": 217.8,
  "wires_screws_g": 25,
- "total_g": 413.0,
+ "total_g": 411.0,
  "com_mm": [
   -0.4,
   -1.6,
-  83.3
+  83.5
  ],
  "boxes": {
   "ankle servo R": [

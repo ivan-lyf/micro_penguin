@@ -3,7 +3,7 @@ Change P and rerun: python penguin_fit.py VOXEL OUTDIR"""
 import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
 P=dict(height=210, wall=0.8, wall_head=0.8, wall_leg=1.0, hip_half=22, ankle_z=18.5, leg=45,      # sizes from docs/concept-design.md
-  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=55, shoulder_x=52.5, bottom_z=33, gap=0.25,
+  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=55, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
   ear_mid=4.85, ear_t=1.6, hole=14.25, tip=15.7, # along the shaft from the case centre: ear plane, shaft tip; screw holes +-14.25 along the case
   horn_r=6.2, horn_t=2.0, hub_r=3.2, hub_len=2.4, horn_hole=4.7,   # pocket for a small printed adapter; only the adapter depends on the real horn
@@ -157,7 +157,7 @@ for k in range(3):                       # linear interpolation, one axis at a t
 sw=cf.astype(np.float32)
 rep['sweep_to_part']={k:round(float(samp(sw,pts(*parts[k],chf.get(k,0))).min()),1) for k in fixed}
 # shell -------------------------------------------------------------------
-shell=np.maximum(body,-inner); hs=np.clip((np.abs(G[0])-28)/14,0,1); hem=P['bottom_z']+18*hs*hs*(3-2*hs); keep=np.maximum(P['clear']-sw,hem-G[2]); rep['sweep_cuts_above_hem_mm3']=round(float(((shell<0)&(P['clear']-sw>0)&(G[2]>hem+.5)).sum())*vox**3,1)
+shell=np.maximum(body,-inner); hs=np.clip((np.abs(G[0])-28)/14,0,1); hem=P['bottom_z']+(P['side_z']-P['bottom_z'])*hs*hs*(3-2*hs); hem=np.minimum(hem+7*np.clip(-(G[1]+15)/15,0,1),P['side_z']); keep=np.maximum(P['clear']-sw,hem-G[2]); rep['sweep_cuts_above_hem_mm3']=round(float(((shell<0)&(P['clear']-sw>0)&(G[2]>hem+.5)).sum())*vox**3,1)
 rep['shell_removed_pct']=round(100*float(((shell<0)&(keep>0)).sum()/(shell<0).sum()),1)
 rep['removed_top_z']=round(float((G[2]+0*shell)[(shell<0)&(keep>0)].max()),1)
 shell=np.maximum(shell,keep)
