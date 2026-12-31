@@ -89,7 +89,7 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 **A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. It has to stay up and stay calm at five different delays, cover at least 50 cm in 20 s, and make at least half of the turn it is told to, both ways.
 
-Neither walk is cleared. `walk-v2.bin` is the better one, but it works the motors too hard when turning at the two longest delays, and no real motor has been measured yet. `walk-v1.bin` rocks or falls at some delays.
+No walk is cleared yet, because no real motor has been measured. `walk-v3.bin` is the one to use in simulation. It passes at delays up to 10 ms, is right at the effort limit at 14 ms, and fails at 18 ms. `walk-v2.bin` turns more strongly and takes slightly harder shoves, but works the motors harder. `walk-v1.bin` rocks or falls at some delays.
 
 Once a cleared walk is loaded, `status` says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
@@ -132,7 +132,7 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (4 to 40 cm in 20 s) and drifts to one side, by up to 90°. It is a stand-in for the trained walk |
-| The trained walk | `walk-v2.bin` runs in the robot's own code in simulation: it stands calmly, walks, turns, stays within about 20° of straight ahead over 20 s, and takes small shoves. It stays up at every delay tested, from 2 to 18 ms. Two things keep it simulation only: at 14 and 18 ms, 20 s of turning works a motor at 1.3 to 1.5 times what it can keep up, and no real motor has been measured |
+| The trained walk | `walk-v3.bin` runs in the robot's own code in simulation: it stands calmly, walks, turns, stays within about 15° of straight ahead over 20 s, and takes small shoves. It stays up at every delay tested, from 2 to 18 ms. Three things to know: at 14 ms it is right at the limit of what the motors can keep up, and at 18 ms well over it. On a slippery floor it makes less than half of the turn it is told to. No real motor has been measured, so it is simulation only |
 | Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |
 | Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |
 | Motor messages | Match the published format. The register list is for this motor family, not this exact motor, so try one motor first |

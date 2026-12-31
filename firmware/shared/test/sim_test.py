@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 SIMPLE = "simple" in sys.argv
 # The trained walk to test. Name another .bin file on the command line to test that instead.
 WALK_FILE = pathlib.Path(next((a for a in sys.argv[2:] if a.endswith(".bin")),
-                              ROOT / "training/rl/policies/walk-v2.bin"))
+                              ROOT / "training/rl/policies/walk-v3.bin"))
 sys.path += [str(ROOT / p) for p in ("training/waddle", "training/rl/src", "firmware/tools")]
 import policy_file
 
