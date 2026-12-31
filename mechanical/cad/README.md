@@ -57,7 +57,7 @@ Degrees. The first column of numbers fits the model as drawn, with a gap of at l
 | Flippers, front to back | From 105 back to 180 forward and up, about 1 mm clear | The servo's own range | Flippers cannot move sideways |
 | Head, left and right | 45 | Seam shape | |
 
-The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 70 mm from the shoulder. The flippers are solid arms, and each hub turns inside a thick ring in the shell, so the small servo does not carry the load alone. That ring has not been load tested, and the shoulder is 118 mm above the floor when standing.
+The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 70 mm from the shoulder. The flippers are solid arms, and each hub turns inside a thick ring in the shell, so the small servo does not carry the load alone. That ring has not been load tested. The shoulder is 118 mm above the floor when standing.
 
 ## The leg servo
 
