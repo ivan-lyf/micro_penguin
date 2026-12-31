@@ -1,6 +1,6 @@
 # Test one small servo: strength and horn size
 
-The flippers push the penguin up from its back, using one Feetech SCS0009 each. In simulation this works in about 9 of 10 falls if the servo gives its full label strength, and better with 25% more. Nobody we know of has published a measured strength. This test takes about 30 minutes.
+The flippers push the penguin up from its back, using one Feetech SCS0009 each. In simulation this works in about 9 of 10 falls, and more often with a stronger servo. One of our two simulations gets there with two thirds of the label strength, the other was run at full strength, so the real number matters. Nobody we know of has published a measured strength. This test takes about 30 minutes.
 
 **This guide has not been tried on real hardware.** The program builds for the chip and passed a run against a pretend servo.
 
