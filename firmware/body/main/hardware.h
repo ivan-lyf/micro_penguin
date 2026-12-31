@@ -36,8 +36,10 @@ int link_read(uint8_t* buf, int size);     // returns at once
 void link_write(const uint8_t* buf, int size);
 bool tilt_check_saved();                   // passed before, with the same kImuMount
 void tilt_check_save(bool passed);
-float balance_saved();                     // mm
-void balance_save(float mm);
-const uint8_t* policy_data(size_t* size);  // the "policy" area of the flash
+// Settings typed in by the owner, kept without power. 0 if never saved.
+//   "balance" mm, "fix7" and "fix8" flipper corrections in degrees, "flip_ok" 1 after the end check
+float saved(const char* name);
+void save(const char* name, float value);
+const uint8_t* policy_data(const char* area, size_t* size);  // "policy" or "moves" in the flash
 
 }  // namespace hw

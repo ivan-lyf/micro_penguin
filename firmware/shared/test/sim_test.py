@@ -387,13 +387,20 @@ def straight(delay):
            f"{s.state}, ends {yaw:.0f} degrees off course after 20 s")
 
 
+# How hard a floor resists a foot turning on the spot, in metres. Nobody has measured it: these are
+# estimates for the hardest indoor floor the penguin is meant for, and for carpet.
+HARD_FLOOR, CARPET = 0.003, 0.005
+
+
 def readiness():
     """Is the trained walk fit for a real robot? The delay between reading the sensors and
     the motors moving isn't known yet, so it has to stay calm at all of them. It also has to
     do at least half of what it is told, because a walk that only shuffles is calm too."""
     fit = True
-    for ms in (2, 6, 10, 14, 18):
-        s, effort_standing = stand(policy=trained(), delay_ms=ms), 0.0
+    for ms, twist in [(ms, HARD_FLOOR) for ms in (2, 6, 10, 14, 18)] + [(ms, CARPET) for ms in (2, 10, 18)]:
+        s, effort_standing = Sim(policy=trained(), delay_ms=ms), 0.0
+        s.m.geom_friction[:, 1] = twist
+        set_down(s)
         heat = []
         if s.state == "standing":
             s.heat()
@@ -415,8 +422,8 @@ def readiness():
             heat.append(s.heat())
         ok = (s.state == "walking" and effort_standing < 0.5 and max(effort_walking, effort()) < 1.2
               and cm >= 50 and min(left, right) >= 143)
-        fit &= ok
-        results.append((None, f"{ms:2} ms delay", f"{'good' if ok else 'NOT GOOD ENOUGH'}: {s.state}, {cm:.0f} cm ahead in 20 s, "
+        fit &= ok or twist == CARPET  # carpet is only information
+        results.append((None, f"{ms:2} ms delay, {'carpet' if twist == CARPET else 'hard floor'}", f"{'good' if ok else 'NOT GOOD ENOUGH'}: {s.state}, {cm:.0f} cm ahead in 20 s, "
                         f"turns {left:.0f} left and {right:.0f} right in 10 s, effort {effort_standing:.1f} standing, "
                         f"{effort_walking:.1f} walking, {effort():.1f} after turning, true motor push "
                         + " ".join(f"{h:.2f}" for h in heat)))

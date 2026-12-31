@@ -23,7 +23,7 @@ const char* Policy::load(const uint8_t* data, size_t size) {
   uint16_t h[6];
   memcpy(h, data + 4, sizeof h);
   if (h[0] != 1) return "unknown version";
-  if (h[1] != kObs || h[2] != kAct) return "wrong number of inputs or outputs";
+  if (h[1] != inputs_ || h[2] != outputs_) return "wrong number of inputs or outputs";
   if (h[3] < 1 || h[3] > kMaxLayers) return "wrong number of layers";
   if (h[4] > 2) return "unknown activation";
   if (h[5] > 1) return "unknown mark";
@@ -37,10 +37,10 @@ const char* Policy::load(const uint8_t* data, size_t size) {
     at += 4 * n;
     return p;
   };
-  const float* head = take(1 + 2 * kAct + 2 * kObs);
+  const float* head = take(1 + 2 * outputs_ + 2 * inputs_);
   if (!head) return "file is cut short";
   Layer ls[kMaxLayers];
-  int width = kObs;
+  int width = inputs_;
   for (int i = 0; i < h[3]; ++i) {
     if (size - at < 4) return "file is cut short";
     uint16_t d[2];
@@ -52,20 +52,20 @@ const char* Policy::load(const uint8_t* data, size_t size) {
     if (!ls[i].w || !ls[i].b) return "file is cut short";
     width = d[1];
   }
-  if (width != kAct) return "layer sizes don't match";
-  const float* test = take(kObs + kAct);
+  if (width != outputs_) return "layer sizes don't match";
+  const float* test = take(inputs_ + outputs_);
   if (!test || size - at < 4) return "file is cut short";
   uint32_t want;
   memcpy(&want, data + at, 4);
   if (crc32(data, at) != want) return "checksum is wrong";
-  if (!finite(head, 1 + 2 * kAct + 2 * kObs)) return "bad number in the header";
+  if (!finite(head, 1 + 2 * outputs_ + 2 * inputs_)) return "bad number in the header";
   gait_hz_ = head[0];
   scale_ = head + 1;
-  pose_ = scale_ + kAct;
-  mean_ = pose_ + kAct;
-  std_ = mean_ + kObs;
+  pose_ = scale_ + outputs_;
+  mean_ = pose_ + outputs_;
+  std_ = mean_ + inputs_;
   if (gait_hz_ < 0 || gait_hz_ > 5) return "gait frequency is out of range";
-  for (int i = 0; i < kObs; ++i)
+  for (int i = 0; i < inputs_; ++i)
     if (std_[i] < 1e-6f) return "a normalisation value is zero";
   memcpy(layer_, ls, sizeof ls);
   activation_ = h[4];
@@ -73,10 +73,10 @@ const char* Policy::load(const uint8_t* data, size_t size) {
   layers_ = h[3];
 
   // The training computer stored one worked example. We must get the same answer.
-  float out[kAct];
+  float out[kMoveAct];
   bool same = run(test, out);
-  for (int i = 0; same && i < kAct; ++i)
-    same = std::fabs(out[i] - test[kObs + i]) < 1e-3f;
+  for (int i = 0; same && i < outputs_; ++i)
+    same = std::fabs(out[i] - test[inputs_ + i]) < 1e-3f;
   if (!same) {
     layers_ = 0;
     return "worked example gave a different answer";
@@ -87,7 +87,7 @@ const char* Policy::load(const uint8_t* data, size_t size) {
 bool Policy::run(const float* obs, float* act) const {
   if (!ok()) return false;
   const float* x = buf_[0];
-  for (int i = 0; i < kObs; ++i) buf_[0][i] = clip((obs[i] - mean_[i]) / std_[i], 5.f);
+  for (int i = 0; i < inputs_; ++i) buf_[0][i] = clip((obs[i] - mean_[i]) / std_[i], 5.f);
   for (int l = 0; l < layers_; ++l) {
     const Layer& L = layer_[l];
     float* y = buf_[(l + 1) & 1];
@@ -103,8 +103,8 @@ bool Policy::run(const float* obs, float* act) const {
     }
     x = y;
   }
-  if (!finite(x, kAct)) return false;
-  for (int i = 0; i < kAct; ++i) act[i] = clip(x[i], 1.f);
+  if (!finite(x, outputs_)) return false;
+  for (int i = 0; i < outputs_; ++i) act[i] = clip(x[i], 1.f);
   return true;
 }
 

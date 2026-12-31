@@ -8,7 +8,7 @@
 
 namespace penguin {
 
-enum class Mode : uint8_t { kRelax = 0, kStand = 1, kWalk = 2, kRest = 3 };
+enum class Mode : uint8_t { kRelax = 0, kStand = 1, kWalk = 2, kRest = 3, kSit = 4 };
 enum class Gesture : uint8_t { kNone = 0, kFlap = 1, kWave = 2, kWiggle = 3 };
 
 struct Command {       // head to body, about 10 times a second
@@ -21,7 +21,7 @@ struct Command {       // head to body, about 10 times a second
 };
 
 enum class State : uint8_t { kStarting, kRelaxed, kStandingUp, kStanding, kWalking,
-                             kResting, kStopped };
+                             kResting, kStopped, kFallen, kGettingUp, kSittingDown, kSeated };
 
 enum Fault : uint16_t {
   kFaultFell = 1, kFaultOverload = 2, kFaultServoLost = 4, kFaultImu = 8,

@@ -29,7 +29,20 @@ The file does not carry the joint limits. After the policy has answered, the chi
 3. If right hip roll minus left hip roll is over 1°, take half of the extra off each leg. Otherwise the feet touch.
 4. Move each joint at most 0.20 rad from its last target.
 
-The numbers are in [penguin_config.h](include/penguin_config.h).
+## The second file, for getting up and sitting
+
+`moves.bin` has the same layout with 39 inputs and 8 outputs: the six legs, then the left and right flipper. The gait frequency and action scale are not used. Write 0 and 1.
+
+The inputs are plain units, and the file's mean and spread do the scaling. In order: gyro in rad/s (3), direction of gravity (3), joint angles minus the default pose (8), joint speeds in rad/s (8), the previous outputs (8), the goal (0 stand, 1 sit), and the last targets minus the default pose (8). With mean 0, the scaling in [the training guide](../../training/moves/firmware-interface.md) means a spread of 4, 1, 0.8, 5, 1, 1 and 0.8.
+
+After the network has answered, the chip does this, in this order. Training must do the same.
+
+1. An output of 1 is the joint's upper limit, -1 the lower one and 0 the default pose.
+2. If hip pitch plus ankle is below -35° or above 50°, change the ankle until it isn't.
+3. The same rule for the hip rolls as above.
+4. Move 30% of the way from the last target, and at most 0.20 rad.
+
+The numbers for both are in [penguin_config.h](include/penguin_config.h).
 
 `training/rl` writes this file. To check one without the robot:
 

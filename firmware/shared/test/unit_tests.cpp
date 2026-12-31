@@ -5,6 +5,7 @@
 #include <functional>
 #include <vector>
 
+#include "penguin/bench.h"
 #include "penguin/tilt_check.h"
 #include "penguin/body.h"
 #include "penguin/brain.h"
@@ -73,8 +74,8 @@ static void servo_messages() {
   CHECK(!scs::parse_feedback(h, 14, 3, kScs0009, &f));  // the wrong kind is noticed
   for (int j = 0; j < kNumLegs; ++j) {
     CHECK(near(scs::to_rad(j, scs::to_steps(j, 0.3f)), 0.3f, 0.003f));
-    CHECK(near(scs::to_rad(j, scs::to_steps(j, 9.f)), kJoints[j].max, 0.003f));
-    CHECK(near(scs::to_rad(j, scs::to_steps(j, NAN)), kJoints[j].min, 0.003f));
+    CHECK(near(scs::to_rad(j, scs::to_steps(j, 9.f)), kJoints[j].reach_max, 0.003f));
+    CHECK(near(scs::to_rad(j, scs::to_steps(j, NAN)), kJoints[j].reach_min, 0.003f));
   }
 }
 
@@ -211,8 +212,9 @@ struct Robot {  // perfect servos: they go where they are told
   float forward = 0, turn = 0;
   bool talking = true;
   float biggest_step = 0;
-  explicit Robot(const Policy* p = nullptr) {
-    body.begin(p);
+  explicit Robot(const Policy* p = nullptr, const Policy* moves = nullptr) {
+    body.begin(p, moves);
+    in.flippers_checked = moves;
     in.imu_ok = in.tilt_checked = true;
     in.volts = 7.8f;
     for (auto& s : in.servo) { s.ok = true; s.celsius = 30; s.angle = 0.1f; }
@@ -230,9 +232,14 @@ struct Robot {  // perfect servos: they go where they are told
       for (int j = 0; j < kNumLegs; ++j) {
         if (was.torque && out.torque)
           biggest_step = fmaxf(biggest_step, std::fabs(out.target[j] - was.target[j]));
-        CHECK(out.target[j] >= kJoints[j].min && out.target[j] <= kJoints[j].max);
+        // Getting up may go further than walking, and so may the first steps back from it.
+        const auto& J = kJoints[j];
+        CHECK(out.target[j] >= (in.flippers_checked ? J.reach_min : J.min) - 1e-5f &&
+              out.target[j] <= (in.flippers_checked ? J.reach_max : J.max) + 1e-5f);
         if (out.torque && in.servo[j].ok) in.servo[j].angle = out.target[j];
       }
+      for (int j : {int(kLFlipper), int(kRFlipper)})
+        if (out.hold[j]) in.servo[j].angle = out.target[j];
     }
   }
   void stand() { run(1.5f); mode = Mode::kStand; run(4); CHECK(body.state() == State::kStanding); }
@@ -423,6 +430,128 @@ static void balance_trim() {
   CHECK(far.out.target[2] <= p.default_pose()[2] + kMaxBalance / kBalanceHeight + 1e-4f);
 }
 
+// A stand-in for the network that gets up and sits. Goal 0 asks for the standing pose, goal 1
+// for bent hips and flippers a little back.
+static File simple_moves() {
+  File p;
+  p.words.push_back(0x4C504750);
+  p.h(1, kMoveObs); p.h(kMoveAct, 1); p.h(1, 0);
+  p.f(0);
+  for (int i = 0; i < kMoveAct; ++i) p.f(1);
+  for (int i = 0; i < kMoveAct; ++i) p.f(i == 2 || i == 5 ? -5 * kDeg : 0);
+  for (int i = 0; i < kMoveObs; ++i) p.f(0);
+  for (int i = 0; i < kMoveObs; ++i) p.f(1);
+  p.h(kMoveObs, kMoveAct);
+  for (int o = 0; o < kMoveAct; ++o)
+    for (int i = 0; i < kMoveObs; ++i) p.f(i != 30 ? 0.f : o == 1 || o == 4 ? -1.f : o >= 6 ? -0.1f : 0.f);
+  for (int o = 0; o < kMoveAct; ++o) p.f(0);
+  for (int i = 0; i < kMoveObs; ++i) p.f(0);
+  for (int o = 0; o < kMoveAct; ++o) p.f(0);
+  p.seal();
+  return p;
+}
+static void getting_up() {
+  File file = simple_moves(), walk_file = simple_policy(0, 0);
+  Policy m(kMoveObs, kMoveAct), w, wrong;
+  CHECK(!m.load(file.bytes(), file.size()) && !w.load(walk_file.bytes(), walk_file.size()));
+  CHECK(wrong.load(file.bytes(), file.size()) && Policy(kMoveObs, kMoveAct).load(walk_file.bytes(), walk_file.size()));
+  const Vec3 down{1, 0, 0}, up{0, 0, 1};
+  auto fall = [&](Robot& r) { r.walk(); r.in.up = down; r.in.gyro = {3, 0, 0}; r.run(0.12f); };
+  { Robot r(&w, &m); fall(r);
+    CHECK(r.body.state() == State::kFallen && !r.out.torque && r.out.power && r.body.faults() & kFaultFell);
+    r.run(5); CHECK(r.body.state() == State::kFallen && !r.out.torque);  // rolling or being carried: wait
+    r.in.gyro = {0, 0, 0}; r.run(0.9f); CHECK(!r.out.torque);
+    r.run(0.3f); CHECK(r.body.state() == State::kGettingUp && r.out.torque && r.out.read_flippers);
+    CHECK(r.out.hold[kLFlipper] && r.out.hold[kRFlipper]);
+    r.run(1); r.in.up = up; r.run(0.4f); CHECK(r.body.state() == State::kGettingUp);
+    r.run(0.3f); CHECK(r.body.state() == State::kStanding && r.out.torque && !r.out.read_flippers);
+    r.run(3); CHECK(r.body.state() == State::kStanding);  // "walk" is still being sent, but it needs a new request
+    r.mode = Mode::kStand; r.run(0.1f); r.mode = Mode::kWalk; r.run(1);
+    CHECK(r.body.state() == State::kWalking && r.body.faults() == 0); }
+  { Robot r(&w, &m); fall(r); r.in.gyro = {0, 0, 0};  // never gets there: three tries, then ask for help
+    int tries = 0; State was = r.body.state();
+    r.run(40, [&] { tries += r.body.state() == State::kGettingUp && was != State::kGettingUp; was = r.body.state(); });
+    CHECK(tries == kMoveTries && r.body.state() == State::kStopped && !r.out.torque);
+    r.run(20); CHECK(!r.out.torque);
+    r.mode = Mode::kRelax; r.run(0.1f); r.mode = Mode::kStand; r.run(0.2f);
+    CHECK(r.body.state() == State::kGettingUp);  // asked to stand while lying down
+    r.mode = Mode::kRelax; r.run(0.04f); CHECK(r.body.state() == State::kRelaxed && !r.out.torque); }
+  { Robot r(&w, &m); fall(r); r.run(21); CHECK(r.body.state() == State::kStopped); }  // never still
+  { Robot r(&w, &m); fall(r); r.mode = Mode::kRelax; r.in.gyro = {0, 0, 0}; r.run(3);
+    CHECK(r.body.state() == State::kRelaxed && !r.out.torque); }
+  for (int k = 0; k < 4; ++k) {  // not ready for it: motors off, as before
+    Robot r(&w, &m); r.walk();
+    if (k == 0) r.in.flippers_checked = false;
+    if (k == 1) r.in.servo[kRFlipper].ok = false;
+    if (k == 2) r.in.servo[kLRoll].celsius = 56;
+    if (k == 3) r.in.volts = 6.0f;
+    r.run(k == 3 ? 10 : 0.3f); r.in.up = down; r.run(0.12f);
+    CHECK(!r.out.torque && r.body.state() != State::kFallen); }
+  { Robot r(&w, &m); fall(r); r.in.gyro = {0, 0, 0}; r.run(1.5f); CHECK(r.body.state() == State::kGettingUp);
+    r.in.servo[kLFlipper].ok = false; r.run(0.2f);
+    CHECK(r.body.state() == State::kStopped && r.body.faults() & kFaultServoLost); }
+  { Robot r(&w, &m); fall(r); r.in.gyro = {0, 0, 0}; r.run(1.5f);
+    r.in.imu_ok = false; r.run(0.2f); CHECK(r.body.state() == State::kStopped && !r.out.torque); }
+  { Robot r(&w, &m); fall(r); r.in.gyro = {0, 0, 0}; r.run(1.5f);
+    r.in.servo[1].load = 0.95f; r.run(1.6f); CHECK(r.body.state() == State::kStopped && r.body.faults() & kFaultOverload); }
+
+  { Robot r(&w, &m); r.walk(); r.mode = Mode::kSit; r.biggest_step = 0;
+    r.run(1); CHECK(r.body.state() == State::kSittingDown);
+    float worst = 0;  // the foot rule holds all the way
+    r.run(1.5f, [&] { worst = std::min(worst, r.out.target[kLPitch] + r.out.target[kLAnkle]); });
+    CHECK(near(r.out.target[kLPitch], -75 * kDeg, 0.02f) && near(r.out.target[kLAnkle], 40 * kDeg, 0.02f));
+    CHECK(worst > kMovePitchPlusAnkleMin - 0.01f && near(r.out.target[kLFlipper], -10 * kDeg, 0.02f));
+    CHECK(r.biggest_step <= kMaxStepPerTick + 1e-5f);
+    r.run(2); CHECK(r.body.state() == State::kSeated && !r.out.torque && r.body.faults() == 0);
+    r.run(30); CHECK(r.body.state() == State::kSeated);
+    r.biggest_step = 0; r.mode = Mode::kStand; r.run(3);
+    CHECK(r.body.state() == State::kStanding && r.biggest_step <= kMaxStepPerTick + 1e-5f);
+    r.mode = Mode::kSit; r.run(1); r.mode = Mode::kStand; r.run(2); CHECK(r.body.state() == State::kStanding); }
+  { Robot r(&w); r.walk(); r.mode = Mode::kSit; r.run(1); CHECK(r.body.state() == State::kResting && r.out.torque);
+    r.run(6); CHECK(r.body.state() == State::kRelaxed); }  // can't sit: ask to be held
+}
+
+static void bench() {
+  auto go = [](Bench& b, BodyInput& in, float seconds, std::function<void(BodyOutput&)> each = nullptr) {
+    Bench::Result r = Bench::kBusy;
+    BodyOutput out;
+    for (int i = 0; i < int(seconds * 50) && b.busy(); ++i) {
+      in.now_ms += 20;
+      r = b.step(in, &out);
+      CHECK((r == Bench::kBusy) || !out.torque);
+      for (int j = 0; j < kNumServos; ++j)
+        if (out.torque && out.hold[j]) in.servo[j].angle = out.target[j];
+      if (each) each(out);
+    }
+    return r;
+  };
+  auto ready = [] { BodyInput in; in.volts = 7.8f; for (auto& s : in.servo) s = {true, 0.3f, 0, 30}; return in; };
+  { Bench b; BodyInput in = ready(); b.start(Bench::kMiddle, kRFlipper);
+    go(b, in, 5, [](BodyOutput& o) { for (int j = 0; j < kRFlipper; ++j) CHECK(!o.hold[j]); });
+    CHECK(b.busy() && near(in.servo[kRFlipper].angle, kFlipperMiddle, 0.001f));
+    CHECK(scs::to_steps(kRFlipper, in.servo[kRFlipper].angle) == kScs0009.centre);
+    CHECK(go(b, in, 200) == Bench::kTimeUp && !b.busy()); }
+  { Bench b; BodyInput in = ready(); b.start(Bench::kFlippers);
+    float lo[2] = {}, hi[2] = {};
+    CHECK(go(b, in, 60, [&](BodyOutput&) { for (int k = 0; k < 2; ++k) {
+      lo[k] = std::min(lo[k], in.servo[kLFlipper + k].angle); hi[k] = std::max(hi[k], in.servo[kLFlipper + k].angle); } }) == Bench::kPassed);
+    for (int k = 0; k < 2; ++k) CHECK(near(lo[k], -100 * kDeg, 0.01f) && near(hi[k], 180 * kDeg, 0.01f)); }
+  { Bench b; BodyInput in = ready(); b.start(Bench::kFlippers);  // something is in the way at 90 degrees
+    CHECK(go(b, in, 60, [&](BodyOutput&) { in.servo[kLFlipper].angle = std::min(in.servo[kLFlipper].angle, 90 * kDeg); }) == Bench::kBlocked);
+    CHECK(b.joint() == kLFlipper && near(b.angle(), 90 * kDeg, 0.01f)); }
+  { Bench b; BodyInput in = ready(); in.servo[kRFlipper].ok = false; b.start(Bench::kFlippers);
+    CHECK(go(b, in, 60) == Bench::kNoAnswer && b.joint() == kRFlipper); }
+  { Bench b; BodyInput in = ready(); b.start(Bench::kStraight); go(b, in, 3);
+    CHECK(b.busy()); for (int j = 0; j < kNumLegs; ++j) CHECK(near(in.servo[j].angle, 0, 0.001f));
+    b.stop(); in.servos_set = false; b.start(Bench::kStraight); CHECK(go(b, in, 1) == Bench::kNotReady); }
+  scs::set_fix(kLFlipper, 5 * kDeg);  // sits 5 degrees too far forward
+  CHECK(near(scs::to_rad(kLFlipper, kScs0009.centre), 45 * kDeg, 0.001f));
+  for (float a : {-100.f, 0.f, 60.f, 180.f}) CHECK(near(scs::to_rad(kLFlipper, scs::to_steps(kLFlipper, a * kDeg)), a * kDeg, 0.004f));
+  scs::set_fix(kLFlipper, NAN); scs::set_fix(kLFlipper, 0);
+  for (int j : {int(kLFlipper), int(kRFlipper)})
+    for (float a : {-100.f, 0.f, 180.f}) CHECK(near(scs::to_rad(j, scs::to_steps(j, a * kDeg)), a * kDeg, 0.004f));
+}
+
 static float too_far(const float* q) {  // how much the worst rule is broken, rad
   return std::max({std::fabs(q[1] + q[2]) - kMaxPitchPlusAnkle, std::fabs(q[4] + q[5]) - kMaxPitchPlusAnkle,
                    q[3] - q[0] - kMaxInwardRoll, 0.f});
@@ -554,6 +683,15 @@ static void brain() {
   b.on_sighting(p, t); CHECK(drain() == Sound::kSeeYou && b.looking_for() == Sighting::kNothing);
 
   s.state = State::kStanding; b.on_phrase(Phrase::kStandUp, t); run(500);
+  b.on_phrase(Phrase::kSitDown, t); CHECK(run(200).mode == Mode::kSit);
+  s.state = State::kSeated; CHECK(run(5000).mode == Mode::kSit); drain();
+  b.on_phrase(Phrase::kStandUp, t); CHECK(run(3000).mode == Mode::kStand);
+  CHECK(run(2000).mode == Mode::kSit && drain() == Sound::kSad);  // it couldn't get up
+  s.state = State::kStanding; b.on_phrase(Phrase::kStandUp, t); run(500);
+  b.on_phrase(Phrase::kForward, t); run(200); drain();
+  s.state = State::kFallen; CHECK(run(200).mode == Mode::kStand && b.always_listen());
+  b.on_phrase(Phrase::kStop, t); CHECK(run(200).mode == Mode::kRelax);
+  s.state = State::kStanding; b.on_phrase(Phrase::kStandUp, t); run(500); drain();
   b.on_remote(9.f, 0, 60000, t);
   c = run(100); CHECK(near(c.forward, kMaxForward, 1e-6f));  // the PC can't exceed the limits
   CHECK(run(5000).mode == Mode::kStand);
@@ -621,7 +759,7 @@ int main() {
   const struct { const char* name; void (*fn)(); } all[] = {
       {"servo messages", servo_messages}, {"balance", balance}, {"policy file", policy_file},
       {"wire between chips", link}, {"direction check", tilt_check}, {"start-up", body_start}, {"emergency stops", body_stops},
-      {"battery", body_battery}, {"running a policy", body_policy}, {"balance trim", balance_trim}, {"head and flippers", extras}, {"legs keep clear", leg_rules},
+      {"battery", body_battery}, {"running a policy", body_policy}, {"balance trim", balance_trim}, {"getting up and sitting", getting_up}, {"set-up by hand", bench}, {"head and flippers", extras}, {"legs keep clear", leg_rules},
       {"behaviour", brain}, {"ball spotting", eyes}, {"chirps", voice}, {"recorded lines", recorded_lines}};
   for (const auto& t : all) {
     const int was = failed;

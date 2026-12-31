@@ -22,6 +22,7 @@ struct BodyInput {
   bool imu_ok = false;    // fresh reading, and the resting offset is measured
   bool servos_set = true;     // every leg servo confirmed its settings since power came on
   bool tilt_checked = false;  // someone has done the direction check, see tilt_check.h
+  bool flippers_checked = false;  // both reached their ends freely, see bench.h
   Vec3 up{0, 0, 1}, gyro{0, 0, 0};
   // Legs are read every time. Head and flippers take turns, so ok is often false.
   ServoReading servo[cfg::kNumServos];
@@ -36,16 +37,21 @@ struct BodyOutput {
   bool torque = false;    // legs hold their position. False means everything is limp
   bool hold[cfg::kNumServos] = {};  // the same for each servo
   float target[cfg::kNumServos] = {};
+  bool read_flippers = false;     // read both flippers every time, not in turns
 };
 
 // Changes six leg angles, already inside their own limits, so that the feet can't hit
 // the body or each other. Training does exactly the same.
-void keep_legs_clear(float* q);
+void keep_legs_clear(float* q, float lowest = -cfg::kMaxPitchPlusAnkle, float highest = cfg::kMaxPitchPlusAnkle);
 
 class Body {
  public:
-  // The policy may be missing. It must outlive this object.
-  void begin(const Policy* policy) { policy_ = policy; set_balance(0); }
+  // `policy` walks, `moves` gets up and sits. Either may be missing. They must outlive this object.
+  void begin(const Policy* policy, const Policy* moves = nullptr) {
+    policy_ = policy;
+    moves_ = moves;
+    set_balance(0);
+  }
   // How many mm the weight sits too far forward (+) or back (-). Corrected with the ankles,
   // while the trained walk is told that this lean is upright. Only while the motors are off.
   void set_balance(float mm);
@@ -65,9 +71,14 @@ class Body {
   bool can_walk() const;
   void go(const float* pose, float seconds);      // move there smoothly
   void walk_or_balance(const BodyInput& in, bool walk);
+  bool moving() const { return state_ == State::kGettingUp || state_ == State::kSittingDown; }
+  bool may_move(const BodyInput& in) const;       // may the second network run?
+  void start_move(State s);
+  void run_moves(const BodyInput& in, float sit);
+  void let_go(State s);                           // limp, in a pose it can stay in
   void move_extras(const BodyInput& in);          // head and flippers
 
-  const Policy* policy_ = nullptr;
+  const Policy *policy_ = nullptr, *moves_ = nullptr;
   State state_ = State::kStarting;
   uint16_t faults_ = 0;
   BodyOutput out_;
@@ -81,17 +92,20 @@ class Body {
   float volts_ = 0;                // smoothed
   bool battery_low_ = false;       // stays set until the penguin is switched off
   int fell_ = 0, late_ = 0, imu_lost_ = 0;
-  int lost_[cfg::kNumLegs] = {}, strain_[cfg::kNumServos] = {};
+  int lost_[cfg::kNumServos] = {}, strain_[cfg::kNumServos] = {};
   uint32_t limp_until_[cfg::kNumServos] = {};  // head and flippers only
   float effort_[cfg::kNumLegs] = {};  // squared, because heat grows with the square
-  float hottest_ = 0, tilt_ = 0;
+  float hottest_ = 0, tilt_ = 0, spin_ = 0;
   uint32_t still_since_ = 0;
 
-  float from_[cfg::kNumLegs] = {}, angle_[cfg::kNumServos] = {}, prev_[cfg::kNumLegs] = {};
+  float from_[cfg::kNumLegs] = {}, angle_[cfg::kNumServos] = {}, prev_[cfg::kNumServos] = {};
   bool seen_[cfg::kNumServos] = {};
-  float speed_[cfg::kNumLegs] = {};
+  float speed_[cfg::kNumServos] = {};
   float action_[kAct] = {};
   float phase_ = 0;
+  float move_action_[kMoveAct] = {};
+  int tries_ = 0;
+  uint32_t good_since_ = 0, up_at_ = 0;
   float lean_ = 0;                                // rad, added to both ankles
   float stand_[cfg::kNumLegs] = {};               // standing pose, lean included
   bool hold_course_ = true;

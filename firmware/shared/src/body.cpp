@@ -9,13 +9,15 @@ using namespace cfg;
 namespace {
 float clamp(float v, float lo, float hi) { return !(v > lo) ? lo : v > hi ? hi : v; }
 float toward(float v, float goal, float step) { return v + clamp(goal - v, -step, step); }
+// The order the second network uses: six legs, then both flippers.
+constexpr int kMoveJoint[kMoveAct] = {kLRoll, kLPitch, kLAnkle, kRRoll, kRPitch, kRAnkle, kLFlipper, kRFlipper};
 }  // namespace
 
-void keep_legs_clear(float* q) {
+void keep_legs_clear(float* q, float lowest, float highest) {
   for (int leg = 0; leg < kNumLegs; leg += 3) {  // the ankle gives way
     const float pitch = q[leg + kLPitch];
     float& ankle = q[leg + kLAnkle];
-    ankle = clamp(pitch + ankle, -kMaxPitchPlusAnkle, kMaxPitchPlusAnkle) - pitch;
+    ankle = clamp(pitch + ankle, lowest, highest) - pitch;
   }
   const float extra = q[kRRoll] - q[kLRoll] - kMaxInwardRoll;
   if (extra > 0) {  // half each, so a lean shared by both legs is kept
@@ -44,7 +46,14 @@ void Body::rest(uint16_t why, int grace_ms) {
   if (state_ == State::kStandingUp || state_ == State::kStanding || state_ == State::kWalking) {
     grace_ms_ = grace_ms;
     enter(State::kResting);
+  } else if (moving() || state_ == State::kFallen || state_ == State::kSeated) {
+    stop_now(why);  // already on the floor, so there is nothing to wait for
   }
+}
+
+void Body::let_go(State s) {
+  out_.torque = false;
+  enter(s);
 }
 
 void Body::set_balance(float mm) {
@@ -64,20 +73,37 @@ bool Body::may_stand(const BodyInput& in) const {
          hottest_ < kCoolEnough && !(faults_ & kFaultHot) && !battery_low_ && volts_ > kBattWarn;
 }
 
+// The second network needs all of these. A single missed answer is fine.
+bool Body::may_move(const BodyInput& in) const {
+  for (int j : kMoveJoint)
+    if (!seen_[j] || lost_[j] >= kServoLostTicks || (j >= kNumLegs && limp_until_[j])) return false;
+  return moves_ && moves_->ok() && in.flippers_checked && in.tilt_checked && in.servos_set &&
+         imu_lost_ < kImuLostTicks && hottest_ < kHotStop && !(faults_ & kFaultHot) && !battery_low_ &&
+         volts_ > kBattRest;
+}
+
 void Body::check(const BodyInput& in) {
-  const bool active = state_ == State::kStandingUp || state_ == State::kStanding ||
+  const bool active = moving() || state_ == State::kStandingUp || state_ == State::kStanding ||
                       state_ == State::kWalking || state_ == State::kResting;
   // Balance sensor
   imu_lost_ = in.imu_ok ? 0 : imu_lost_ + 1;
   if (in.imu_ok) {
     tilt_ = acosf(clamp(in.up.z, -1.f, 1.f));
     const float w = sqrtf(in.gyro.x * in.gyro.x + in.gyro.y * in.gyro.y + in.gyro.z * in.gyro.z);
+    spin_ = w;
     if (w > kStillGyro) still_since_ = now_;
     fell_ = tilt_ > kFallTilt ? fell_ + 1 : 0;
   } else {
     still_since_ = now_;
   }
-  if (active && fell_ >= kFallTicks) return stop_now(kFaultFell);
+  if (active && fell_ >= kFallTicks && state_ != State::kGettingUp) {
+    // While standing up or resting somebody is holding it, so only let go.
+    const bool alone = state_ == State::kStanding || state_ == State::kWalking || state_ == State::kSittingDown;
+    if (!(kGetUpAfterFall && alone && may_move(in))) return stop_now(kFaultFell);
+    // Limp until it lies still. That is kinder to its gears and to any hands nearby.
+    faults_ |= kFaultFell;
+    return let_go(State::kFallen);
+  }
   if (active && imu_lost_ >= kImuLostTicks) rest(kFaultImu, kRestAskedMs);
 
   // Battery. Motors make the voltage dip for a moment, so judge the average.
@@ -89,6 +115,10 @@ void Body::check(const BodyInput& in) {
   if (battery_low_) rest(kFaultBattery, kRestBatteryMs);
 
   // Servos
+  for (int i = kNumLegs; i < kNumServos; ++i) {
+    lost_[i] = in.servo[i].ok ? 0 : lost_[i] + 1;  // in turns, so 2 in a row is normal
+    if (moving() && i != kHead && lost_[i] >= kServoLostTicks) return stop_now(kFaultServoLost);
+  }
   float hot = 0, hardest = 0;
   bool any = false;
   for (int i = 0; i < kNumLegs; ++i) {
@@ -134,7 +164,6 @@ const BodyOutput& Body::tick(const BodyInput& in) {
   for (int i = 0; i < kNumServos; ++i)
     if (in.servo[i].ok && std::isfinite(in.servo[i].angle)) {
       angle_[i] = in.servo[i].angle;
-      if (i >= kNumLegs) { seen_[i] = true; continue; }
       // lost_ counts readings missed since the last good one.
       speed_[i] = seen_[i] ? (angle_[i] - prev_[i]) / (kTickS * float(lost_[i] + 1)) : 0;
       prev_[i] = angle_[i];
@@ -146,7 +175,7 @@ const BodyOutput& Body::tick(const BodyInput& in) {
   if (in.has_command) {
     if (in.command.mode != last_mode_ &&
         (in.command.mode == Mode::kStand || in.command.mode == Mode::kWalk) &&
-        (state_ == State::kRelaxed || state_ == State::kStopped)) {
+        (state_ == State::kRelaxed || state_ == State::kStopped || state_ == State::kSeated)) {
       stand_asked_ = true;
       asked_at_ = now_;
     }
@@ -166,7 +195,8 @@ const BodyOutput& Body::tick(const BodyInput& in) {
     if (cmd_.mode == Mode::kWalk) { cmd_.mode = Mode::kStand; faults_ |= kFaultLink; }
     cmd_.forward = cmd_.turn = 0;
   }
-  if (cmd_.mode == Mode::kRelax || cmd_.mode == Mode::kRest || now_ - asked_at_ > 3000)
+  if (cmd_.mode == Mode::kRelax || cmd_.mode == Mode::kRest || cmd_.mode == Mode::kSit ||
+      now_ - asked_at_ > 3000)
     stand_asked_ = false;  // don't jump up long after being asked
 
   check(in);
@@ -192,11 +222,65 @@ const BodyOutput& Body::tick(const BodyInput& in) {
       if (stand_asked_ && may_stand(in)) {
         stand_asked_ = false;
         faults_ &= kFaultWarm;
+        tries_ = 0;
         memset(strain_, 0, sizeof strain_);
         memcpy(from_, angle_, sizeof from_);  // begin where the legs are now
         memcpy(out_.target, angle_, sizeof angle_);
         out_.torque = true;
         enter(State::kStandingUp);
+      } else if (stand_asked_ && tilt_ >= kStandUpTilt && now_ - still_since_ >= uint32_t(kFallenStillMs) &&
+                 out_.power && may_move(in)) {
+        faults_ &= kFaultWarm;  // it lies on the floor, and was asked to stand up
+        tries_ = 0;
+        start_move(State::kGettingUp);
+      }
+      break;
+
+    case State::kFallen:
+      if (cmd_.mode == Mode::kRest || cmd_.mode == Mode::kRelax) enter(State::kRelaxed);
+      else if (now_ - entered_ > uint32_t(kFallenGiveUpMs)) stop_now(kFaultFell);
+      else if (now_ - entered_ >= uint32_t(kFallenStillMs) && now_ - still_since_ >= uint32_t(kFallenStillMs)) {
+        if (tries_ >= kMoveTries) stop_now(kFaultFell);
+        else if (may_move(in)) start_move(State::kGettingUp);
+      }
+      break;
+
+    case State::kGettingUp: {
+      if (cmd_.mode == Mode::kRest || cmd_.mode == Mode::kRelax) { let_go(State::kRelaxed); break; }
+      run_moves(in, 0);
+      bool up = tilt_ < kUpTilt && spin_ < kUpGyro;
+      for (int i = 0; i < kNumLegs; ++i) up &= std::fabs(angle_[i] - stand_[i]) < kUpPoseError;
+      if (!up) good_since_ = now_;
+      if (state_ != State::kGettingUp) break;
+      if (now_ - good_since_ >= uint32_t(kUpMs)) {
+        memset(action_, 0, sizeof action_);
+        phase_ = 0;
+        up_at_ = now_;
+        enter(State::kStanding);
+      } else if (now_ - entered_ > uint32_t(kMoveMs)) {
+        let_go(State::kFallen);
+      }
+      break;
+    }
+
+    case State::kSittingDown: {
+      if (cmd_.mode == Mode::kRest || cmd_.mode == Mode::kRelax) { let_go(State::kRelaxed); break; }
+      if (cmd_.mode != Mode::kSit) { tries_ = 0; start_move(State::kGettingUp); break; }  // changed their mind
+      run_moves(in, 1);
+      if (!(tilt_ < kSeatedTilt && spin_ < kUpGyro && angle_[kLPitch] < kSeatedPitch && angle_[kRPitch] < kSeatedPitch))
+        good_since_ = now_;
+      if (state_ != State::kSittingDown) break;
+      if (now_ - good_since_ >= uint32_t(kSeatedMs)) let_go(State::kSeated);
+      else if (now_ - entered_ > uint32_t(kMoveMs)) stop_now(kFaultPose);
+      break;
+    }
+
+    case State::kSeated:
+      if (cmd_.mode == Mode::kRest || cmd_.mode == Mode::kRelax) enter(State::kRelaxed);
+      else if (stand_asked_ && now_ - still_since_ >= uint32_t(kFallenStillMs) && may_move(in)) {
+        stand_asked_ = false;
+        tries_ = 0;
+        start_move(State::kGettingUp);
       }
       break;
 
@@ -216,9 +300,15 @@ const BodyOutput& Body::tick(const BodyInput& in) {
 
     case State::kStanding:
       if (cmd_.mode == Mode::kRest || cmd_.mode == Mode::kRelax) { rest(0, kRestAskedMs); break; }
-      // After a warning, walking needs a new request: let go of "walk" first.
-      if (cmd_.mode != Mode::kWalk) faults_ &= uint16_t(~(kFaultOverload | kFaultLate));
-      if (cmd_.mode == Mode::kWalk && can_walk() && !(faults_ & (kFaultOverload | kFaultLate | kFaultHot)))
+      if (cmd_.mode == Mode::kSit) {
+        if (!may_move(in)) { rest(0, kRestAskedMs); break; }  // can't: ask to be held instead
+        if (now_ - entered_ >= uint32_t(kUpMs)) { start_move(State::kSittingDown); break; }
+      }
+      if (now_ - up_at_ > uint32_t(kForgetTriesMs)) tries_ = 0;
+      // After a warning or a fall, walking needs a new request: let go of "walk" first.
+      if (cmd_.mode != Mode::kWalk) faults_ &= uint16_t(~(kFaultOverload | kFaultLate | kFaultFell));
+      if (cmd_.mode == Mode::kWalk && can_walk() &&
+          !(faults_ & (kFaultOverload | kFaultLate | kFaultHot | kFaultFell)))
         enter(State::kWalking);
       walk_or_balance(in, state_ == State::kWalking);
       break;
@@ -226,6 +316,7 @@ const BodyOutput& Body::tick(const BodyInput& in) {
     case State::kWalking:
       if (cmd_.mode == Mode::kRest || cmd_.mode == Mode::kRelax) { rest(0, kRestAskedMs); break; }
       if (cmd_.mode != Mode::kWalk) enter(State::kStanding);
+      if (now_ - up_at_ > uint32_t(kForgetTriesMs)) tries_ = 0;
       walk_or_balance(in, state_ == State::kWalking);
       break;
 
@@ -239,10 +330,53 @@ const BodyOutput& Body::tick(const BodyInput& in) {
       }
       break;
   }
+  // Standing and walking aim inside tighter limits than this. After getting up, a leg that is
+  // still outside them moves back at the normal speed instead of jumping.
   for (int i = 0; i < kNumLegs; ++i)
-    out_.target[i] = clamp(out_.target[i], kJoints[i].min, kJoints[i].max);
+    out_.target[i] = clamp(out_.target[i], kJoints[i].reach_min, kJoints[i].reach_max);
   move_extras(in);
+  out_.read_flippers = moving();
   return out_;
+}
+
+void Body::start_move(State s) {
+  if (!out_.torque) {
+    memcpy(out_.target, angle_, sizeof angle_);  // limp until now: begin where the joints are
+    memset(strain_, 0, sizeof strain_);
+  }
+  memset(move_action_, 0, sizeof move_action_);
+  stand_asked_ = false;
+  out_.torque = true;
+  good_since_ = now_;
+  if (s == State::kGettingUp) ++tries_;
+  enter(s);
+}
+
+// Getting up and sitting. training/moves/firmware-interface.md describes the network. Its file
+// holds the standing pose and the scaling, so the inputs here are plain radians.
+void Body::run_moves(const BodyInput& in, float sit) {
+  const float* pose = moves_->default_pose();
+  float o[kMoveObs] = {in.gyro.x, in.gyro.y, in.gyro.z, -in.up.x, -in.up.y, -in.up.z};
+  for (int i = 0; i < kMoveAct; ++i) {
+    const int j = kMoveJoint[i];
+    o[6 + i] = angle_[j] - pose[i];
+    o[14 + i] = speed_[j];
+    o[22 + i] = move_action_[i];
+    o[31 + i] = out_.target[j] - pose[i];
+  }
+  o[30] = sit;
+  if (!moves_->run(o, move_action_)) return stop_now(kFaultPolicy);
+  float want[kMoveAct];
+  for (int i = 0; i < kMoveAct; ++i) {
+    const auto& s = kJoints[kMoveJoint[i]];
+    const float a = move_action_[i];
+    want[i] = clamp(pose[i] + a * (a > 0 ? s.reach_max - pose[i] : pose[i] - s.reach_min), s.reach_min, s.reach_max);
+  }
+  keep_legs_clear(want, kMovePitchPlusAnkleMin, kMovePitchPlusAnkleMax);
+  for (int i = 0; i < kMoveAct; ++i) {
+    float& t = out_.target[kMoveJoint[i]];
+    t += clamp(kMoveSmooth * (want[i] - t), -kMaxStepPerTick, kMaxStepPerTick);
+  }
 }
 
 void Body::go(const float* pose, float seconds) {
@@ -303,8 +437,8 @@ void Body::walk_or_balance(const BodyInput& in, bool walk) {
     out_.target[i] = toward(out_.target[i], want[i], kMaxStepPerTick);
 }
 
-// Head and flippers. They are for show, so a fault here never stops the legs: a
-// blocked, hot or missing one just goes limp.
+// Head and flippers. Mostly for show, so a fault here never stops the legs: a blocked, hot
+// or missing one just goes limp. While getting up or sitting, run_moves() steers the flippers.
 void Body::move_extras(const BodyInput& in) {
   bool leg_strains = false;
   for (int i = 0; i < kNumLegs; ++i) {
@@ -312,7 +446,7 @@ void Body::move_extras(const BodyInput& in) {
     leg_strains |= strain_[i] >= kStrainHoldTicks;
   }
   float goal[kNumServos] = {};
-  goal[kHead] = cmd_.head;
+  goal[kHead] = moving() ? 0 : cmd_.head;
   const float t = (now_ - gesture_start_) / 1000.f;
   if (gesture_ != Gesture::kNone) {
     const float beat = 0.5f - 0.5f * cosf(6.2831853f * 1.5f * t);  // 0 to 1 and back
@@ -323,9 +457,10 @@ void Body::move_extras(const BodyInput& in) {
   }
   for (int i = kNumLegs; i < kNumServos; ++i) {
     const auto& s = in.servo[i];
+    const bool steered = moving() && i != kHead;
     if (s.ok) {
       strain_[i] = std::fabs(s.load) > kJoints[i].type.strain ? strain_[i] + 1 : 0;
-      if (strain_[i] >= kExtraStrainReads || s.celsius >= kHotStop) {
+      if (strain_[i] >= (steered ? kMoveStrainTicks : kExtraStrainReads) || s.celsius >= kHotStop) {
         strain_[i] = 0;
         limp_until_[i] = now_ + kExtraOffMs;
         if (!limp_until_[i]) limp_until_[i] = 1;
@@ -334,6 +469,7 @@ void Body::move_extras(const BodyInput& in) {
     if (limp_until_[i] && int32_t(now_ - limp_until_[i]) >= 0) limp_until_[i] = 0;
     const bool was = out_.hold[i];
     out_.hold[i] = out_.torque && seen_[i] && !limp_until_[i];
+    if (steered && out_.hold[i]) continue;
     if (!was) out_.target[i] = angle_[i];  // begin where it is now
     // Legs and extras share the 6 V supply. A straining leg needs it more.
     if (!out_.hold[i] || leg_strains) continue;

@@ -1,5 +1,6 @@
-# The trained walk has its own area, so it can be replaced without a new build.
+# The trained walk, and the network for getting up and sitting, have their own areas, so they can be replaced without a new build.
 nvs,      data, nvs,     0x9000,   0x6000
 phy_init, data, phy,     0xf000,   0x1000
 factory,  app,  factory, 0x10000,  0x200000
 policy,   data, 0x40,    0x210000, 0x100000
+moves,    data, 0x41,    0x310000, 0x100000

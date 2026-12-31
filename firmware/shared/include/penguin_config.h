@@ -60,21 +60,26 @@ struct JointServo {
   uint8_t id;      // bus address, set one servo at a time before assembly
   int8_t dir;      // +1 or -1: which way the servo turns compared with the joint
   float trim;      // rad, added so that joint angle 0 really is straight
-  float min, max;  // rad, joint limits
+  float min, max;  // rad, limits for walking, looking and waving
+  float reach_min, reach_max;  // rad, limits for getting up and sitting. Never passed by anything
   const ServoType& type;
 };
 // Limits are what the body has been checked for, see mechanical/cad/README.md.
+// The flippers swing 280 of the servo's 300 degrees, so the servo's middle has to be where the
+// flipper points this far forward. Mount it that way: README.md, "Fit the flippers".
+constexpr float kFlipperMiddle = 40 * kDeg;
 // `dir` depends on how the body holds each servo, so it is unknown until then.
 inline constexpr JointServo kJoints[kNumServos] = {
-    {1, +1, 0.f, -20 * kDeg, 20 * kDeg, kLegServo},  // left hip roll
-    {2, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // left hip pitch
-    {3, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // left ankle pitch
-    {4, +1, 0.f, -20 * kDeg, 20 * kDeg, kLegServo},  // right hip roll
-    {5, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // right hip pitch
-    {6, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // right ankle pitch
-    {7, +1, 0.f, -45 * kDeg, 45 * kDeg, kSmallServo},  // head, left positive
-    {8, +1, 0.f, 0.f, 60 * kDeg, kSmallServo},         // left flipper: 0 hangs down, + lifts forward
-    {9, -1, 0.f, 0.f, 60 * kDeg, kSmallServo},         // right flipper, the same
+    {1, +1, 0.f, -20 * kDeg, 20 * kDeg, -20 * kDeg, 20 * kDeg, kLegServo},  // left hip roll
+    {2, +1, 0.f, -30 * kDeg, 30 * kDeg, -75 * kDeg, 30 * kDeg, kLegServo},  // left hip pitch
+    {3, +1, 0.f, -30 * kDeg, 30 * kDeg, -45 * kDeg, 45 * kDeg, kLegServo},  // left ankle pitch
+    {4, +1, 0.f, -20 * kDeg, 20 * kDeg, -20 * kDeg, 20 * kDeg, kLegServo},  // right hip roll
+    {5, +1, 0.f, -30 * kDeg, 30 * kDeg, -75 * kDeg, 30 * kDeg, kLegServo},  // right hip pitch
+    {6, +1, 0.f, -30 * kDeg, 30 * kDeg, -45 * kDeg, 45 * kDeg, kLegServo},  // right ankle pitch
+    {7, +1, 0.f, -45 * kDeg, 45 * kDeg, -45 * kDeg, 45 * kDeg, kSmallServo},  // head, left positive
+    // flippers: 0 hangs down, + lifts forward
+    {8, +1, -kFlipperMiddle, 0.f, 60 * kDeg, -100 * kDeg, 180 * kDeg, kSmallServo},  // left
+    {9, -1, -kFlipperMiddle, 0.f, 60 * kDeg, -100 * kDeg, 180 * kDeg, kSmallServo},  // right
 };
 // Two rules for joints together, applied in keep_legs_clear().
 constexpr float kMaxPitchPlusAnkle = 30 * kDeg;  // or the foot hits the body
@@ -105,6 +110,33 @@ constexpr float kStandPose[kNumLegs] = {0.0584f, -0.1796f, -0.0662f,
                                         -0.0584f, -0.1796f, -0.0662f};
 // Without a trained policy, use the simple gait in shared/src/gait.cpp.
 constexpr bool kAllowBuiltInGait = true;
+
+// ---------------------------------------------------------------- getting up and sitting
+// A second trained network moves the legs and flippers for this, see training/moves. It is
+// not finished, so every number here may still change. Nothing here runs without that network.
+constexpr bool kGetUpAfterFall = true;       // false: motors off after a fall, and ask for help
+// Hip pitch plus ankle. Outside this, the toes hit the belly or the heel hits the back.
+constexpr float kMovePitchPlusAnkleMin = -35 * kDeg, kMovePitchPlusAnkleMax = 50 * kDeg;
+constexpr float kMoveSmooth = 0.3f;          // share of the way to the new target in each tick
+constexpr int kFallenStillMs = 1000;         // lie still this long first. Someone may be carrying it
+constexpr int kFallenGiveUpMs = 20000;       // never still for this long: give up
+constexpr int kMoveMs = 8000;                // the longest one try may take
+constexpr int kMoveTries = 3;                // then motors off, and ask for help
+constexpr int kForgetTriesMs = 10000;        // on its feet this long: start counting again
+// Up again, so the walk may take over: nearly upright, calm and close to its standing pose.
+constexpr float kUpTilt = 15 * kDeg, kUpGyro = 1.0f, kUpPoseError = 0.35f;
+constexpr int kUpMs = 500;
+// Seated: hips bent at least this far, and not tipped over. Then the motors go limp.
+constexpr float kSeatedPitch = -35 * kDeg, kSeatedTilt = 32 * kDeg;
+constexpr int kSeatedMs = 2000;
+constexpr int kMoveStrainTicks = 50;         // 1 s: a flipper is blocked, let go of it
+
+// ---------------------------------------------------------------- setting up by hand
+constexpr float kMaxFlipperFix = 10 * kDeg;  // largest correction of a flipper's angle
+constexpr float kBenchSpeed = 1.0f;          // rad/s, slow enough to watch
+constexpr float kBenchError = 15 * kDeg;     // this far behind for half a second: blocked
+constexpr int kBenchBlockedTicks = 25;
+constexpr int kBenchHoldMs = 180000;         // let go after 3 minutes
 
 // ---------------------------------------------------------------- safety
 constexpr float kFallTilt = 50 * kDeg;       // counted as fallen

@@ -109,18 +109,23 @@ bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, const cfg::Servo
   return true;
 }
 
+static float fix[cfg::kNumServos];
+void set_fix(int j, float rad) {
+  fix[j] = !(rad > -cfg::kMaxFlipperFix) ? -cfg::kMaxFlipperFix : rad > cfg::kMaxFlipperFix ? cfg::kMaxFlipperFix : rad;
+}
+
 int to_steps(int j, float rad) {
   const auto& s = cfg::kJoints[j];
-  if (!(rad > s.min)) rad = s.min;  // written this way so NaN is caught too
-  if (rad > s.max) rad = s.max;
-  const float v = s.type.centre + s.dir * (rad + s.trim) * s.type.steps_per_rad;
+  if (!(rad > s.reach_min)) rad = s.reach_min;  // written this way so NaN is caught too
+  if (rad > s.reach_max) rad = s.reach_max;
+  const float v = s.type.centre + s.dir * (rad + s.trim - fix[j]) * s.type.steps_per_rad;
   const int steps = int(lroundf(v));
   return steps < 0 ? 0 : steps > s.type.last_step ? s.type.last_step : steps;
 }
 
 float to_rad(int j, int steps) {
   const auto& s = cfg::kJoints[j];
-  return s.dir * float(steps - s.type.centre) / s.type.steps_per_rad - s.trim;
+  return s.dir * float(steps - s.type.centre) / s.type.steps_per_rad - s.trim + fix[j];
 }
 
 }  // namespace scs

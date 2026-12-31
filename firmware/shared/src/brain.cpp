@@ -81,8 +81,10 @@ void Brain::on_phrase(Phrase p, uint32_t now) {
       cmd_.mode = Mode::kStand;
       stand_at_ = now;
       break;
-    case Phrase::kSitDown: cmd_.mode = Mode::kRest; cmd_.head = 0; break;
-    case Phrase::kStop: break;
+    case Phrase::kSitDown: cmd_.mode = Mode::kSit; cmd_.head = 0; break;
+    case Phrase::kStop:
+      if (struggling()) cmd_.mode = Mode::kRelax;  // it lies or sits on the floor: let go at once
+      break;
     case Phrase::kForward: move(kMaxForward / 2, 0, kWalkPhraseMs, now); break;
     case Phrase::kBackward:
       if (status_.has_policy) move(-kMaxBackward, 0, kWalkPhraseMs, now);
@@ -151,7 +153,13 @@ void Brain::on_status(const Status& s, uint32_t now) {
     halt();
     cmd_.mode = Mode::kRelax;
   }
+  if (s.state == State::kSeated && now - stand_at_ > 4000 && cmd_.mode == Mode::kStand) {
+    say(Sound::kSad);  // it couldn't get up
+    cmd_.mode = Mode::kSit;
+  }
   if (have_status_ && s.state != status_.state) {
+    if (s.state == State::kFallen) { halt(); say(Sound::kSad); }
+    if (s.state == State::kStanding && status_.state == State::kGettingUp) say(Sound::kHappy);
     if (s.state == State::kResting) { halt(); say(Sound::kAlarm); say(Sound::kHoldMe); }  // "hold me!"
     if (s.state == State::kStanding && status_.state == State::kStandingUp)
       say(Sound::kReady);  // safe to let go
@@ -194,7 +202,11 @@ Command Brain::tick(uint32_t now) {
   return cmd_;
 }
 
-bool Brain::always_listen() const { return moving_; }
+bool Brain::struggling() const {
+  return have_status_ && (status_.state == State::kFallen || status_.state == State::kGettingUp ||
+                          status_.state == State::kSittingDown);
+}
+bool Brain::always_listen() const { return moving_ || struggling(); }
 
 Sighting find_red_ball(const uint8_t* px, int w, int h) {
   // Count red pixels per column and row, then take the band around the busiest

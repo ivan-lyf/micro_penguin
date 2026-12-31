@@ -296,26 +296,26 @@ void tilt_check_save(bool passed) {
   nvs_close(h);
 }
 
-float balance_saved() {
+float saved(const char* name) {
   nvs_handle_t h;
-  int32_t v = 0;  // hundredths of a mm
+  int32_t v = 0;  // hundredths
   if (nvs_open("body", NVS_READONLY, &h) != ESP_OK) return 0;
-  if (nvs_get_i32(h, "balance", &v) != ESP_OK) v = 0;
+  if (nvs_get_i32(h, name, &v) != ESP_OK) v = 0;
   nvs_close(h);
   return float(v) / 100;
 }
 
-void balance_save(float mm) {
+void save(const char* name, float value) {
   nvs_handle_t h;
   ESP_ERROR_CHECK(nvs_open("body", NVS_READWRITE, &h));
-  ESP_ERROR_CHECK(nvs_set_i32(h, "balance", int32_t(lroundf(mm * 100))));
+  ESP_ERROR_CHECK(nvs_set_i32(h, name, int32_t(lroundf(value * 100))));
   ESP_ERROR_CHECK(nvs_commit(h));
   nvs_close(h);
 }
 
-const uint8_t* policy_data(size_t* size) {
+const uint8_t* policy_data(const char* area, size_t* size) {
   const esp_partition_t* p =
-      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "policy");
+      esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, area);
   const void* data = nullptr;
   esp_partition_mmap_handle_t h;
   if (!p || esp_partition_mmap(p, 0, p->size, ESP_PARTITION_MMAP_DATA, &data, &h) != ESP_OK)

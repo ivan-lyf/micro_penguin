@@ -48,6 +48,7 @@ class Brain {
  private:
   void say(Sound s);
   void halt();
+  bool struggling() const;              // fallen, getting up or sitting down
   void move(float forward, float turn, uint32_t ms, uint32_t now);
   void gesture(Gesture g);
 

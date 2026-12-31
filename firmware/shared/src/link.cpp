@@ -63,11 +63,11 @@ LinkParser::Kind LinkParser::feed(uint8_t byte) {
         const Kind kind = b_[2] == kTypeCommand ? kCommand : kStatus;
         n_ = 0;
         if (kind == kCommand) {
-          if (d[0] > uint8_t(Mode::kRest) || d[7] > uint8_t(Gesture::kWiggle)) return kNothing;
+          if (d[0] > uint8_t(Mode::kSit) || d[7] > uint8_t(Gesture::kWiggle)) return kNothing;
           cmd_ = {Mode(d[0]), get16(d + 1) / 1000.f, get16(d + 3) / 1000.f,
                   get16(d + 5) / 1000.f, Gesture(d[7]), d[8]};
         } else {
-          if (d[0] > uint8_t(State::kStopped)) return kNothing;
+          if (d[0] > uint8_t(State::kSeated)) return kNothing;
           status_.state = State(d[0]);
           status_.faults = uint16_t(get16(d + 1));
           status_.volts = get16(d + 3) / 1000.f;

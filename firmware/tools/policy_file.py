@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Write and check policy.bin, the file that carries a trained walk to the robot.
+"""Write and check policy.bin (the walk) and moves.bin (getting up and sitting).
 
 Needs only numpy. The format is described in firmware/shared/policy-format.md.
 
@@ -14,7 +14,8 @@ import zlib
 
 import numpy as np
 
-OBS, ACT = 29, 6
+OBS, ACT = 29, 6            # the walk
+KINDS = {(29, 6), (39, 8)}  # inputs and outputs: the walk, and getting up and sitting
 ACTIVATIONS = {"tanh": 0, "elu": 1, "relu": 2}
 STAND = [0.0584, -0.1796, -0.0662, -0.0584, -0.1796, -0.0662]
 
@@ -39,6 +40,8 @@ def run(policy, obs):
 
 def pack(layers, activation, gait_hz, action_scale, default_pose, mean, std, test_obs=None):
     """layers is a list of (weights[out][in], bias[out]). Returns the file's bytes."""
+    OBS, ACT = len(mean), len(default_pose)
+    assert (OBS, ACT) in KINDS, "not the sizes of a walk or of getting up"
     f = lambda a, n=None: np.asarray(a, "<f4").reshape(-1 if n is None else n)
     p = {"layers": [(np.asarray(w, np.float32), f(b)) for w, b in layers],
          "activation": ACTIVATIONS[activation], "gait_hz": float(gait_hz),
@@ -63,8 +66,8 @@ def unpack(data):
     """Read a file back, raising ValueError if the robot would refuse it."""
     if data[:4] != b"PGPL":
         raise ValueError("not a policy file")
-    ver, obs, act, n, activation, mark = struct.unpack_from("<6H", data, 4)
-    if (ver, obs, act) != (1, OBS, ACT) or not 1 <= n <= 4 or activation > 2 or mark > 1:
+    ver, OBS, ACT, n, activation, mark = struct.unpack_from("<6H", data, 4)
+    if ver != 1 or (OBS, ACT) not in KINDS or not 1 <= n <= 4 or activation > 2 or mark > 1:
         raise ValueError("wrong version, sizes or activation")
     at = 16
 
@@ -85,7 +88,7 @@ def unpack(data):
         p["layers"].append((take(i * o).reshape(o, i), take(o)))
         width = o
     if width != ACT:
-        raise ValueError("the last layer must have 6 outputs")
+        raise ValueError(f"the last layer must have {ACT} outputs")
     p["test_obs"], p["test_action"] = take(OBS), take(ACT)
     if struct.unpack_from("<I", data, at)[0] != zlib.crc32(data[:at]):
         raise ValueError("checksum is wrong")
@@ -122,5 +125,5 @@ if __name__ == "__main__":
         path = pathlib.Path(sys.argv[2])
         path.write_bytes(clear(path.read_bytes()))
     p = unpack(open(sys.argv[2], "rb").read())
-    sizes = [OBS] + [len(b) for _, b in p["layers"]]
-    print("ok:", "-".join(map(str, sizes)), "gait", round(p["gait_hz"], 2), "Hz,", "cleared for a real robot" if p["cleared"] else "SIMULATION ONLY")
+    sizes = [len(p["mean"])] + [len(b) for _, b in p["layers"]]
+    print("ok, the walk:" if sizes[0] == OBS else "ok, getting up and sitting:", "-".join(map(str, sizes)), "gait", round(p["gait_hz"], 2), "Hz,", "cleared for a real robot" if p["cleared"] else "SIMULATION ONLY")

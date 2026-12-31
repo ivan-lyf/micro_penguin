@@ -53,6 +53,9 @@ int get16(const cfg::ServoType& type, const uint8_t* p);
 // The kind of servo that should have this address. Unknown addresses count as a leg.
 const cfg::ServoType& type_of(uint8_t id);
 
+// How far a joint really sits ahead of what its servo says, in rad. For flippers, whose horn
+// can't be fitted at the exact angle. Limited to kMaxFlipperFix.
+void set_fix(int joint, float rad);
 int to_steps(int joint, float rad);
 float to_rad(int joint, int steps);
 
