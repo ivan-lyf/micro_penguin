@@ -31,12 +31,13 @@ for f in sorted(FP.values(), key=lambda f: f.GetCourtyard(pcbnew.F_CrtYd).Area()
 print("part numbers with no clear spot:", hidden)
 # the back carries the plain-language labels, next to the joints Ivan solders
 text("MICRO PENGUIN BODY  REV A", 42, 43.0, 1.4, B); text("open hardware, MIT", 42, 45.2, 1, B); text("FRONT", 25.5, 56.3, 1.4, B); text("BACK", 13.6, 1.9, 1.2, B)
-for i, t in enumerate(("L HIP ROLL", "L HIP PITCH", "L ANKLE")): text(t, 8.6, 16.9 + 10.95 * i, .9, B, 90)
-for i, t in enumerate(("R HIP ROLL", "R HIP PITCH", "R ANKLE")): text(t, 75.4, 16.9 + 10.95 * i, .9, B, 90)
-for x, y in ((5.6, 14.4), (78.4, 19.4)):
+for i, t in enumerate(("R HIP ROLL", "R HIP PITCH", "R ANKLE")): text(t, 8.6, 19.4 + 10.95 * i, .9, B, 90)
+for i, t in enumerate(("L HIP ROLL", "L HIP PITCH", "L ANKLE")): text(t, 75.4, 19.4 + 10.95 * i, .9, B, 90)
+for x, y in ((5.6, 16.9), (78.4, 21.9)):
     for i in range(3): text("GND", x + (3.0 if x < 40 else -3.0) * 0, y + 10.95 * i + (-1.7 if x < 40 else 1.7), .8, B)
-text("L FLIPPER", 46.5, 11.6, .9, B); text("R FLIPPER", 46.5, 17.9, .9, B); text("HEAD SERVO", 67, 44.3, .9, B); text("SIG 6V GND", 67, 48, .8, B)
+text("R FLIPPER", 46.5, 11.6, .9, B); text("L FLIPPER", 46.5, 17.9, .9, B); text("HEAD SERVO", 67, 44.3, .9, B); text("SIG 6V GND", 67, 48, .8, B)
 text("BATTERY 2S 8.4V MAX", 18.7, 41.8, .9, B); text("-", 13.4, 44.6, 1.6, B); text("+", 24.0, 44.6, 1.6, B)
 text("DIN LRC BCK G TX RX G 5V", 36.8, 53.0, .8, B); text("B- BM B+ G 5V", 54.2, 52.8, .8, B); text("BALANCE", 67.9, 52.6, .9, B); text("CHARGER", 54.2, 51.3, .9, B); text("HEAD CABLE", 36.8, 51.5, .9, B)
-text("BAT", 43, 33.4, .8, B); text("G", 45.5, 33.4, .8, B); text("6L", 48.1, 33.4, .8, B); text("6R", 50.6, 33.4, .8, B)
+text("BAT", 43, 33.4, .8, B); text("G", 45.5, 33.4, .8, B); text("6R", 48.1, 33.4, .8, B); text("6L", 50.6, 33.4, .8, B)
 for i, t in enumerate(("BAT", "5V", "3V3", "GND", "GND", "BUS")): text(t, 33.4 + 3.4 * i, 37.4, .8, B)
+text("SENSOR ARROWS: X TO FRONT, Y TO PENGUIN'S LEFT", 42, 40.2, .8, B)

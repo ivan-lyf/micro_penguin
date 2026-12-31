@@ -35,7 +35,7 @@ These checks can't tell whether the design works. The tests below do that.
 
 1. **Battery input.** XT30 plug, then a 7 A fuse (F1), then two transistors (Q1, Q2). One blocks a battery connected backwards. The other is the main switch, so the tiny slide switch never carries motor current.
 2. **Charging.** The USB-C charger is a separate module on plug J2. When it has power, the board switches the robot off. The battery's balance plug goes to J3, and only its middle wire is used.
-3. **Three converters.** U1 makes 5 V for the brains and sound. U2 makes 6 V for the left leg and flipper. U3 makes 6 V for the right leg, flipper and head. Each gives up to 3 A. All servos pushing at full strength at once would need 9 A, so the firmware must not allow that.
+3. **Three converters.** U1 makes 5 V for the brains and sound. U2 makes 6 V for the right leg and flipper. U3 makes 6 V for the left leg, flipper and head. Each gives up to 3 A. All servos pushing at full strength at once would need 9 A, so the firmware must not allow that.
 4. **Brain.** A XIAO ESP32S3 sits in sockets. Servo power stays off until it asks for it.
 5. **Servo bus.** All nine servos share one signal wire. U7 talks and U8 listens.
 6. **Head cable.** Carries 5 V, a serial link, and sound for the amplifier.
@@ -57,7 +57,26 @@ These checks can't tell whether the design works. The tests below do that.
 | Signal | 5 V | Ground | Body to head | Head to body | Ground | Bit clock | Left/right clock | Sound data |
 | Head XIAO GPIO | 5V pin | GND | 44 | 43 | GND | 2 | 4 | 5 |
 
-Other plugs, from pin 1: servos are ground, 6 V, signal. Charger J2 is USB 5 V, USB ground, B+, BM, B-. Outside-converter holes J7 are battery, ground, 6 V left, 6 V right.
+Other plugs, from pin 1: servos are ground, 6 V, signal. Charger J2 is USB 5 V, USB ground, B+, BM, B-. Outside-converter holes J7 are battery, ground, 6 V right, 6 V left.
+
+## Which way is which
+
+Left and right always mean the **penguin's** left and right. The battery plug is at the front, and the brain and switch are at the back. Seen from above with the front edge nearest you, the penguin's right leg is on your left.
+
+The balance sensor lies flat with its chip facing **up**. It hangs from its pin row towards the front:
+
+| Arrow on the sensor | Points to |
+| --- | --- |
+| X | The penguin's front |
+| Y | The penguin's left |
+| Z (not printed) | Up |
+
+This comes from the usual GY-521 layout, where X points away from the pin row and VCC is pin 1. It was compared with [another project that checked its fitted module](https://github.com/laurigates/mcu-tinkering-lab/pull/770), not with ours. Copies from different makers could differ, so check yours in two steps:
+
+1. **Before soldering:** hold it above the board with the chip up and VCC over the VCC hole. X must point to the front edge and Y to the penguin's left. If not, change the sensor direction setting in the firmware.
+2. **With firmware running and servos off:** read the acceleration. Flat gives about +1 g on Z. Lifting the front edge makes X positive. Lifting the penguin's left side makes Y positive.
+
+**Don't let the penguin balance until step 2 passes.** A wrong sign makes it push itself over.
 
 ## Soldering order
 
@@ -99,7 +118,7 @@ Use a multimeter, and leave servos and brain unplugged. A bench supply set to 7.
 
 ## Height limits
 
-The tallest part is the brain in its sockets, about 16 mm. It stands at the back, 17 to 34.8 mm from the board's left edge. The three tall capacitors are 11 to 12 mm. Everything under the flipper servos is meant to stay below 11 mm; measure a servo plug in its socket to confirm.
+The tallest part is the brain in its sockets, about 16 mm. It stands at the back, on the penguin's right, 17 to 34.8 mm from the board's edge. The three tall capacitors are 11 to 12 mm. Everything under the flipper servos is meant to stay below 11 mm; measure a servo plug in its socket to confirm.
 
 ## Regenerating the board
 

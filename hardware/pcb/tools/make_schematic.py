@@ -97,7 +97,7 @@ s.text("1 USB 5V\n2 USB GND\n3 B+\n4 BM (cell middle)\n5 B-", 66, 142)
 s.sym("Connector_Generic:Conn_01x03", "J3", "Battery balance plug", 121.92, 139.7, 0, "Connector_JST:JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical", {"1": None, "2": "BAT_MID", "3": None}, {"Manufacturer": "JST", "MPN": "B3B-XH-A"}, refat=(3, -4), valat=(3, -1))
 s.text("Only the middle wire is used. Pins 1 and 3 stay open so load\ncurrent can never take a path through the thin balance wires.", 115, 150)
 s.sym("Device:Polyfuse", "F2", "0.5A resettable", 205.74, 139.7, 90, "Fuse:Fuse_1812_4532Metric_Pad1.30x3.40mm_HandSolder", {"1": "BAT_MID", "2": "BAT_MID_F"}, {"Manufacturer": "Littelfuse", "MPN": "1812L050PR"}, refat=(-2, -6), valat=(-6, -4))
-s.sym("Connector_Generic:Conn_01x04", "J7", "Outside converter holes", 60.96, 170.18, 0, "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical", {"1": "VBAT", "2": "GND", "3": "6V_LEFT", "4": "6V_RIGHT"}, bom=False, refat=(3, -4), valat=(3, -1))
+s.sym("Connector_Generic:Conn_01x04", "J7", "Outside converter holes", 60.96, 170.18, 0, "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical", {"1": "VBAT", "2": "GND", "3": "6V_RIGHT", "4": "6V_LEFT"}, bom=False, refat=(3, -4), valat=(3, -1))
 s.text("FALLBACK: if a 6 V converter fails, unsolder its inductor\nand wire an outside 6 V module to these holes.", 66, 173)
 for i, (r, n) in enumerate([("TP1", "VBAT"), ("TP2", "+5V"), ("TP3", "+3V3"), ("TP4", "GND"), ("TP5", "GND")]): TP(s, r, n, 205.74 + i * 12.7, 86.36)
 s.text("TEST POINTS", 204, 74, 1.6, True)
@@ -133,8 +133,8 @@ def buck(n, y, title, en, rb, out, base, led):
     R(s, r(3), "1k", x0 + 60.96, y + 6.35); s.wire((x0 + 60.96, y), (x0 + 60.96, y + 2.54))
     s.sym("Device:LED", led, "Green", x0 + 60.96, y + 13.97, 90, "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder", None, {"Manufacturer": "Lite-On", "MPN": "LTST-C171GKT"}, refat=(3.5, -1), valat=(3.5, 1)); s.gnd(x0 + 60.96, y + 17.78)
 buck(1, 63.5, "5 V for the brains and the speaker amplifier", "EN5", "1.91k", "+5V", 10, "D7")
-buck(2, 137.16, "6 V for the left leg and left flipper (4 servos)", "SERVO_PWR_EN", "1.54k", "6V_LEFT", 20, "D8")
-buck(3, 210.82, "6 V for the right leg, right flipper and head (5 servos)", "SERVO_PWR_EN", "1.54k", "6V_RIGHT", 30, "D9")
+buck(2, 137.16, "6 V for the right leg and right flipper (4 servos)", "SERVO_PWR_EN", "1.54k", "6V_RIGHT", 20, "D8")
+buck(3, 210.82, "6 V for the left leg, left flipper and head (5 servos)", "SERVO_PWR_EN", "1.54k", "6V_LEFT", 30, "D9")
 s.text("LOW BATTERY CUT-OFF\nStarts above about 6.2 V, stops below about 5.9 V.\nWhen this rail stops, the brain and servos stop too.", 262, 85)
 R(s, "R40", "100k", 270.51, 106.68); s.label("VBAT", 270.51, 102.87, 90); R(s, "R41", "24.9k", 270.51, 116.84); s.wire((270.51, 110.49), (270.51, 113.03)); s.gnd(270.51, 120.65); s.dot((270.51, 111.76)); s.wire((270.51, 111.76), (276.86, 111.76)); s.label("EN5", 276.86, 111.76, 0, False)
 s.text("SERVO POWER IS OFF BY DEFAULT\nR43 holds both 6 V converters off until\nthe brain drives SERVO_EN high.", 262, 150)
@@ -174,8 +174,8 @@ s.sym("74xGxx:74LVC1G125", "U8", "74LVC1G125", 200.66, 58.42, 0, fpb, {"1": "GND
 R(s, "R60", "10k", 35.56, 55.88, 0, {"1": "+3V3", "2": "SERVO_TX"}); R(s, "R62", "33R", 129.54, 53.34, 90, {"1": "BUS_DRV", "2": "SERVO_BUS"}, refat=(-2, -3), valat=(-2, 3)); R(s, "R61", "1k", 157.48, 63.5, 0, {"1": "+3V3", "2": "SERVO_BUS"})
 C(s, "C50", "100nF", 109.22, 68.58, 0, {"1": "+3V3", "2": "GND"}); C(s, "C51", "100nF", 243.84, 63.5, 0, {"1": "+3V3", "2": "GND"})
 s.text("SMART SERVO PLUGS   pin 1 GND, pin 2 power, pin 3 signal", 15, 88, 2, True)
-PLUGS = [("J10", "Left hip roll", "LEFT"), ("J11", "Left hip pitch", "LEFT"), ("J12", "Left ankle", "LEFT"), ("J13", "Left flipper", "LEFT"),
-         ("J14", "Right hip roll", "RIGHT"), ("J15", "Right hip pitch", "RIGHT"), ("J16", "Right ankle", "RIGHT"), ("J17", "Right flipper", "RIGHT"), ("J18", "Head", "RIGHT")]
+PLUGS = [("J10", "Right hip roll", "RIGHT"), ("J11", "Right hip pitch", "RIGHT"), ("J12", "Right ankle", "RIGHT"), ("J13", "Right flipper", "RIGHT"),
+         ("J14", "Left hip roll", "LEFT"), ("J15", "Left hip pitch", "LEFT"), ("J16", "Left ankle", "LEFT"), ("J17", "Left flipper", "LEFT"), ("J18", "Head", "LEFT")]
 for i, (ref, nm, side) in enumerate(PLUGS):
     leg = ref not in ("J13", "J17", "J18"); x, y = (45.72 + 63.5 * (i % 4), 104.14 + 22.86 * (i // 4)) if i < 8 else (45.72, 149.86)
     s.sym("Connector_Generic:Conn_01x03", ref, nm, x, y, 0, "Connector_Molex:Molex_SPOX_" + ("5268-03A_1x03_P2.50mm_Horizontal" if leg else "5267-03A_1x03_P2.50mm_Vertical"),
@@ -188,7 +188,7 @@ for i in range(4): s.sym("Mechanical:MountingHole", f"H{i+1}", "M2.5", 66.04 + 1
 r = Sheet(L, P, "Micro Penguin body board", 1, P, root)
 r.text("MICRO PENGUIN BODY BOARD", 20, 18, 4, True)
 r.text("Read the sheets in order: power comes in, is converted, feeds the brain, and the brain moves the servos.\nSignals with the same name in a flag-shaped label are connected, even across sheets.", 20, 27, 2)
-r.text("Battery 6.6 to 8.4 V  >  fuse, protection, switch  >  5 V for brains and sound, 6 V left, 6 V right\nHead brain (camera, microphone, voice)  <  cable  >  body brain (walking)  >  servo bus  >  legs", 20, 150, 2)
+r.text("Battery 6.6 to 8.4 V  >  fuse, protection, switch  >  5 V for brains and sound, 6 V right, 6 V left\nHead brain (camera, microphone, voice)  <  cable  >  body brain (walking)  >  servo bus  >  legs", 20, 150, 2)
 ex = []
 for i, sh in enumerate((S1, S2, S3, S4)):
     x, y = 25 + 125 * (i % 2), 50 + 45 * (i // 2); f = f"{sh.name}.kicad_sch"; sh.write(OUT / f)

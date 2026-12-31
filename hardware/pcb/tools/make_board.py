@@ -7,10 +7,11 @@ DIR, NET, FPS = sys.argv[1:4]; W, H, CH = 84.0, 58.0, 10.0; OX, OY = 100.0, 60.0
 def P(x, y): return VECTOR2I(MM(OX + x), MM(OY + y))
 PLACE = {}
 def put(ref, x, y, rot=0): PLACE[ref] = (x, y, rot)
-# x runs left to right, y runs from the BACK edge (0) to the FRONT edge (58)
+# x runs across the board, y runs from the BACK edge (0) to the FRONT edge (58). Seen from above with the front
+# edge nearest you, small x is the PENGUIN'S RIGHT side
 for i, (x, y) in enumerate(((8.5, 8.5), (75.5, 8.5), (8.5, 49.5), (75.5, 49.5))): put(f"H{i+1}", x, y)
-for i in range(3): put(f"J{10+i}", 5.6, 14.4 + 10.95 * i, 270); put(f"J{14+i}", 78.4, 19.4 + 10.95 * i, 90)
-put("U4", 25.9, 10.9); put("SW1", 39.3, 2.75, 180); put("U6", 63, 19.2, 180); put("U5", 42, 24.4)
+for i in range(3): put(f"J{10+i}", 5.6, 16.9 + 10.95 * i, 270); put(f"J{14+i}", 78.4, 21.9 + 10.95 * i, 90)
+put("U4", 25.9, 10.9); put("SW1", 39.3, 2.25, 180); put("U6", 63, 19.2, 180); put("U5", 42, 24.4)
 put("J1", 16.2, 44.6, 180); put("J5", 29.8, 54.7); put("J2", 49.2, 54.7); put("J3", 65.4, 54.7)
 put("J13", 44.0, 13.4); put("J17", 44.0, 19.6)
 put("C29", 12.55, 12.6); put("C39", 46.4, 4.9)

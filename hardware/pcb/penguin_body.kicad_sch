@@ -10,7 +10,7 @@
 	)
 	(text "MICRO PENGUIN BODY BOARD" (exclude_from_sim no) (at 20.00 18.00 0) (effects (font (size 4 4) (bold yes)) (justify left top)) (uuid "fee68134-168f-5282-8bd6-c1e082350e33"))
 	(text "Read the sheets in order: power comes in, is converted, feeds the brain, and the brain moves the servos.\nSignals with the same name in a flag-shaped label are connected, even across sheets." (exclude_from_sim no) (at 20.00 27.00 0) (effects (font (size 2 2)) (justify left top)) (uuid "fcf46b6d-50db-5d83-bc0d-f1fab63a26b1"))
-	(text "Battery 6.6 to 8.4 V  >  fuse, protection, switch  >  5 V for brains and sound, 6 V left, 6 V right\nHead brain (camera, microphone, voice)  <  cable  >  body brain (walking)  >  servo bus  >  legs" (exclude_from_sim no) (at 20.00 150.00 0) (effects (font (size 2 2)) (justify left top)) (uuid "e2052b1b-2433-5b68-b299-601fe2bd9249"))
+	(text "Battery 6.6 to 8.4 V  >  fuse, protection, switch  >  5 V for brains and sound, 6 V right, 6 V left\nHead brain (camera, microphone, voice)  <  cable  >  body brain (walking)  >  servo bus  >  legs" (exclude_from_sim no) (at 20.00 150.00 0) (effects (font (size 2 2)) (justify left top)) (uuid "e2052b1b-2433-5b68-b299-601fe2bd9249"))
 	(sheet (at 25 50) (size 95 28) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.2) (type solid)) (fill (color 235 245 255 1)) (uuid "9e6cd5be-f6c8-5be0-bccf-80947584f849")
 		(property "Sheetname" "1. Battery input, switch and charging" (at 25 49 0) (effects (font (size 2 2)) (justify left bottom)))
 		(property "Sheetfile" "power_input.kicad_sch" (at 25 79 0) (effects (font (size 1.27 1.27)) (justify left top)))
