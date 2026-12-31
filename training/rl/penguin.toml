@@ -3,6 +3,8 @@
 # If a part gets heavier or a leg gets longer, change it here and train again.
 
 [body]                   # from mechanical/cad/fit.json, second draft of the buildable body
+file = ""                # parts exported from the 3D design. Empty: use the simple shapes and numbers below
+full_contact = false     # true: every part can touch the floor, not only the feet. Slower, needs a file
 total_mass = 0.415       # everything, battery included. Same as the draft
 hip_spacing = 0.044      # left hip to right hip
 leg_length = 0.045       # hip axis to ankle axis

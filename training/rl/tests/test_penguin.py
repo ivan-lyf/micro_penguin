@@ -175,3 +175,73 @@ def test_noise_can_always_shrink_again():
     assert torch.allclose(actor.noise(), torch.full((6,), actor.noise_limits[1]))
     actor.noise().sum().backward()
     assert (actor.log_std.grad > 0).all()
+
+
+def ellipsoid_stl(path, centre, radii, n=16):
+    """A closed smooth shape, written the way the 3D design exports its parts."""
+    import struct
+    up, around = np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n + 1)
+    point = lambda a, b: np.array(centre) + np.array(radii) * [np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)]
+    faces = []
+    for a0, a1 in zip(up, up[1:]):
+        for b0, b1 in zip(around, around[1:]):
+            for corners in ((a0, b0), (a1, b0), (a1, b1)), ((a0, b0), (a1, b1), (a0, b1)):
+                tri = [point(*c) for c in corners]
+                if np.linalg.norm(np.cross(tri[1] - tri[0], tri[2] - tri[0])) > 1e-12:
+                    faces.append(tri)
+    with open(path, "wb") as f:
+        f.write(bytes(80) + struct.pack("<I", len(faces)))
+        for tri in faces:
+            f.write(struct.pack("<12fH", 0, 0, 0, *np.concatenate(tri), 0))
+
+
+@pytest.fixture
+def design(tmp_path, cfg):
+    """A made-up export with the same weights, joints and soles as the simple penguin."""
+    import json
+    import mujoco
+    m = pm.build_model(cfg)
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    hip = d.body("torso").xpos.copy()
+    pieces = []
+    for i in range(1, m.nbody):
+        name = m.body(i).name
+        turn = d.ximat[i].reshape(3, 3)
+        full = turn @ np.diag(m.body_inertia[i]) @ turn.T
+        centre = d.xipos[i] - hip
+        b = cfg["body"]
+        sole = name.endswith("foot")
+        middle = centre if not sole else d.geom(f"{name[:-5]}_sole").xpos - hip
+        ellipsoid_stl(tmp_path / f"{name}.stl", middle, [b["foot_length"] / 2, b["foot_width"] / 2, 0.010] if sole else [0.01] * 3)
+        p = dict(name=name, mass=float(m.body_mass[i]), centre=centre.tolist(), meshes=[f"{name}.stl"],
+                 inertia=[full[0, 0], full[1, 1], full[2, 2], full[0, 1], full[0, 2], full[1, 2]])
+        if name != "torso":
+            j = m.body_jntadr[i]
+            p.update(parent=m.body(m.body_parentid[i]).name, joint=dict(
+                name=m.joint(j).name, position=(d.xanchor[j] - hip).tolist(), axis=d.xaxis[j].tolist(), range=m.jnt_range[j].tolist()))
+        pieces.append(p)
+    path = tmp_path / "body.json"
+    path.write_text(json.dumps({"pieces": pieces}))
+    new = copy.deepcopy(cfg)
+    new["body"]["file"] = str(path)
+    return new
+
+
+def test_exported_design_gives_the_same_penguin(cfg, design):
+    a, b = pm.build_model(cfg), pm.build_model(design)
+    names = lambda m: [m.joint(i).name for i in range(m.njnt)]
+    assert names(a) == names(b)
+    assert np.allclose(a.body_mass, b.body_mass, rtol=1e-6)
+    assert np.allclose(a.jnt_range, b.jnt_range, atol=1e-6)
+    assert np.allclose(a.dof_M0, b.dof_M0, rtol=1e-3)
+    assert abs(pm.hip_height(cfg) - pm.hip_height(design)) < 1e-3
+    design["body"]["full_contact"] = True
+    assert (pm.build_model(design).geom_contype > 0).sum() == a.nbody  # the floor and every part
+
+
+def test_saved_walk_works_on_the_exported_design(design):
+    sim = Rehearsal(design, Policy.load(config.ROOT / "policies/walk-v3.bin"), noise=False)
+    for _ in range(300):
+        assert sim.tick(0.08, 0)
+    assert sim.d.qpos[0] > 0.2

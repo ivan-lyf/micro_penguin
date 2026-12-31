@@ -8,6 +8,9 @@ import copy
 import mujoco
 import numpy as np
 
+from . import body_file
+from .config import ROOT
+
 LEG_JOINTS = ["left_hip_roll", "left_hip_pitch", "left_ankle", "right_hip_roll", "right_hip_pitch", "right_ankle"]
 EXTRA_JOINTS = ["head_yaw", "left_flipper", "right_flipper"]
 
@@ -22,12 +25,29 @@ def extra_limits(cfg) -> np.ndarray:
     return np.radians([j["head_yaw_limit"], j["flipper_limit"], j["flipper_limit"]])
 
 
+def design_file(cfg):
+    """The parts exported from the 3D design, or None to use the simple shapes and the numbers in [body]."""
+    name = cfg["body"].get("file")
+    return body_file.load(ROOT / name) if name else None
+
+
 def hip_height(cfg) -> float:
+    if cfg["body"].get("file"):
+        return body_file.hip_height(design_file(cfg))
     return cfg["body"]["leg_length"] + cfg["body"]["ankle_height"]
 
 
 def build_xml(cfg) -> str:
-    b, j, s = cfg["body"], cfg["joints"], cfg["servo"]
+    pieces = design_file(cfg)
+    if pieces:
+        meshes, body = body_file.body_xml(pieces, cfg["body"].get("full_contact", False))
+        return wrap(cfg, meshes, body, body_file.hip_height(pieces))
+    return wrap(cfg, "", simple_body(cfg), hip_height(cfg))
+
+
+def simple_body(cfg) -> str:
+    """Simple shapes with the sizes and weights from [body], for when there is no exported design."""
+    b, j = cfg["body"], cfg["joints"]
     legs_mass = 2 * (b["hip_mass"] + b["shank_mass"] + b["foot_mass"])
     torso_mass = b["total_mass"] - legs_mass - b["head_mass"] - 2 * b["flipper_mass"]
     if torso_mass <= 0:
@@ -63,6 +83,23 @@ def build_xml(cfg) -> str:
         <geom type="ellipsoid" pos="0 {sign * .006} {-b['flipper_length'] / 2}" size=".012 .004 {b['flipper_length'] / 2}" mass="{b['flipper_mass']}" rgba="{blue}"/>
       </body>"""
 
+    hr, hz = b["head_radius"], b["head_height"]
+    return f"""      <geom name="torso_weight" type="box" pos="0 0 {b['torso_mass_height']}" size="{bx / 2} {by / 2} {bz / 2}" mass="{torso_mass}" rgba="0 0 0 0"/>
+      <geom name="torso" type="ellipsoid" pos="0 0 {b['torso_height']}" size="{rx} {ry} {rz}" mass="0" rgba="{blue}"/>
+      <geom type="ellipsoid" pos=".006 0 {b['torso_height']}" size="{rx * .95} {ry * .75} {rz * .85}" mass="0" rgba="{white}"/>
+      <body name="head" pos="0 0 {hz - hr * .6}">
+        <joint name="head_yaw" class="servo" axis="0 0 1" range="{-j['head_yaw_limit']} {j['head_yaw_limit']}"/>
+        <geom name="head" type="ellipsoid" pos="0 0 {hr * .6}" size="{hr} {hr * 1.08} {hr * .95}" mass="{b['head_mass']}" rgba="{blue}"/>
+        <geom type="ellipsoid" pos="{hr * .14} 0 {hr * .55}" size="{hr * .9} {hr * .75} {hr * .7}" mass="0" rgba="{white}"/>
+        <geom type="ellipsoid" pos="{hr * 1.05} 0 {hr * .4}" size=".014 .013 .007" mass="0" rgba="1 .62 .2 1"/>
+        <geom type="sphere" pos="{hr * .95} {hr * .33} {hr * .75}" size=".007" mass="0" rgba=".05 .05 .05 1"/>
+        <geom type="sphere" pos="{hr * .95} {-hr * .33} {hr * .75}" size=".007" mass="0" rgba=".05 .05 .05 1"/>
+      </body>{flippers}{legs}"""
+
+
+def wrap(cfg, meshes: str, body: str, height: float) -> str:
+    """Everything around the body: floor, servos, sensors and physics settings."""
+    s = cfg["servo"]
     actuators = "\n".join(
         f'    <position name="{n}" joint="{n}" kp="{s["stiffness"]}" forcerange="{-s["torque_limit"]} {s["torque_limit"]}"/>'
         for n in LEG_JOINTS + EXTRA_JOINTS)
@@ -71,7 +108,6 @@ def build_xml(cfg) -> str:
         f'    <framepos name="{x}_sole_pos" objtype="site" objname="{x}_sole"/>\n'
         f'    <framelinvel name="{x}_sole_vel" objtype="site" objname="{x}_sole"/>' for x in ("left", "right"))
     torque = "\n".join(f'    <actuatorfrc name="{n}_torque" actuator="{n}"/>' for n in LEG_JOINTS)
-    hr, hz = b["head_radius"], b["head_height"]
     # A servo pushes less the faster it turns. Damping of stall / no-load speed reproduces that line.
     damping = s["stall_torque"] / s["no_load_speed"]
     return f"""<mujoco model="micro_penguin">
@@ -82,26 +118,17 @@ def build_xml(cfg) -> str:
   </default>
   <visual><global offwidth="960" offheight="720"/><headlight ambient=".45 .45 .45" diffuse=".5 .5 .5"/></visual>
   <asset>
+{meshes}
     <texture name="grid" type="2d" builtin="checker" rgb1=".93 .94 .95" rgb2=".84 .86 .88" width="256" height="256"/>
     <material name="grid" texture="grid" texrepeat="10 10" texuniform="true"/>
   </asset>
   <worldbody>
     <light pos="0 -1 2" dir="0 .4 -1"/>
     <geom name="floor" type="plane" size="0 0 .1" material="grid" contype="1" conaffinity="1"/>
-    <body name="torso" pos="0 0 {hip_height(cfg)}">
+    <body name="torso" pos="0 0 {height}">
       <freejoint name="root"/>
       <site name="imu"/>
-      <geom name="torso_weight" type="box" pos="0 0 {b['torso_mass_height']}" size="{bx / 2} {by / 2} {bz / 2}" mass="{torso_mass}" rgba="0 0 0 0"/>
-      <geom name="torso" type="ellipsoid" pos="0 0 {b['torso_height']}" size="{rx} {ry} {rz}" mass="0" rgba="{blue}"/>
-      <geom type="ellipsoid" pos=".006 0 {b['torso_height']}" size="{rx * .95} {ry * .75} {rz * .85}" mass="0" rgba="{white}"/>
-      <body name="head" pos="0 0 {hz - hr * .6}">
-        <joint name="head_yaw" class="servo" axis="0 0 1" range="{-j['head_yaw_limit']} {j['head_yaw_limit']}"/>
-        <geom name="head" type="ellipsoid" pos="0 0 {hr * .6}" size="{hr} {hr * 1.08} {hr * .95}" mass="{b['head_mass']}" rgba="{blue}"/>
-        <geom type="ellipsoid" pos="{hr * .14} 0 {hr * .55}" size="{hr * .9} {hr * .75} {hr * .7}" mass="0" rgba="{white}"/>
-        <geom type="ellipsoid" pos="{hr * 1.05} 0 {hr * .4}" size=".014 .013 .007" mass="0" rgba="1 .62 .2 1"/>
-        <geom type="sphere" pos="{hr * .95} {hr * .33} {hr * .75}" size=".007" mass="0" rgba=".05 .05 .05 1"/>
-        <geom type="sphere" pos="{hr * .95} {-hr * .33} {hr * .75}" size=".007" mass="0" rgba=".05 .05 .05 1"/>
-      </body>{flippers}{legs}
+{body}
     </body>
   </worldbody>
   <actuator>
