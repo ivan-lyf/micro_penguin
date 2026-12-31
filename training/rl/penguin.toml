@@ -34,6 +34,7 @@ flipper_limit = 60
 
 [servo]                  # Feetech SCS0009 at 6 V
 stall_torque = 0.226     # 2.3 kg.cm
+torque_limit = 0.226     # the servo's own limit setting. At most stall_torque
 rated_torque = 0.069     # 0.7 kg.cm, more than this on average overheats it
 no_load_speed = 10.5     # rad/s
 stiffness = 4.0          # N.m per rad, a guess: measure on the real servo
@@ -64,6 +65,7 @@ stiffness_scale = [0.5, 2.0]  # wide, because stiff servos with late commands ma
 torque_scale = [0.75, 1.05]
 damping_scale = [0.8, 1.3]
 friction_scale = [0.5, 2.0]
+gear_inertia_scale = [0.5, 2.0]
 command_delay = 0.020    # longest delay in seconds from policy to servo
 joint_zero_error = 1.5   # degrees, from mounting the servo horn slightly off
 imu_tilt_error = 2.0     # degrees, from mounting the sensor slightly off

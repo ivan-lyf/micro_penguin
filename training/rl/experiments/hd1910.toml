@@ -1,0 +1,25 @@
+# A trial: Feetech HD-1910 servos at the legs. Not the chosen build yet.
+# Speed and torque are the maker's figures at 6 V. Friction and gear inertia are what others measured on a
+# similar small servo (Dynamixel XL330, from Rhoban's better-actuator-models). Stiffness is a guess.
+# The head and flipper servos use the same numbers here, though they will be weaker ones.
+
+[body]                   # rough, until the new body layout is ready
+total_mass = 0.425
+shank_mass = 0.055
+
+[servo]
+stall_torque = 1.177     # 12 kg.cm
+torque_limit = 0.588     # 6 kg.cm: we plan to set the servo's own limit to half
+rated_torque = 0.294     # 3 kg.cm
+no_load_speed = 9.6      # rad/s, 92 rpm
+stiffness = 4.0          # needs a low position gain in the servo
+friction = 0.019
+gear_inertia = 1.6e-3
+step = 0.0879            # 360 degrees / 4096
+
+[randomize]
+gear_inertia_scale = [0.3, 2.0]
+
+[rewards]
+servo_heat = -4.0        # the rated torque is about 4 times higher, so the same push scores 18 times less
+steady_push = -1.6

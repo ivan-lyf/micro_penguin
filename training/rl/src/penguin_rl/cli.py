@@ -113,8 +113,8 @@ def export_file(checkpoint, path):
 
 def one_test(job):
     """One simulated penguin following one request. Returns None if it falls."""
-    path, seconds, speed, turn, i, trials = job
-    cfg, policy = config.load(), Policy.load(path)
+    path, seconds, speed, turn, i, trials, experiment = job
+    cfg, policy = config.load(experiment), Policy.load(path)
     m = pm.random_models(cfg, trials, np.random.default_rng(1234))[i]
     sim = Rehearsal(cfg, policy, m, seed=i, delay=0.020 * i / max(1, trials - 1))
     moved, last = 0.0, sim.d.qpos[:2].copy()
@@ -133,7 +133,7 @@ def test(args):
     print(f"{args.trials} different penguins per test, {args.seconds:.0f} s each, physics and code separate from training\n")
     print("request         stayed up   asked            did                      turn error  foot lift   busiest servo: average, worst")
     problems = []
-    jobs = [(args.policy, args.seconds, v, w, i, args.trials) for _, v, w in TESTS for i in range(args.trials)]
+    jobs = [(args.policy, args.seconds, v, w, i, args.trials, args.experiment) for _, v, w in TESTS for i in range(args.trials)]
     with ProcessPoolExecutor() as pool:
         results = pool.map(one_test, jobs)
         for name, speed, turn in TESTS:
@@ -161,7 +161,7 @@ def video(args):
     """Films one policy, or several side by side doing the same routine."""
     import imageio
     import mujoco
-    cfg, files = config.load(), [Path(x) for x in args.policy]
+    cfg, files = config.load(args.experiment), [Path(x) for x in args.policy]
     sims = [Rehearsal(cfg, Policy.load(x), seed=1) for x in files]
     script = [("stand", 2, 0, 0), ("walk", 6, .08, 0), ("turn left", 4, 0, .5), ("turn right", 4, 0, -.5), ("curve", 5, .06, .3), ("stand", 2, 0, 0)]
     out = Path(args.out or (files[0].with_suffix(".mp4") if len(sims) == 1 else RUNS / "compare.mp4"))
@@ -213,11 +213,13 @@ def main():
     s.set_defaults(func=lambda a: export_file(a.checkpoint, a.out or a.checkpoint.with_name("policy.bin")))
     s = sub.add_parser("test", help="rehearse policy.bin on many different penguins")
     s.add_argument("policy")
+    s.add_argument("--experiment", help="test on the penguin described in experiments/<this>.toml")
     s.add_argument("--trials", type=int, default=20)
     s.add_argument("--seconds", type=float, default=15)
     s.set_defaults(func=test)
     s = sub.add_parser("video", help="film policy.bin, or several side by side")
     s.add_argument("policy", nargs="+")
+    s.add_argument("--experiment", help="film the penguin described in experiments/<this>.toml")
     s.add_argument("--out")
     s.set_defaults(func=video)
     args = p.parse_args()

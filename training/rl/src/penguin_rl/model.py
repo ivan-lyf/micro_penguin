@@ -64,7 +64,7 @@ def build_xml(cfg) -> str:
       </body>"""
 
     actuators = "\n".join(
-        f'    <position name="{n}" joint="{n}" kp="{s["stiffness"]}" forcerange="{-s["stall_torque"]} {s["stall_torque"]}"/>'
+        f'    <position name="{n}" joint="{n}" kp="{s["stiffness"]}" forcerange="{-s["torque_limit"]} {s["torque_limit"]}"/>'
         for n in LEG_JOINTS + EXTRA_JOINTS)
     contacts = "\n".join(f'    <contact name="{x}_contact" geom1="{x}_sole" geom2="floor" data="found"/>' for x in ("left", "right"))
     sole = "\n".join(
@@ -123,7 +123,7 @@ def build_model(cfg) -> mujoco.MjModel:
 # Every field that domain randomization is allowed to change.
 RANDOM_FIELDS = ["body_mass", "body_inertia", "body_ipos", "body_subtreemass", "body_invweight0", "dof_invweight0",
                  "geom_friction", "dof_damping", "dof_frictionloss", "actuator_gainprm", "actuator_biasprm",
-                 "actuator_forcerange", "dof_M0", "actuator_acc0"]
+                 "actuator_forcerange", "dof_M0", "actuator_acc0", "dof_armature"]
 
 
 def random_models(cfg, n: int, rng: np.random.Generator) -> list[mujoco.MjModel]:
@@ -148,6 +148,7 @@ def random_models(cfg, n: int, rng: np.random.Generator) -> list[mujoco.MjModel]
         m.actuator_biasprm[:, 1] *= stiff
         m.dof_damping[6:] *= rng.uniform(*r["damping_scale"], m.nv - 6)
         m.dof_frictionloss[6:] *= rng.uniform(*r["friction_scale"], m.nv - 6)
+        m.dof_armature[6:] *= rng.uniform(*r["gear_inertia_scale"]) * rng.uniform(0.9, 1.1, m.nv - 6)
         mujoco.mj_setConst(m, data)
         models.append(m)
     return models
