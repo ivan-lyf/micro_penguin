@@ -105,8 +105,15 @@ bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, const cfg::Servo
   out->load = float(load & 0x3FF) / 1000.f * (load & 0x400 ? -1.f : 1.f);
   out->volts = d[6] * 0.1f;
   out->celsius = d[7];
-  out->error = err;
+  out->error = err | d[9];  // the maker only promises the bits in the second one
   return true;
+}
+
+const char* parse_protection(const uint8_t d[3], uint8_t switches, Protection* out) {
+  *out = {(switches & 32) != 0, d[2] * 0.01f, d[1] * 10, d[0] * 0.01f};
+  if (!out->on) return "is off";
+  if (d[2] < 20 || d[2] > 100 || d[1] < 20 || d[1] == 255 || d[0] > 100) return "can't be right";
+  return nullptr;
 }
 
 static float fix[cfg::kNumServos];

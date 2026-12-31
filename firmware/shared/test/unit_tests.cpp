@@ -51,27 +51,35 @@ static void servo_messages() {
   }
 
   // position 511, speed 0, load -500/1000 (bit 10 is the sign), 6.1 V, 41 C
-  uint8_t r[14] = {0xFF, 0xFF, 3, 10, 0, 0x01, 0xFF, 0, 0, 0x05, 0xF4, 61, 41, 0};
+  uint8_t r[16] = {0xFF, 0xFF, 3, 12, 0, 0x01, 0xFF, 0, 0, 0x05, 0xF4, 61, 41, 0, 32, 0};
   sum = 0;
-  for (int i = 2; i < 13; ++i) sum = uint8_t(sum + r[i]);
-  r[13] = uint8_t(~sum);
+  for (int i = 2; i < 15; ++i) sum = uint8_t(sum + r[i]);
+  r[15] = uint8_t(~sum);
   scs::Feedback f;
-  CHECK(scs::parse_feedback(r, 14, 3, kScs0009, &f));
-  CHECK(f.position == 511 && near(f.load, -0.5f, 1e-4f) && near(f.volts, 6.1f, 1e-4f) && f.celsius == 41);
-  CHECK(!scs::parse_feedback(r, 14, 4, kScs0009, &f));
-  CHECK(!scs::parse_feedback(r, 13, 3, kScs0009, &f));
-  for (int i = 0; i < 14 * 8; ++i) {  // every single-bit error is caught
+  CHECK(scs::parse_feedback(r, 16, 3, kScs0009, &f));
+  CHECK(f.position == 511 && near(f.load, -0.5f, 1e-4f) && near(f.volts, 6.1f, 1e-4f) && f.celsius == 41 && f.overload());
+  CHECK(!scs::parse_feedback(r, 16, 4, kScs0009, &f));
+  CHECK(!scs::parse_feedback(r, 15, 3, kScs0009, &f));
+  for (int i = 0; i < 16 * 8; ++i) {  // every single-bit error is caught
     r[i / 8] ^= uint8_t(1 << i % 8);
-    CHECK(!scs::parse_feedback(r, 14, 3, kScs0009, &f));
+    CHECK(!scs::parse_feedback(r, 16, 3, kScs0009, &f));
     r[i / 8] ^= uint8_t(1 << i % 8);
   }
   // The same reading from an HD-1910, low byte first: step 3000, load -500/1000.
-  uint8_t h[14] = {0xFF, 0xFF, 3, 10, 0, 0xB8, 0x0B, 0, 0, 0xF4, 0x05, 61, 41, 0};
+  uint8_t h[16] = {0xFF, 0xFF, 3, 12, 0, 0xB8, 0x0B, 0, 0, 0xF4, 0x05, 61, 41, 0, 0, 0};
   sum = 0;
-  for (int i = 2; i < 13; ++i) sum = uint8_t(sum + h[i]);
-  h[13] = uint8_t(~sum);
-  CHECK(scs::parse_feedback(h, 14, 3, kHd1910, &f) && f.position == 3000 && near(f.load, -0.5f, 1e-4f));
-  CHECK(!scs::parse_feedback(h, 14, 3, kScs0009, &f));  // the wrong kind is noticed
+  for (int i = 2; i < 15; ++i) sum = uint8_t(sum + h[i]);
+  h[15] = uint8_t(~sum);
+  CHECK(scs::parse_feedback(h, 16, 3, kHd1910, &f) && f.position == 3000 && near(f.load, -0.5f, 1e-4f) && !f.overload());
+  CHECK(!scs::parse_feedback(h, 16, 3, kScs0009, &f));  // the wrong kind is noticed
+  // How a small servo protects itself: strength left, time in 10 ms, drive.
+  auto usable = [](uint8_t left, uint8_t time, uint8_t level, uint8_t switches, scs::Protection* q) {
+    const uint8_t d[3] = {left, time, level};
+    return scs::parse_protection(d, switches, q) == nullptr; };
+  scs::Protection q;
+  CHECK(usable(20, 200, 80, 37, &q) && q.ms == 2000 && near(q.level, 0.8f, 1e-6f) && near(q.left, 0.2f, 1e-6f));
+  CHECK(!usable(20, 200, 80, 5, &q) && !usable(0, 0, 0, 32, &q) && !usable(255, 255, 255, 255, &q));
+  CHECK(!usable(20, 5, 80, 32, &q) && !usable(20, 200, 120, 32, &q));
   for (int j = 0; j < kNumLegs; ++j) {
     CHECK(near(scs::to_rad(j, scs::to_steps(j, 0.3f)), 0.3f, 0.003f));
     CHECK(near(scs::to_rad(j, scs::to_steps(j, 9.f)), kJoints[j].reach_max, 0.003f));
@@ -509,6 +517,20 @@ static void getting_up() {
       ++n; held += r.out.hold[kLFlipper]; });
     const int want[] = {kMoveStrainTicks, kMovePushTicks, kMoveStrainTicks, 100};
     CHECK(std::abs(held - want[k]) <= 2 && r.out.hold[kRFlipper] && r.body.state() == State::kGettingUp); }
+  // The servo's own limits can make that stricter, never looser.
+  struct { float level; int ms; float load; int ticks; } const own[] = {
+      {0.8f, 2000, 0.9f, 75}, {0.8f, 2500, 0.9f, 75}, {0.8f, 1000, 0.9f, 37}, {0.6f, 1000, 0.7f, 37},
+      {1.0f, 2000, 0.9f, 75}, {0.8f, 1000, 0.7f, 100}};
+  for (const auto& c : own) {
+    Robot r(&w, &m); r.body.set_protection(kLFlipper, c.level, c.ms);
+    fall(r); r.in.gyro = {0, 0, 0}; r.run(1.5f);
+    const float target = r.out.target[kLFlipper], step = 0.15f * kSmallServo.top_speed * kTickS;
+    int n = 0, held = 0;
+    r.run(2, [&] {
+      r.in.servo[kLFlipper].angle = target - 3.3f + step * n++;
+      r.in.servo[kLFlipper].load = c.load;
+      held += r.out.hold[kLFlipper]; });
+    CHECK(std::abs(held - c.ticks) <= 2 && r.out.hold[kRFlipper]); }
 
   { Robot r(&w, &m); r.walk(); r.mode = Mode::kSit; r.biggest_step = 0;
     r.run(1); CHECK(r.body.state() == State::kSittingDown);

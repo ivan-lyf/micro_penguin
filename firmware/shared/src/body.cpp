@@ -64,6 +64,13 @@ void Body::set_balance(float mm) {
   stand_[kRAnkle] += lean_;
 }
 
+void Body::set_protection(int joint, float level, int ms) {
+  if (joint < kNumLegs || joint >= kNumServos) return;
+  const int k = joint - kNumLegs, ticks = int(float(ms) * kProtectionShare) / kTickMs;
+  push_ticks_[k] = ticks < 1 ? 1 : ticks < kMovePushTicks ? ticks : kMovePushTicks;
+  push_level_[k] = level;
+}
+
 bool Body::can_walk() const { return (policy_ && policy_->ok()) || kAllowBuiltInGait; }
 
 bool Body::may_stand(const BodyInput& in) const {
@@ -461,7 +468,7 @@ void Body::move_extras(const BodyInput& in) {
     const bool steered = moving() && i != kHead;
     if (s.ok) {
       const auto& type = kJoints[i].type;
-      const bool hard = std::fabs(s.load) > type.strain;
+      const bool hard = std::fabs(s.load) > fminf(type.strain, push_level_[i - kNumLegs]);
       // Getting up takes long hard pushes. While the flipper moves the way it is pushed, only the
       // part of its drive that the motion doesn't explain counts as blocked, as for the legs.
       const bool helps = speed_[i] * (out_.target[i] - angle_[i]) > 0;
@@ -470,7 +477,7 @@ void Body::move_extras(const BodyInput& in) {
       // The servo may not care that it moves, so there is a limit for that too.
       pushing_[i] = steered && hard ? pushing_[i] + 1 : 0;
       if (strain_[i] >= (steered ? kMoveStrainTicks : kExtraStrainReads) ||
-          pushing_[i] >= kMovePushTicks || s.celsius >= kHotStop) {
+          pushing_[i] >= push_ticks_[i - kNumLegs] || s.celsius >= kHotStop) {
         strain_[i] = pushing_[i] = 0;
         limp_until_[i] = now_ + kExtraOffMs;
         if (!limp_until_[i]) limp_until_[i] = 1;

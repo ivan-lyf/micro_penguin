@@ -150,7 +150,7 @@ In simulation, with 200 different penguins for each row:
 
 In the failures looked at closely, the penguin lay on its back with motors weaker than planned. Stronger flippers helped most.
 
-A flipper is let go after 1.5 s of hard pushing, because the SCS0009 is thought to cut its own strength after about 2 s. Nobody has measured that. If the bench test shows less, lower `kMovePushTicks` in the config file.
+A flipper is let go after 1.5 s of hard pushing, because the SCS0009 is thought to cut its own strength after about 2 s. Nobody has measured that. With the motors off, the program asks both flipper servos for their own limits, changes nothing, and lets go sooner if they allow less. If they don't answer or the numbers can't be right, it keeps 1.5 s. If the [bench test](tools/small_servo_test/README.md) shows less, lower `kMovePushTicks` in the config file. `status` tells you when a servo last reported an overload.
 
 The limits are in the config file under "getting up and sitting". Set `kGetUpAfterFall` to `false` if it should stay down after a fall.
 

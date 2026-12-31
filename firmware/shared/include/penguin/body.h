@@ -55,6 +55,10 @@ class Body {
   // How many mm the weight sits too far forward (+) or back (-). Corrected with the ankles,
   // while the trained walk is told that this lean is upright. Only while the motors are off.
   void set_balance(float mm);
+  // A flipper servo cuts its own strength above `level` of full drive for `ms`. Lets go before that.
+  // This can only make the limits in the config file stricter, never looser.
+  void set_protection(int joint, float level, int ms);
+  int push_limit_ms(int joint) const { return push_ticks_[joint - cfg::kNumLegs] * cfg::kTickMs; }
   // Correct the walk's speed and turning. On by default, off only to compare with the training code.
   void correct_walk(bool on) { correct_walk_ = on; }
   const BodyOutput& tick(const BodyInput& in);
@@ -94,6 +98,8 @@ class Body {
   bool battery_low_ = false;       // stays set until the penguin is switched off
   int fell_ = 0, late_ = 0, imu_lost_ = 0;
   int lost_[cfg::kNumServos] = {}, strain_[cfg::kNumServos] = {}, pushing_[cfg::kNumServos] = {};
+  int push_ticks_[cfg::kNumServos - cfg::kNumLegs] = {cfg::kMovePushTicks, cfg::kMovePushTicks, cfg::kMovePushTicks};
+  float push_level_[cfg::kNumServos - cfg::kNumLegs] = {1, 1, 1};  // counts from here, or from ServoType::strain if lower
   uint32_t limp_until_[cfg::kNumServos] = {};  // head and flippers only
   float effort_[cfg::kNumLegs] = {};  // squared, because heat grows with the square
   float hottest_ = 0, tilt_ = 0, spin_ = 0;

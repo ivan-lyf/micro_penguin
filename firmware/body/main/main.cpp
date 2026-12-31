@@ -37,7 +37,7 @@ int64_t console_until = 0;  // orders typed over USB win until this time
 Status status_now;
 std::atomic<bool> tilt_checked{false}, flippers_checked{false};
 std::atomic<int> bench_ask{-1};  // Bench::Kind plus 16 times the joint. Console to control task
-struct Reading { ServoReading servo; float volts; uint32_t ms; float effort; };
+struct Reading { ServoReading servo; float volts; uint32_t ms; float effort; uint32_t overload_ms; };  // when it last reported one, 0 is never
 struct { Reading joint[cfg::kNumServos]; Vec3 up; bool imu_ok; int worst_us; int react_us; int late; } report;
 const char* const kNames[cfg::kNumServos] = {
     "left hip roll", "left hip pitch", "left ankle", "right hip roll", "right hip pitch",
@@ -151,7 +151,7 @@ void control_task(void*) {
   TickType_t wake = xTaskGetTickCount();
   bool held[cfg::kNumServos] = {}, late = false;
   Reading joint[cfg::kNumServos] = {};
-  int turn = 0, next_set = 0;
+  int turn = 0, next_set = 0, protection_tries[2] = {5, 5};
   bool servo_set[cfg::kNumLegs] = {}, held_any = false;
   Bench bench;
   BodyOutput out;
@@ -178,14 +178,32 @@ void control_task(void*) {
       scs::Feedback f;
       if (hw::servo_read(cfg::kJoints[i].id, &f)) {
         in.servo[i] = {true, scs::to_rad(i, f.position), f.load, f.celsius};
-        joint[i] = {in.servo[i], f.volts, in.now_ms, 0};
+        joint[i] = {in.servo[i], f.volts, in.now_ms, 0, f.overload() ? in.now_ms | 1 : joint[i].overload_ms};
       }
     }
     // While the motors are off, give the leg servos their settings, one each cycle.
     if (!held_any) {
+      bool legs_set = true;  // a job for one cycle at a time, so that none runs late
+      for (bool set : servo_set) legs_set &= set;
       next_set = (next_set + 1) % cfg::kNumLegs;
       if (!servo_set[next_set] && in.servo[next_set].ok)
         servo_set[next_set] = hw::servo_prepare(cfg::kJoints[next_set].id);
+      // Then ask each flipper how it protects itself. If it never says, the config file's limit stays.
+      const int k = turn - 1, flipper = cfg::kLFlipper + k;
+      if (legs_set && k >= 0 && protection_tries[k] > 0 && in.servo[flipper].ok) {
+        --protection_tries[k];
+        uint8_t d[3], on;
+        scs::Protection p;
+        if (hw::servo_protection(cfg::kJoints[flipper].id, d, &on)) {
+          protection_tries[k] = 0;
+          const char* why = scs::parse_protection(d, on, &p);
+          if (!why) body.set_protection(flipper, p.level, p.ms);
+          ESP_LOGI(TAG, "%s: cuts its strength to %d%% above %d%% drive for %d ms%s%s. It is let go after %d ms",
+                   kNames[flipper], d[0], d[2], d[1] * 10, why ? ", which " : "", why ? why : "", body.push_limit_ms(flipper));
+        } else if (!protection_tries[k]) {
+          ESP_LOGW(TAG, "%s: doesn't say how it protects itself. It is let go after %d ms", kNames[flipper], body.push_limit_ms(flipper));
+        }
+      }
     }
     for (bool set : servo_set) in.servos_set &= set;
     in.volts = hw::battery_volts();
@@ -325,6 +343,8 @@ int cmd_status(int, char**) {
       printf("  %-15s %6.1f deg, drive %4.0f %%, effort %.1f, %.0f C, %.1f V\n", kNames[i], double(j.angle / cfg::kDeg),
              double(j.load * 100), double(r.joint[i].effort), double(j.celsius), double(r.joint[i].volts));
     else printf("  %-15s no answer\n", kNames[i]);
+    if (r.joint[i].overload_ms)
+      printf("  %-15s reported an overload %u s ago\n", "", unsigned((uint32_t(us() / 1000) - r.joint[i].overload_ms) / 1000));
   }
   printf("slowest from first motor reading to new targets %d us\n", r.react_us);
   printf("slowest cycle since last time %d us of %d, %d late in total\n", r.worst_us, cfg::kTickMs * 1000, r.late);

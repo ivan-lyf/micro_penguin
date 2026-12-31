@@ -195,6 +195,10 @@ bool servo_set_gain(uint8_t id, uint8_t gain) {
   return servo_gains(id, &now, &damping) && now == gain;
 }
 
+bool servo_protection(uint8_t id, uint8_t* three, uint8_t* switches) {
+  return get(id, scs::kRegProtection, three, 3) && get(id, scs::kRegProtectionOn, switches, 1);
+}
+
 bool servo_prepare(uint8_t id) {
   const cfg::ServoType& t = scs::type_of(id);
   if (t.limit) {

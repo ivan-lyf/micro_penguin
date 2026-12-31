@@ -19,14 +19,15 @@ constexpr uint8_t kBroadcast = 0xFE;
 enum Reg : uint8_t {
   kRegModel = 3, kRegId = 5, kRegTorque = 40, kRegGoal = 42, kRegPosition = 56,  // the same for all
 };
-constexpr int kFeedbackLen = 8;  // position, speed, load, voltage, temperature
+constexpr int kFeedbackLen = 10;  // position, speed, load, voltage, temperature, a spare byte, status
 
 struct Feedback {
   int position;       // steps
   float load;         // -1 to 1, share of full drive (not a true torque)
   float volts;
   float celsius;
-  uint8_t error;      // bits set by the servo: voltage, heat, overload
+  uint8_t error;      // bits set by the servo. The one we use:
+  bool overload() const { return error & 32; }
 };
 
 // Each builder returns the number of bytes written to `out`.
@@ -47,6 +48,12 @@ bool parse_reply(const uint8_t* buf, size_t len, uint8_t id, uint8_t* data,
                  size_t count, uint8_t* error);
 bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, const cfg::ServoType& type,
                     Feedback* out);
+// How a small servo (SCS0009) protects itself: above `level` of full drive for `ms`, it cuts its
+// own strength. From the maker's table for this family, not measured on an SCS0009.
+struct Protection { bool on; float level; int ms; float left; };
+constexpr uint8_t kRegProtection = 37, kRegProtectionOn = 19;  // three bytes, one byte
+// Null if they can be used. Otherwise says why not.
+const char* parse_protection(const uint8_t three[3], uint8_t switches, Protection* out);
 // Two-byte numbers, in the order this kind of servo uses.
 void put16(const cfg::ServoType& type, int value, uint8_t* out);
 int get16(const cfg::ServoType& type, const uint8_t* p);

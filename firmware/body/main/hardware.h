@@ -24,6 +24,8 @@ const cfg::ServoType* servo_kind(uint8_t id);  // asks the servo. Null if it isn
 bool servo_set_id(uint8_t from, uint8_t to);
 bool servo_gains(uint8_t id, uint8_t* gain, uint8_t* damping);
 bool servo_set_gain(uint8_t id, uint8_t gain);  // until its power goes off. True if confirmed
+// Reads how a small servo protects itself. Changes nothing. False if there was no answer.
+bool servo_protection(uint8_t id, uint8_t* three, uint8_t* switches);
 bool servo_prepare(uint8_t id);  // the gain and drive limit for its kind. True if confirmed
 
 // ---- balance sensor

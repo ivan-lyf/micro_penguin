@@ -140,6 +140,9 @@ constexpr int kMoveStrainTicks = 50;         // 1 s: a flipper is blocked, let g
 // The same for any hard push, moving or not. The SCS0009 is thought to cut its own strength
 // after about 2 s. PROVISIONAL until measured: nobody has tested when it really does.
 constexpr int kMovePushTicks = 75;           // 1.5 s
+// The body chip asks the flipper servos for their own limits. It lets go after this share of
+// their time, if that is sooner than the line above.
+constexpr float kProtectionShare = 0.75f;
 
 // ---------------------------------------------------------------- setting up by hand
 constexpr float kMaxFlipperFix = 10 * kDeg;  // largest correction of a flipper's angle
