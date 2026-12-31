@@ -252,9 +252,16 @@ void Body::go(const float* pose, float seconds) {
 
 void Body::walk_or_balance(const BodyInput& in, bool walk) {
   const float fwd = walk ? clamp(cmd_.forward, -kMaxBackward, kMaxForward) : 0;
-  const float turn = walk ? clamp(cmd_.turn, -kMaxTurn, kMaxTurn) : 0;
+  float turn = walk ? clamp(cmd_.turn, -kMaxTurn, kMaxTurn) : 0;
   float want[kNumLegs];
   if (policy_ && policy_->ok()) {
+    // The policy can't remember which way it was going, so add up the turning here.
+    if (fwd != 0 && turn == 0 && hold_course_) {
+      off_course_ += (in.gyro.x * in.up.x + in.gyro.y * in.up.y + in.gyro.z * in.up.z) * kTickS;
+      turn = clamp(-kCourseGain * off_course_, -kCourseMaxTurn, kCourseMaxTurn);
+    } else {
+      off_course_ = 0;
+    }
     const float* pose = policy_->default_pose();
     if (!walk) phase_ = 0;
     const float o[kObs] = {

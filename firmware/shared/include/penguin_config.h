@@ -56,6 +56,9 @@ constexpr float kMaxStepPerTick = 0.20f;  // rad, about the servo's top speed
 constexpr float kMaxForward = 0.10f;      // m/s
 constexpr float kMaxBackward = 0.05f;     // m/s
 constexpr float kMaxTurn = 0.50f;         // rad/s
+// Told to go straight, a trained walk steers gently back to the direction it started in.
+constexpr float kCourseGain = 1.5f;       // rad/s of turning for each rad off course
+constexpr float kCourseMaxTurn = 0.5f;    // rad/s
 // Pose used by the built-in gait and for standing when there is no policy.
 constexpr float kStandPose[kNumLegs] = {0.0584f, -0.1796f, -0.0662f,
                                         -0.0584f, -0.1796f, -0.0662f};

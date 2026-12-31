@@ -84,6 +84,17 @@ static void balance() {
   CHECK(a.tilt() < 0.03f);
   a.update({NAN, 0, 0}, {0, 0, 1}, 0.005f);
   CHECK(a.tilt() < 0.03f);
+  // Shaken by footsteps, with a gyro that has wandered: the lean it causes fades away.
+  auto wander = [&](int n) {
+    float worst = 0;
+    for (int i = 0; i < n; ++i) {
+      const float shake = 0.1f * sinf(0.005f * i * 12);
+      a.update({bias.x - 0.02f + shake, bias.y + 0.03f, bias.z}, {0.3f * shake, 0, 1}, 0.005f);
+      if (i > n - 200) worst = fmaxf(worst, a.tilt());
+    }
+    return worst;
+  };
+  CHECK(wander(1000) > 0.05f && wander(12000) < 0.02f);
 }
 
 // ---------------------------------------------------------------- policy file
@@ -123,6 +134,10 @@ static void policy_file() {
   CHECK(p.run(obs, act) && near(act[0], 0.25f, 1e-6f) && act[1] == -1.f);
   obs[3] = NAN;
   CHECK(!p.run(obs, act));
+  CHECK(!p.cleared());  // files are for simulation only until somebody marks them
+  File ready = simple_policy(1, 0.5f);
+  ready.words.pop_back(); ready.words[3] = 1 | 1 << 16; ready.seal();
+  CHECK(p.load(ready.bytes(), ready.size()) == nullptr && p.cleared());
   File wrong = simple_policy(1, 0.4f);
   CHECK(p.load(wrong.bytes(), wrong.size()) != nullptr && !p.ok());
   for (size_t n = 0; n < good.size(); n += 4) CHECK(p.load(good.bytes(), n) != nullptr);

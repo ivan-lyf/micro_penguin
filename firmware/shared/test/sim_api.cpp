@@ -59,6 +59,7 @@ int pg_tick(uint32_t ms, const float* angle, const float* load, const float* cel
 // servo steps. For comparing with the training code.
 int pg_step(uint32_t ms, const float* gyro, const float* up, const float* angle, int mode,
             float forward, float turn, float* target) {
+  body->hold_course(false);  // the training code leaves this out
   BodyInput in;
   in.now_ms = ms;
   in.imu_ok = in.tilt_checked = true;

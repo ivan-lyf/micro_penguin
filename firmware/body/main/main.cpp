@@ -36,7 +36,7 @@ int64_t console_until = 0;  // orders typed over USB win until this time
 Status status_now;
 std::atomic<bool> tilt_checked{false};
 struct Reading { ServoReading servo; float volts; uint32_t ms; float effort; };
-struct { Reading joint[cfg::kNumServos]; bool imu_ok; int worst_us; int late; } report;
+struct { Reading joint[cfg::kNumServos]; bool imu_ok; int worst_us; int react_us; int late; } report;
 const char* const kNames[cfg::kNumServos] = {
     "left hip roll", "left hip pitch", "left ankle", "right hip roll", "right hip pitch",
     "right ankle", "head", "left flipper", "right flipper"};
@@ -157,6 +157,7 @@ void control_task(void*) {
     } else {
       hw::servo_all_limp();  // every time, in case one message is lost
     }
+    const int react = int(us() - began);
     memcpy(held, out.hold, sizeof held);
 
     const int took = int(us() - began);
@@ -165,6 +166,7 @@ void control_task(void*) {
     for (int i = 0; i < cfg::kNumLegs; ++i) joint[i].effort = body.effort(i);
     memcpy(report.joint, joint, sizeof joint);
     report.imu_ok = in.imu_ok;
+    if (react > report.react_us) report.react_us = react;
     if (took > report.worst_us) report.worst_us = took;
     report.late += in.late;
     taskEXIT_CRITICAL(&lock);
@@ -225,7 +227,7 @@ int cmd_status(int, char**) {
   taskENTER_CRITICAL(&lock);
   const Status s = status_now;
   const auto r = report;
-  report.worst_us = 0;
+  report.worst_us = report.react_us = 0;
   taskEXIT_CRITICAL(&lock);
   static const char* const names[] = {"starting (keep it still)", "relaxed", "standing up", "standing",
                                       "walking", "about to let go: hold it", "stopped"};
@@ -246,6 +248,7 @@ int cmd_status(int, char**) {
              double(j.load * 100), double(r.joint[i].effort), double(j.celsius), double(r.joint[i].volts));
     else printf("  %-15s no answer\n", kNames[i]);
   }
+  printf("slowest from first motor reading to new targets %d us\n", r.react_us);
   printf("slowest cycle since last time %d us of %d, %d late in total\n", r.worst_us, cfg::kTickMs * 1000, r.late);
   return 0;
 }
@@ -352,8 +355,9 @@ extern "C" void app_main() {
   const uint8_t* data = hw::policy_data(&size);
   const char* why = data ? policy.load(data, size) : "no policy area in flash";
   if (why) ESP_LOGW(TAG, "No trained policy (%s). Using the built-in gait.", why);
+  else if (!policy.cleared()) ESP_LOGE(TAG, "This trained walk is for SIMULATION ONLY. Using the built-in gait.");
   else ESP_LOGI(TAG, "Trained policy loaded and checked.");
-  body.begin(&policy);
+  body.begin(policy.cleared() ? &policy : nullptr);
 
   jobs = xQueueCreate(2, sizeof(Job));
   xTaskCreatePinnedToCore(imu_task, "imu", 4096, nullptr, 21, nullptr, 1);

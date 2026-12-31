@@ -18,6 +18,8 @@ class Policy {
   // Returns nullptr if all is well, or the reason it was refused.
   const char* load(const uint8_t* data, size_t size);
   bool ok() const { return layers_ > 0; }
+  // Marked as ready for a real robot. Without the mark it is for simulation only.
+  bool cleared() const { return ok() && cleared_; }
   // Raw observation in, action clipped to [-1, 1] out. False if not a number.
   bool run(const float* obs, float* act) const;
 
@@ -30,6 +32,7 @@ class Policy {
   struct Layer { int in, out; const float *w, *b; };
   Layer layer_[kMaxLayers];
   int layers_ = 0, activation_ = 0;
+  bool cleared_ = false;
   float gait_hz_ = 0;
   const float *scale_ = nullptr, *pose_ = nullptr, *mean_ = nullptr, *std_ = nullptr;
   mutable float buf_[2][kMaxWidth];  // not on the stack, so tasks stay small

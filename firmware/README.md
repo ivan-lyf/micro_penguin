@@ -85,7 +85,9 @@ The walk has its own area in the body chip's memory, so you don't need to rebuil
 esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 ```
 
-The newest walk is in [training/rl/policies](../training/rl/policies/). `status` then says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
+**A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. `walk-v1.bin` is **not** fit: it rocks or falls at some of the delays a real robot could have.
+
+Once a cleared walk is loaded, `status` says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
 ## Change its voice
 
@@ -124,7 +126,8 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (4 to 40 cm in 20 s) and drifts to one side, by up to 90°. It is a stand-in for the trained walk |
-| The trained walk | `walk-v1.bin` runs in the robot's own code in simulation: it walks, turns, changes orders and takes shoves of 0.4 N for 0.2 s without falling. It wanders off course by up to 170° in 20 s when told to go straight |
+| The trained walk | `walk-v1.bin` runs in the robot's own code in simulation: it walks, turns, stays within about 20° of straight ahead over 20 s, and takes small shoves. It is not fit for a real robot yet, because standing still makes it rock, and at a delay of 10 or 18 ms it falls or strains until it stops |
+| Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |
 | Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |
 | Motor messages | Match the published format. The register list is for this motor family, not this exact motor, so try one motor first |
 | Timing, balance sensor, battery reading | Only compiled |

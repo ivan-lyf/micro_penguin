@@ -4,8 +4,10 @@
 Needs only numpy. The format is described in firmware/shared/policy-format.md.
 
     python policy_file.py check policy.bin
+    python policy_file.py clear policy.bin     # mark it as ready for a real robot
     python policy_file.py demo policy.bin      # a policy that only balances, for testing
 """
+import pathlib
 import struct
 import sys
 import zlib
@@ -61,8 +63,8 @@ def unpack(data):
     """Read a file back, raising ValueError if the robot would refuse it."""
     if data[:4] != b"PGPL":
         raise ValueError("not a policy file")
-    ver, obs, act, n, activation, _ = struct.unpack_from("<6H", data, 4)
-    if (ver, obs, act) != (1, OBS, ACT) or not 1 <= n <= 4 or activation > 2:
+    ver, obs, act, n, activation, mark = struct.unpack_from("<6H", data, 4)
+    if (ver, obs, act) != (1, OBS, ACT) or not 1 <= n <= 4 or activation > 2 or mark > 1:
         raise ValueError("wrong version, sizes or activation")
     at = 16
 
@@ -72,7 +74,7 @@ def unpack(data):
         at += 4 * count
         return a
 
-    p = {"activation": activation, "gait_hz": float(take(1)[0]), "scale": take(ACT),
+    p = {"activation": activation, "cleared": mark == 1, "gait_hz": float(take(1)[0]), "scale": take(ACT),
          "pose": take(ACT), "mean": take(OBS), "std": take(OBS), "layers": []}
     width = OBS
     for _ in range(n):
@@ -94,6 +96,15 @@ def unpack(data):
     return p
 
 
+def clear(data):
+    """Mark a policy as ready for a real robot. The body chip refuses to use any other."""
+    unpack(data)
+    data = data[:14] + struct.pack("<H", 1) + data[16:-4]
+    data += struct.pack("<I", zlib.crc32(data))
+    unpack(data)
+    return data
+
+
 def demo():
     """One layer, set by hand: lean one way and the ankles and hips push back."""
     w = np.zeros((ACT, OBS))
@@ -103,10 +114,13 @@ def demo():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "demo"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "clear", "demo"):
         sys.exit(__doc__)
     if sys.argv[1] == "demo":
         open(sys.argv[2], "wb").write(demo())
+    if sys.argv[1] == "clear":
+        path = pathlib.Path(sys.argv[2])
+        path.write_bytes(clear(path.read_bytes()))
     p = unpack(open(sys.argv[2], "rb").read())
     sizes = [OBS] + [len(b) for _, b in p["layers"]]
-    print("ok:", "-".join(map(str, sizes)), "gait", round(p["gait_hz"], 2), "Hz")
+    print("ok:", "-".join(map(str, sizes)), "gait", round(p["gait_hz"], 2), "Hz,", "cleared for a real robot" if p["cleared"] else "SIMULATION ONLY")

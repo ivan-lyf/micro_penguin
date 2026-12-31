@@ -26,6 +26,7 @@ const char* Policy::load(const uint8_t* data, size_t size) {
   if (h[1] != kObs || h[2] != kAct) return "wrong number of inputs or outputs";
   if (h[3] < 1 || h[3] > kMaxLayers) return "wrong number of layers";
   if (h[4] > 2) return "unknown activation";
+  if (h[5] > 1) return "unknown mark";
 
   // Walk through the file, checking every size. The partition may be larger than
   // the file, so the end is found from the layers.
@@ -68,6 +69,7 @@ const char* Policy::load(const uint8_t* data, size_t size) {
     if (std_[i] < 1e-6f) return "a normalisation value is zero";
   memcpy(layer_, ls, sizeof ls);
   activation_ = h[4];
+  cleared_ = h[5] == 1;
   layers_ = h[3];
 
   // The training computer stored one worked example. We must get the same answer.

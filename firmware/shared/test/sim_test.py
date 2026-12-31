@@ -63,7 +63,7 @@ vec = lambda a: np.asarray(a, np.float32).ctypes.data_as(fp)
 
 
 class Sim:
-    def __init__(self, policy=None, mass=0.40, grip=0.8, noise=True, seed=0):
+    def __init__(self, policy=None, mass=0.40, grip=0.8, noise=True, seed=0, delay_ms=6):
         self.m = mujoco.MjModel.from_xml_string(model_xml(mass, grip))
         self.m.opt.timestep = 0.002
         self.d = mujoco.MjData(self.m)
@@ -73,6 +73,8 @@ class Sim:
         self.q = [self.m.joint(j).qposadr[0] for j in names] or list(range(7, 13))
         self.act = [self.m.actuator(j).id for j in names] or list(range(6))
         self.gain = self.m.actuator_gainprm.copy(), self.m.actuator_biasprm.copy()
+        self.policy = policy  # the C++ side reads from these bytes, so they must stay alive
+        self.delay = delay_ms // 2  # physics steps from reading the sensors to moving the servos
         why = lib.pg_begin(policy, len(policy or b""))
         assert why is None, why
         self.rng = np.random.default_rng(seed)
@@ -113,7 +115,7 @@ class Sim:
                 self.tightest = np.maximum(self.tightest, [max(abs(deg[1] + deg[2]), abs(deg[4] + deg[5])),
                                                            deg[3] - deg[0]])
             for k in range(10):  # 2 ms physics steps
-                if k == 3:       # targets reach the servos about 6 ms after the tick began
+                if k == self.delay:
                     self.pending = target.astype(float)
                     self.power(self.torque)
                     self.d.ctrl[self.act] = (self.pending * SIGN)[:n]
@@ -320,6 +322,42 @@ def same_as_training():  # the same inputs must give the same targets as trainin
            f"at most {worst:.2f} degrees apart in 32 s of standing, walking and turning")
 
 
+def straight(delay):
+    s = stand(policy=trained(), mass=0.415, delay_ms=delay)
+    yaw = np.degrees(s.run(20, WALK, forward=0.05))
+    report(f"trained walk told to go straight, {delay} ms delay", s.state == "walking" and abs(yaw) < 25,
+           f"{s.state}, ends {yaw:.0f} degrees off course after 20 s")
+
+
+def readiness():
+    """Is the trained walk fit for a real robot? The delay between reading the sensors and
+    the motors moving isn't known yet, so it has to stay calm at all of them."""
+    fit = True
+    for ms in (2, 6, 10, 14, 18):
+        s, effort_standing = stand(policy=trained(), mass=0.415, delay_ms=ms), 0.0
+        if s.state == "standing":
+            s.run(30, STAND)
+            effort_standing = effort()
+        if s.state == "standing":
+            s.run(20, WALK, forward=0.05)
+        ok = s.state == "walking" and effort_standing < 0.5 and effort() < 1.2
+        fit &= ok
+        results.append((None, f"{ms:2} ms delay", f"{'calm' if ok else 'NOT GOOD ENOUGH'}: {s.state}, effort "
+                        f"{effort_standing:.1f} standing, {effort():.1f} at the end"))
+    marked = policy_file.unpack(trained())["cleared"]
+    report("the trained walk is only marked for a real robot if it is fit", fit or not marked,
+           f"{'fit' if fit else 'not fit'}, {'marked as cleared' if marked else 'marked as simulation only'}")
+
+
+def built_in_delays(ms):
+    s = stand(mass=0.415, delay_ms=ms)
+    s.run(20, STAND)
+    calm = effort()
+    s.run(20, WALK, forward=0.05)
+    report(f"built-in gait, {ms} ms delay", s.state == "walking" and s.upright(),
+           f"{s.state}, effort {calm:.1f} standing, {effort():.1f} walking")
+
+
 def trained_walk(mass, grip, forward, turn):
     s = stand(policy=trained(), mass=mass, grip=grip)
     x, y = s.d.qpos[:2]
@@ -399,12 +437,13 @@ def heating():
            and log["lets go"] < 68, ", ".join(f"{k} at {v:.0f}" for k, v in log.items()))
 
 
-JOBS = [] if SIMPLE else [(same_as_training,), (trained_standing,), (heating,), (trained_pushes, True),
+JOBS = [] if SIMPLE else [(same_as_training,), (trained_standing,), (heating,), (readiness,), (trained_pushes, True),
                           (trained_pushes, False)] + [(trained_switching, k) for k in range(6)]
 JOBS += [] if SIMPLE else [(trained_drift, 0.01), (trained_drift, -0.01)]
 JOBS += [] if SIMPLE else [(trained_walk, m, g, 0.05, 0.0) for m in (0.38, 0.415, 0.45) for g in (0.5, 0.8, 1.1)]
 JOBS += [] if SIMPLE else [(trained_walk, 0.415, 0.8, f, t) for f, t in
                            ((0.1, 0.0), (-0.05, 0.0), (0.0, 0.5), (0.0, -0.5), (0.05, 0.3))]
+JOBS += [] if SIMPLE else [(straight, ms) for ms in (2, 6, 14)] + [(built_in_delays, ms) for ms in (2, 6, 10, 14)]
 JOBS += [(walks, m, g) for m in (0.36, 0.42, 0.46) for g in (0.5, 0.8, 1.1)]
 JOBS += [(turns, 0.5), (turns, -0.5), (curve,)]
 JOBS += [] if SIMPLE else [(busy_head, True), (busy_head, False)]
@@ -422,7 +461,8 @@ if __name__ == "__main__":
     with multiprocessing.Pool(4) as pool:
         for group in pool.imap(job, range(len(JOBS))):
             for ok, name, note in group:
-                good, total = good + ok, total + 1
-                print(("ok      " if ok else "FAILED  ") + f"{name}: {note}", flush=True)
+                if ok is not None:  # None is only information
+                    good, total = good + ok, total + 1
+                print(("        " if ok is None else "ok      " if ok else "FAILED  ") + f"{name}: {note}", flush=True)
     print(f"{good} of {total} passed")
     sys.exit(good != total)

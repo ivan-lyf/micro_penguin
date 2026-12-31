@@ -45,6 +45,7 @@ class Body {
  public:
   // The policy may be missing. It must outlive this object.
   void begin(const Policy* policy) { policy_ = policy; }
+  void hold_course(bool on) { hold_course_ = on; }  // on by default, off only in a test
   const BodyOutput& tick(const BodyInput& in);
   Status status() const;
   State state() const { return state_; }
@@ -88,6 +89,8 @@ class Body {
   float speed_[cfg::kNumLegs] = {};
   float action_[kAct] = {};
   float phase_ = 0;
+  bool hold_course_ = true;
+  float off_course_ = 0;                          // rad, left positive
   Gait gait_;
 
   Gesture gesture_ = Gesture::kNone;
