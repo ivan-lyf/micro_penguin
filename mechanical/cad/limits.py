@@ -13,7 +13,7 @@ BR=BR[~((BR[:,1]>12.9)&(np.hypot(BR[:,0]-HX,BR[:,2]-HZ)<14))]      # leave out t
 FTa=FT
 def gap(roll,pitch,ank=None):
     a=float(ins(fixed_,tf(LEG,roll,pitch)).min()); b=float(ins(fixed_,tf(FT,roll,pitch,True)).min()); c=float(ins(fixed_,tf(BR,roll,0)).min()); return a,b,c
-rolls=range(-25,26,5); pit=range(-40,41,5); tab={}
+rolls=range(-20,21,10); pit=range(-40,86,5); tab={}
 print('roll + = foot swings inward' if tf(np.array([[HX,0,0.]]),10,0)[0,0]<HX else 'roll + = foot swings outward'); print('pitch + = foot', 'forward' if tf(np.array([[HX,0,0.]]),0,10)[0,1]<0 else 'back')
 print('gap in mm (min of leg, foot, bracket)'); print('roll\\pitch',*pit)
 for a in rolls:
@@ -45,13 +45,13 @@ def rot(q,c,t):
 legf=norm(np.clip(np.minimum(P1['shin L'][0],np.maximum(legservo('ankle servo L'),9-np.sqrt(Y**2+(Z-P['ankle_z'])**2))),-6,30)); brf=norm(np.clip(np.minimum(P1['hip bracket L'][0],legservo('hip pitch servo L')),-6,40)); A_=(HX,0,P['ankle_z']); H_=(HX,0,HZ)
 SHN=surfpts(P1['shin L'][0]); SHN=SHN[np.hypot(SHN[:,1],SHN[:,2]-HZ)>9.6]; print('shin to hip bracket and pitch servo',{a:round(float(ins(brf,(lambda q:np.stack([q[:,0],(q[:,1])*np.cos(np.radians(a))+(q[:,2]-HZ)*np.sin(np.radians(a)),-(q[:,1])*np.sin(np.radians(a))+(q[:,2]-HZ)*np.cos(np.radians(a))+HZ],1))(SHN)).min()),2) for a in range(-40,41,10)})
 far_=np.hypot(FT[:,1],FT[:,2]-P['ankle_z'])>8.6
-print('foot to own leg',{a:round(float(ins(legf,rot(FT,A_,a))[far_].min()),2) for a in range(-40,41,5)})
+print('foot to own leg',{a:round(float(ins(legf,rot(FT,A_,a))[far_].min()),2) for a in range(-55,56,5)})
 from collections import defaultdict
 g_=defaultdict(lambda:9)
-for a in range(-30,31,5):
-    for p in range(-30,31,5):
+for a in range(-45,46,5):
+    for p in range(-30,76,5):
         f2=rot(rot(FT,A_,a),H_,p)
-        for r_ in range(-20,21,10): g_[(p+a)]=min(g_[p+a],float(ins(fixed_,tf(f2,r_,0)).min()),float(ins(brf,f2).min()))
+        for r_ in (-20,0,20): g_[(p+a)]=min(g_[p+a],float(ins(fixed_,tf(f2,r_,0)).min()),float(ins(brf,f2).min()))
 print('gap by (hip pitch + ankle), + = toes up/forward:',{k:round(g_[k],1) for k in sorted(g_)})
 
 # masses for the walking simulation: grams, balance point in mm from the hip roll axis height (z up, y minus is forward), each part in its neutral pose

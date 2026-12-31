@@ -2,7 +2,7 @@
 
 **Not ready to print, and the servo is not confirmed yet.** This is a computer model. Nothing has been printed or tested. Legs, flippers and shell openings may still change for standing up, sitting and a backflip. The version for nine small servos is in [small-servo/](small-servo/).
 
-![Front and see-through view](penguin_hd1910.png)
+![Front and side view](penguin_hd1910.png)
 
 ## What it is
 
@@ -11,8 +11,8 @@
 | Leg servos | Six Feetech HD-1910-C001. The hip pitch servo sits in the hip and points up |
 | Head and flipper servos | Three Feetech SCS0009 |
 | Height | about 216 mm with the tuft, 6 mm taller than before |
-| Printed parts | about 124 to 131 g in ABS, assuming 25% fill in the thick parts |
-| Whole robot | about 420 to 426 g, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
+| Printed parts | about 135 to 145 g in ABS, assuming 25% fill in the thick parts |
+| Whole robot | about 432 to 441 g, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
 | Collisions | None between parts at rest |
 
 ## Sizes and weights for simulation
@@ -30,13 +30,13 @@ Millimetres and grams. Heights are from the hip roll axis, up is plus. "Forward"
 
 | Part, standing straight | Weight | Balance point: height | Balance point: forward |
 | --- | --- | --- | --- |
-| Trunk, with hip roll and flipper servos, battery and boards | 198 | +28.0 | -2.9 |
+| Trunk, with hip roll and flipper servos, battery and boards | 198 | +28.4 | -3.1 |
 | Wires and screws, spread through the robot | 25 | | |
-| Head, with its servo, speaker and head board | 64 | +89.6 | 11.4 |
-| Each flipper | 3.9 | +36.6 | 0 |
-| Each hip bracket, with hip pitch servo | 24.7 | +7.9 | -0.9 |
-| Each shin, with ankle servo | 27.1 | -34.4 | 0 |
-| Each foot | 13.9 | -54.2 | 10.1 |
+| Head, with its servo, speaker and head board | 65 | +89.6 | 11.3 |
+| Each flipper | 9.4 | +22.6 | 0 |
+| Each hip bracket, with hip pitch servo | 25.3 | +8.0 | -1.1 |
+| Each shin, with ankle servo | 27.3 | -34.3 | 0 |
+| Each foot | 14.2 | -54.3 | 10.1 |
 
 The whole robot balances about 85 mm above the floor and 1 mm forward of the ankles. 
 
@@ -48,16 +48,16 @@ Degrees. The first column of numbers fits the model as drawn, with a gap of at l
 
 | Joint | As drawn | What stops it | Possible with changes |
 | --- | --- | --- | --- |
-| Hip pitch, foot forward | 50 at any roll, 60 with the leg straight | The lower edge of the belly | About 75 to 80 with a bigger opening in the belly. Then the battery holder and battery are in the way |
+| Hip pitch, foot forward | 75 | The belly edge, then the battery holder | 80 with a slightly bigger opening, if the hip roll stays within about 10 |
 | Hip pitch, foot back | 30 at any roll, 35 with the leg straight | The hip roll servo behind the leg | Hardly more, unless that servo moves |
 | Hip roll | 20 each way, 25 also clears | Feet, and the shell with a wider swing | Not studied further |
-| Ankle | 35 each way | The opening in the foot | Roughly 60 each way by cutting the foot opening longer. Not modelled |
-| Hip pitch plus ankle | 40 each way | Toes or heel against the body | More only with a bigger belly opening |
+| Ankle | 45 each way | The opening in the foot | Roughly 60 by cutting the opening longer. Not modelled |
+| Hip pitch plus ankle | Toes towards the belly: 40. Heel towards the back: 55 | Toes or heel against the body | So with the leg lifted to 75, the toes must point down at least 35 |
 | Both legs inward, added together | 1 | The feet are 2 apart | More only with narrower feet or wider hips |
-| Flippers, front to back | A full turn clears the body, but the gap is close to zero between -30 and -75 (behind the back) | The servo's own range | Flippers cannot move sideways |
+| Flippers, front to back | From 105 back to 180 forward and up, about 1 mm clear | The servo's own range | Flippers cannot move sideways |
 | Head, left and right | 45 | Seam shape | |
 
-The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 50 mm from the shoulder, and the shoulder is 118 mm above the floor when standing.
+The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 70 mm from the shoulder. The flippers are solid arms, and each hub turns inside a thick ring in the shell, so the small servo does not carry the load alone. That ring has not been load tested, and the shoulder is 118 mm above the floor when standing.
 
 ## The leg servo
 

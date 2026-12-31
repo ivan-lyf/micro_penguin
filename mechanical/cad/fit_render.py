@@ -47,7 +47,7 @@ t=math.radians(az); rot=lambda x,y,z:Vector((x*math.cos(t)-y*math.sin(t),x*math.
 def area(l,s,e):
     a=D.lights.new('a','AREA'); a.energy=e; a.size=s; o=D.objects.new('a',a); o.location=rot(*l); o.rotation_euler=(ctr-o.location).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o)
 area((-200,-320,340),200,1.5e6); area((280,-280,170),230,5e5); area((0,300,260),140,7e5)
-cam=D.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale={'front':262,'cut':232,'explode':430}[mode]; cam.clip_end=5000; o=D.objects.new('c',cam); o.location=rot(0,-900,102+(120 if mode!='front' else 25)); o.rotation_euler=(ctr-o.location).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o); sc.camera=o
+cam=D.cameras.new('c'); cam.type='ORTHO'; cam.ortho_scale={'front':292,'cut':232,'explode':430}[mode]; cam.clip_end=5000; o=D.objects.new('c',cam); o.location=rot(0,-900,102+(120 if mode!='front' else 25)); o.rotation_euler=(ctr-o.location).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o); sc.camera=o
 sc.render.engine='CYCLES'; sc.cycles.samples=SM; sc.cycles.use_denoising=True; sc.cycles.transparent_max_bounces=24; sc.render.film_transparent=True
 sc.render.resolution_x=W; sc.render.resolution_y=H; sc.view_settings.view_transform='Standard'; sc.render.filepath=out; bpy.ops.render.render(write_still=True)
 i=Image.open(out).convert('RGBA'); b=Image.new('RGBA',i.size,'white'); b.alpha_composite(i); b.convert('RGB').save(out)

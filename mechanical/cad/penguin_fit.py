@@ -2,10 +2,10 @@
 Change P and rerun: python penguin_fit.py VOXEL OUTDIR"""
 import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
-P=dict(lim_roll=20, lim_pitch=(-50,30), lim_ankle=35, flip_range=(-60,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
+P=dict(lim_roll=20, lim_pitch=(-75,30), lim_ankle=45, flip_range=(-100,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
   height=210, raised=6, # the body was drawn for 210 mm; the hip servos lift it by 6 mm. All sums below are in body coordinates, where the floor is at -6
   wall=0.8, wall_head=0.8, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6,      # ankle axis is 18.5 above the floor
-  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=55, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
+  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=78, flip_gap=58.3, flip_wall=99, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
   ear_mid=4.85, ear_t=1.6, hole=14.25, tip=15.7, # along the shaft from the case centre: ear plane, shaft tip; screw holes +-14.25 along the case
   horn_r=6.2, horn_t=2.0, hub_r=3.2, hub_len=2.4, horn_hole=4.7,   # pocket for a small printed adapter; only the adapter depends on the real horn
@@ -15,7 +15,7 @@ P=dict(lim_roll=20, lim_pitch=(-50,30), lim_ankle=35, flip_range=(-60,180),   # 
   battery=(60,17,25), pcb=(84,58,17.6), xiao=(21,15,17.8), cam=(8.5,6,8.5), speaker=(28,6,28), ear=32.5, plastic=1.05, fill=.25)
 vox=float(sys.argv[1]); out=sys.argv[2]
 S=P['height']/2.784; HX=P['hip_half']; HZ=P['ankle_z']+P['leg']
-ax=[np.arange(a,b,vox,dtype=np.float32) for a,b in((-92,92),(-76,78),(-8,214))]
+ax=[np.arange(a,b,vox,dtype=np.float32) for a,b in((-106,106),(-76,78),(-8,214))]
 G=np.meshgrid(*ax,indexing='ij',sparse=True)
 V=lambda *a:np.array(a,np.float32)
 def ell(p,c,r):
@@ -90,7 +90,7 @@ def inshoe(q):                    # everything of the shin and its servo that tu
     return np.minimum(np.minimum(bb(q,(-12.3,12.3),(-10.8,10.8),(-10.2,40)),bb(q,(-14.6,14.6),(-12.1,12.1),(-4.6,40))),cyl(q,0,(0,0,0),8.5,-14.6,14.6))
 def leg_hole(p,s):
     d=None; q=loc(p,s,AZ)
-    for a in np.radians(np.arange(-35,36,5)):
+    for a in np.radians(np.arange(-P['lim_ankle']-3,P['lim_ankle']+4,6)):
         y,z=q[1],q[2]; e=inshoe([q[0],y*np.cos(a)-z*np.sin(a),y*np.sin(a)+z*np.cos(a)]); d=e if d is None else np.minimum(d,e)
     return d
 def footsolid(p,s):
@@ -112,10 +112,10 @@ def carrier(p,s,holes=False):     # hip bracket: screwed to the roll servo's fro
         d=np.maximum(d,-np.minimum(np.minimum(case_holes(q,0),notch(q)),cyl(q,1,(0,0,0),3.0,-40,40)))
         for a,b in q4: d=np.maximum(d,-np.minimum(cyl(q,1,(a,0,b),P['m2'],0,40),cyl(q,1,(a,0,b),2.1,0,11.7)))
     return d
-def posed(fn,s,roll,pitch,level=False):
+def posed(fn,s,roll,pitch,level=False,tilt=0):   # tilt: toes up, for a foot that is not flat
     r,t=np.radians(roll),np.radians(pitch); x,y,z=G[0]-s*HX,G[1],G[2]-HZ
     x1=x*np.cos(r)+z*np.sin(r); z1=-x*np.sin(r)+z*np.cos(r)           # undo roll (axis y)
-    if level: y2=y+P['leg']*np.sin(t); z2=z1-P['leg']*(1-np.cos(t))   # ankle keeps the foot flat
+    if level: y2=y+P['leg']*np.sin(t); z2=z1-P['leg']*(1-np.cos(t)); w_=np.radians(tilt); ya,za=y2,z2+P['leg']; y2=ya*np.cos(w_)-za*np.sin(w_); z2=ya*np.sin(w_)+za*np.cos(w_)-P['leg']   # ankle keeps the foot flat, or tilted
     else: y2=y*np.cos(t)+z1*-np.sin(t); z2=y*np.sin(t)+z1*np.cos(t)
     return fn([x1+s*HX,y2,z2+HZ],s)
 print('sampling',G[0].size*G[1].size*G[2].size/1e6,'M points',flush=True)
@@ -170,8 +170,9 @@ Gf=G; st_=max(1,int(round(1.6/vox))); G=[g.take(range(0,g.size,st_),axis=k) for 
 sw=None
 for s in(-1,1):
     for r in np.linspace(-P['roll_max'],P['roll_max'],5):
-        for t in np.linspace(-P['pitch_max'],P['pitch_max'],7):
-            d=np.minimum(posed(leg,s,r,t),posed(foot,s,r,t,True)); d=np.minimum(d,posed(carrier,s,r,0)); sw=d if sw is None else np.minimum(sw,d)
+        for t in np.arange(-P['lim_pitch'][1],-P['lim_pitch'][0]+1,7.5):       # here plus is foot forward
+            d=np.minimum(posed(leg,s,r,t),posed(foot,s,r,t,True,max(0,t-P['lim_ankle']))); sw=d if sw is None else np.minimum(sw,d)
+        sw=np.minimum(sw,posed(carrier,s,r,0))
 G=Gf; cf=sw; tx=[np.arange(g.size,dtype=np.float32)/st_ for g in G]
 for k in range(3):                       # linear interpolation, one axis at a time
     i0=np.minimum(tx[k].astype(int),cf.shape[k]-2); w1=(tx[k]-i0).reshape([-1 if m==k else 1 for m in range(3)]); cf=cf.take(i0,k)*(1-w1)+cf.take(i0+1,k)*w1
@@ -194,6 +195,7 @@ P1['head']=(np.maximum(np.maximum(shell,up+g),-(mask-g)),'86C3EE')
 P1['face plate']=(np.maximum(np.maximum(np.maximum(shell,mask+g),-eyecut),-mouth),'F6F6F4')
 shaft=np.sqrt(Y**2+(Z-P['shoulder_z'])**2)-7.6; shaft=np.maximum(shaft,40-np.abs(X))
 P1['body']=(np.maximum(np.maximum(np.maximum(shell,-up+g),-(hatch-g)),-shaft),'86C3EE')
+shr=np.sqrt(Y**2+(Z-P['shoulder_z'])**2); shr=np.maximum(np.maximum(rng(shr,7.35,10),body+.3),rng(np.abs(X),52.1,60)); P1['body']=(np.minimum(P1['body'][0],np.maximum(shr,-up+g)),'86C3EE')
 P1['belly hatch']=(np.maximum(np.maximum(shell,-up+g),hatch+g),'F6F6F4')
 fl=np.maximum(np.maximum(bk-2.5,body+P['wall']+.15),-(body+P['wall']+1.6)); fl=np.maximum(fl,-np.maximum(mouth,-99))
 spc,spz=parts['speaker']; q=[X,Y,Z-spc[2]]; rr=np.sqrt(X**2+q[2]**2); y0=spc[1]-spz[1]/2      # three-sided clip for the speaker, on the back of the beak
@@ -204,8 +206,8 @@ cr=norm(crest(u)*S); P1['tuft']=(np.maximum(np.maximum(cr,-body),-(cr+1.0)),'86C
 for s,n in((-1,'R'),(1,'L')):
     a=np.radians(P['flip_out']); Lf=P['flip_len']; sh=np.array([s*P['shoulder_x'],0,P['shoulder_z']]); ax_=np.array([s*np.sin(a),0,-np.cos(a)])
     base=sh+np.array([s*(5.0+P['hub']),0,0]); f=rotell(G,tuple(base+ax_*(Lf*.52)),(14.5,6.2,Lf*.50),tuple(ax_),(s*1.0,0,0.01))
-    f=smin(f,cone(G,tuple(sh+np.array([s*(2.5+P['hub']),0,0])),tuple(base+ax_*8),8.6,6.8),8); f=np.maximum(f,57.6-s*G[0]); f=np.minimum(f,cyl([s*G[0],G[1],G[2]],0,(0,0,P['shoulder_z']),7.0,53.6,60)); f=norm(f)
-    ff=P['shoulder_x']-1.0+.3+P['hub_len']+.3; q=[s*X,Y,Z]; c=(0,0,P['shoulder_z']); fs=np.maximum(f,np.minimum(-(f+.85),np.sqrt(Y**2+(Z-c[2])**2)-7.5)); seat=np.maximum(hornseat(q,0,c,ff,1),40-q[0])
+    f=smin(f,cone(G,tuple(sh+np.array([s*(2.5+P['hub']),0,0])),tuple(base+ax_*8),8.6,6.8),8); f=np.maximum(f,P['flip_gap']-s*G[0]); f=np.minimum(f,cyl([s*G[0],G[1],G[2]],0,(0,0,P['shoulder_z']),7.0,53.6,60)); f=norm(f)
+    ff=P['shoulder_x']-1.0+.3+P['hub_len']+.3; q=[s*X,Y,Z]; c=(0,0,P['shoulder_z']); fs=np.maximum(f,np.minimum(-(f+P['flip_wall']),np.sqrt(Y**2+(Z-c[2])**2)-7.5)); seat=np.maximum(hornseat(q,0,c,ff,1),40-q[0])
     P1['flipper '+n]=(np.maximum(fs,-seat),'86C3EE'); P1['flipper cap '+n]=(np.maximum(np.maximum(f,-(f+1.6)),np.maximum(cyl(q,0,c,P['horn_r']-.15,ff+P['horn_t']+1.5,99),-99)),'86C3EE')
     P1['shin '+n]=(leg(G,s,True),'86C3EE'); P1['hip bracket '+n]=(carrier(G,s,True),'8A8F98')
     q=loc(G,s,AZ); ft=np.maximum(norm(footsolid(G,s)),-norm(leg_hole(G,s))); ft=np.maximum(ft,-np.maximum(disc_holes(q,1),2.5-np.abs(q[0])))
@@ -275,7 +277,7 @@ rim=np.maximum(np.maximum(rng(mask,-2.5,3),rng(body,-P['wall_head']-1.1,-P['wall
 hd=np.minimum(np.minimum(P1['head'][0],np.maximum(rim,-eyes)),np.maximum(tg,body+.3)); P1['head']=(np.maximum(hd,-th_),'86C3EE')
 ht=P1['belly hatch'][0]; ins0=lambda F,q:map_coordinates(F,[(np.asarray(q)[:,i]-ax[i][0])/vox for i in range(3)],order=1,mode='nearest')
 ys=np.linspace(-60,0,1200); MG=[]
-for mx,mz in((-34.5,61.5),(34.5,61.5)):
+for mx,mz in((-35.4,74),(35.4,74)):
     ya=max(ys[np.argmax(ins0(inner,np.stack([0*ys+mx+4.4*np.cos(a),ys,0*ys+mz+4.4*np.sin(a)],1))<0)] for a in np.arange(0,6.28,.5)); MG.append((mx,mz,round(float(ya),1)))
     c=(mx,0,mz); ht=np.minimum(ht,np.maximum(cyl(G,1,c,4.4,-70,ya+2.5),body+.4)); ht=np.maximum(ht,-cyl(G,1,c,3.1,ya+.4,ya+9))
     sx=np.sign(mx); b=np.minimum(cyl(G,1,c,4.4,ya+2.8,ya+5.4),np.maximum(box(G,(mx+sx*15,ya+4.1,mz),(30,2.6,7)),-1e9)); b=np.maximum(np.maximum(b,body+.3),-cyl(G,1,c,3.1,ya,ya+4.9)); bd=np.minimum(bd,b)
@@ -290,7 +292,7 @@ def surfpts(d):
 fp=surfpts(P1['flipper L'][0]); hp=np.vstack([surfpts(P1[k][0]) for k in('beak','face plate','head')]); headf=np.minimum(np.maximum(body,up),np.maximum(bk,-1e9))
 ins=lambda F,q:map_coordinates(F,[(q[:,i]-ax[i][0])/vox for i in range(3)],order=1,mode='nearest')
 rep['flipper']={}
-for th in range(-60,181,15):
+for th in range(-105,181,15):
     t=np.radians(th); q=fp.copy(); y,z=fp[:,1],fp[:,2]-P['shoulder_z']; q[:,1]=y*np.cos(t)+z*np.sin(t); q[:,2]=-y*np.sin(t)+z*np.cos(t)+P['shoulder_z']   # + swings forward and up
     far=(np.hypot(y,z)>7.2); vals=[float(ins(body,q)[far].min())]
     for yw in(-45,-22,22,45):
