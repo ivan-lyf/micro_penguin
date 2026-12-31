@@ -1,37 +1,67 @@
-# Buildable body, second draft
+# Buildable body, with HD-1910 servos in the legs
 
-**Not ready to print.** The servos in this draft are the real size, measured in the maker's 3D file. The servo horns are still missing, and nothing has been test printed.
+**Not ready to print, and the servo is not confirmed yet.** This is a computer model. Nothing has been printed or tested. Legs, flippers and shell openings may still change for standing up, sitting and a backflip. The version for nine small servos is in [small-servo/](small-servo/).
 
-![The look next to the buildable draft](penguin_buildable.png)
-![What goes where](penguin_inside.png)
+![Front and see-through view](penguin_hd1910.png)
 
-## What the draft shows
+## What it is
 
-| Check | Result |
+| | |
 | --- | --- |
-| Printed parts | 33 pieces, about 169 g in PLA |
-| Whole robot | about 411 g, limit 420 g (estimate, with 25 g allowed for wires and screws) |
-| Hips 44 mm apart | Fit, with about 9 mm between the two hip brackets |
-| Legs, 20° sideways and 30° forward and back | Clear, tightest gap 0.7 mm, next to the hip servos and the charger |
-| Head, 45° left and right | Clear, 0.3 mm gap at the neck |
-| Flippers, 60° back to straight up | Clear, tightest gap 0.3 mm |
-| Main board, 84 x 58 mm | Fits, about 1 mm from the shell at the corners. It can't get wider |
+| Leg servos | Six Feetech HD-1910-C001. The hip pitch servo sits in the hip and points up |
+| Head and flipper servos | Three Feetech SCS0009 |
+| Height | about 216 mm with the tuft, 6 mm taller than before |
+| Printed parts | about 124 to 131 g in ABS, assuming 25% fill in the thick parts |
+| Whole robot | about 420 to 426 g, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
+| Collisions | None between parts at rest |
 
-These are checks on a computer model with about 0.8 mm detail. They don't replace a test print.
+## Sizes and weights for simulation
+
+Millimetres and grams. Heights are from the hip roll axis, up is plus. "Forward" is towards the beak.
+
+| Size | Value |
+| --- | --- |
+| Between the two hips | 44, unchanged |
+| Hip to ankle | 45, unchanged |
+| Ankle axis above the floor | 18.5, unchanged |
+| Hip roll and hip pitch axes | cross at the same point, 63.5 above the floor, unchanged |
+| Foot | 72 long, 42 wide, middle 6 forward of the ankle, unchanged |
+| Upper body and head | 6 higher above the hips than before |
+
+| Part, standing straight | Weight | Balance point: height | Balance point: forward |
+| --- | --- | --- | --- |
+| Trunk, with hip roll and flipper servos, battery and boards | 198 | +28.0 | -2.9 |
+| Wires and screws, spread through the robot | 25 | | |
+| Head, with its servo, speaker and head board | 64 | +89.6 | 11.4 |
+| Each flipper | 3.9 | +36.6 | 0 |
+| Each hip bracket, with hip pitch servo | 24.7 | +7.9 | -0.9 |
+| Each shin, with ankle servo | 27.1 | -34.4 | 0 |
+| Each foot | 13.9 | -54.2 | 10.1 |
+
+The whole robot balances about 85 mm above the floor and 1 mm forward of the ankles. `masses.json` has the same numbers; there, y minus is forward.
 
 ## How far the joints can move
 
-Checked on the model in 5° steps. The walking software has to stay inside these.
+Degrees. The first column of numbers fits the model as drawn, with a gap of at least about 0.5 mm. The last column is a rough limit after redesign.
 
-| Movement | Safe range, each way |
-| --- | --- |
-| Hip roll (leg sideways) | 20° |
-| Hip pitch (leg forward and back) | 30° |
-| Ankle | 30° |
-| Hip pitch and ankle added together | 30°, or the foot can hit the lower edge of the body |
-| Both legs tilting inward, added together | 1°, because the feet are only 2 mm apart |
+| Joint | As drawn | What stops it | Possible with changes |
+| --- | --- | --- | --- |
+| Hip pitch, foot forward | 50 at any roll, 60 with the leg straight | The lower edge of the belly | About 75 to 80 with a bigger opening in the belly. Then the battery holder and battery are in the way |
+| Hip pitch, foot back | 30 at any roll, 35 with the leg straight | The hip roll servo behind the leg | Hardly more, unless that servo moves |
+| Hip roll | 20 each way, 25 also clears | Feet, and the shell with a wider swing | Not studied further |
+| Ankle | 35 each way | The opening in the foot | Roughly 60 each way by cutting the foot opening longer. Not modelled |
+| Hip pitch plus ankle | 40 each way | Toes or heel against the body | More only with a bigger belly opening |
+| Both legs inward, added together | 1 | The feet are 2 apart | More only with narrower feet or wider hips |
+| Flippers, front to back | A full turn clears the body, but the gap is close to zero between -30 and -75 (behind the back) | The servo's own range | Flippers cannot move sideways |
+| Head, left and right | 45 | Seam shape | |
 
-Leaning both legs the same way is fine. For example, one leg 10° inward needs the other at least 9° outward.
+The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 50 mm from the shoulder, and the shoulder is 118 mm above the floor when standing.
+
+## The leg servo
+
+Measured in the maker's file `HD-1910-C001-20260902.stp`: case 34 x 20 x 23 mm, shaft 9.5 from the near end, a 16 mm output disc on both sides, 29 across the discs, eight 1.6 mm holes on a 12 mm circle in each disc, and four 1.6 mm case holes 30 x 16 apart on each face.
+
+**The legs use both discs.** One seller lists only one, so a real servo has to confirm this before the leg parts are final.
 
 ## The main board in the body
 
@@ -49,71 +79,24 @@ The board's left edge, seen from above with its back edge at the top, is on the 
 
 ## Stand
 
-The penguin tips over when its motors are off, because its soles are rounded. `limits.py` also makes a separate stand that holds the body by its lower edge, so the legs carry nothing. It uses about 50 g of plastic and adds no weight to the robot.
-
-## The servo (Feetech SCS0009)
-
-| Measurement | mm |
-| --- | --- |
-| Case | 23.3 x 12.1 x 25.6 |
-| Ears, end to end and thickness | 32.5 and 1.6 |
-| Screw holes | 2.0 across, 28.5 apart |
-| Shaft centre to the near end of the case | 5.95 |
-| Shaft tip above the case | 2.9 |
-
-## Pieces
-
-| Piece | How many | Grams each | Size, mm |
-| --- | --- | --- | --- |
-| Head | 1 | 22.4 | 115 x 102 x 71 |
-| Face plate | 1 | 2.8 | 75 x 22 x 53 |
-| Beak | 1 | 4.0 | 37 x 34 x 28 |
-| Eyes | 2 | 0.8 | 17 x 11 x 17 |
-| Head tuft | 1 | 1.4 | 37 x 13 x 19 |
-| Body shell | 1 | 25.3 | 122 x 121 x 77 |
-| Belly hatch | 1 | 5.5 | 79 x 18 x 64 |
-| Flippers | 2 | 4.2 | 35 x 29 x 58 |
-| Flipper caps | 2 | 0.3 | 10 x 12 x 12 |
-| Leg, main half | 2 | 11.2 | 21 x 28 x 73 |
-| Leg, cover half | 2 | 2.8 | 7 x 28 x 73 |
-| Feet | 2 | 13.7 | 43 x 73 x 30 |
-| Hip brackets | 2 | 4.9 | 36 x 28 x 17 |
-| Inner frame | 1 | 15.5 | 80 x 79 x 41 |
-| Neck bridge | 1 | 9.2 | 85 x 92 x 17 |
-| Head frame | 1 | 6.2 | 111 x 54 x 27 |
-| Horn adapters | 9 | 0.2 | 12 x 12 x 2 |
-| Switch slider | 1 | 0.4 | 13 x 15 x 7 |
-
-## How it goes together
-
-- Each servo is held by two M2 screws through its ears.
-- Each leg opens like a clamshell, so both of its servos can be fitted.
-- Every joint has a small printed adapter between the servo horn and the body. When a real horn has been measured, only the adapter changes.
-- The other side of each hip and ankle turns on a small bearing.
-- The frame with the board and battery drops into the body from above, and the neck bridge closes it. Plug the two back leg servos into the board first; with those plugs fitted, about 1 mm is left at the tightest point on the way in.
-- Lead the head servo's wires towards the middle, away from the flipper servo.
-- The speaker (28 mm round, up to 6 mm deep) clips behind the beak, so the sound comes out of the mouth.
-- The belly hatch has a tab at the top and magnets at the bottom, so the battery can be replaced.
+`limits.py` also makes a separate stand (`stand.stl`, about 50 g) that holds the body by its lower edge.
 
 ## Still to settle
 
-- The size of the real servo horns.
-- How long a servo plug is once it sits in the board's sideways sockets. See the table above for the room.
-- A clear window for the camera eye, and whether the camera's short cable reaches it. The camera sits in the back of the eye, and its board is clipped just behind.
-- The shell is only 0.8 mm thick to save weight. A test print has to show whether that is strong enough.
-- One printed hip joint with a real servo, before printing the rest.
+- Ivan's choice of servo, and one real servo of each kind to measure.
+- The travel needed to stand up, sit and backflip.
+- Whether the camera's short cable reaches the eye. Each eye has a seat for a clear disc, 10 mm across and 1 mm thick. The camera looks through the right one.
+- Whether the 0.8 mm shell is strong enough. This body was not designed for jumping or falls.
+- Where the leg wires run, with their splices.
 
 ## Rebuild it
-
-Sizes are at the top of `penguin_fit.py`. Change them, then run:
 
 ```
 pip install numpy scikit-image trimesh scipy pillow bpy
 mkdir out
 python penguin_fit.py 0.8 out
+python limits.py 0.9 out
 python fit_render.py out /full/path/picture.png front 0 900 1150 40
 ```
 
-`python limits.py 0.9 out` checks the joint limits and writes `stand.stl`.
-
-The first script writes one STL per piece and a report, `fit.json`. In the render command, `front` can also be `cut` or `explode`, and the next number is the viewing angle.
+The first number is the detail in mm. `penguin_fit.py` writes one STL per piece and `fit.json`. `limits.py` writes the travel, `masses.json` and the stand. In the render command, `front` can also be `cut` or `explode`.

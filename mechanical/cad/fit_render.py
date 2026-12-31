@@ -10,11 +10,12 @@ EX={'head':(0,0,62),'face plate':(0,-60,62),'beak':(0,-95,62),'eye R':(0,-85,66)
 def ex(k):
     if k in EX: return EX[k]
     s=-1 if k.endswith('R') else 1
-    if 'leg main' in k: return(s*14,-8,-38)
-    if 'leg cover' in k: return(s*36,-8,-38)
-    if 'foot' in k: return(s*14,0,-80)
+    if 'hip roll' in k: return(0,60,-6)
+    if 'pitch' in k: return(s*14,-34,-14)
+    if 'shin' in k: return(s*14,-8,-38)
+    if 'foot' in k: return(s*14,0,-84)
     if 'hip bracket' in k: return(s*14,0,-14)
-    if 'pitch' in k or 'ankle' in k: return(s*14,-8,-38)
+    if 'ankle' in k: return(s*14,-8,-62)
     if 'speaker' in k or 'camera' in k: return(0,-72,62)
     if 'head board' in k: return(0,0,50)
     return(0,0,0)
@@ -25,12 +26,12 @@ for k,v in rep['printed'].items():
     m=o.modifiers.new('s','SMOOTH'); m.factor=.5; m.iterations=3
     if mode in('front','explode'): o.data.materials.append(mat(v['color']))
     if cut:
-        if k in('head','body','face plate','belly hatch','leg front R','leg back R','leg front L','leg back L','foot R','foot L','flipper R','flipper L','beak'): o.data.materials.append(mat(v['color'],.20))
+        if k in('head','body','face plate','belly hatch','shin R','shin L','foot R','foot L','flipper R','flipper L','beak'): o.data.materials.append(mat(v['color'],.20))
         else: o.data.materials.append(mat(v['color']))
     if mode=='explode': o.location=Vector(ex(k))
     if mode=='front' and k in('flipper L','flipper cap L'):
         from mathutils import Matrix
-        p=Matrix.Translation((0,0,111.6)); o.matrix_world=p@Matrix.Rotation(math.radians(-160),4,'X')@p.inverted()
+        p=Matrix.Translation((0,0,117.6)); o.matrix_world=p@Matrix.Rotation(math.radians(-160),4,'X')@p.inverted()
 if mode!='front':
     col={'servo':'3A3F47','battery':'F2C230','main board':'2E9E5B','speaker':'8E5BD0','camera':'E0457B','USB-C charger':'2E9E5B','head board':'2E9E5B'}
     for k,(c,z) in rep['boxes'].items():
