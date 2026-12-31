@@ -93,7 +93,7 @@ class Body {
   float volts_ = 0;                // smoothed
   bool battery_low_ = false;       // stays set until the penguin is switched off
   int fell_ = 0, late_ = 0, imu_lost_ = 0;
-  int lost_[cfg::kNumServos] = {}, strain_[cfg::kNumServos] = {};
+  int lost_[cfg::kNumServos] = {}, strain_[cfg::kNumServos] = {}, pushing_[cfg::kNumServos] = {};
   uint32_t limp_until_[cfg::kNumServos] = {};  // head and flippers only
   float effort_[cfg::kNumLegs] = {};  // squared, because heat grows with the square
   float hottest_ = 0, tilt_ = 0, spin_ = 0;

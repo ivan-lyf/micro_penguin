@@ -24,6 +24,7 @@ T.lib.pg_up_z.restype = T.C.c_float
 T.lib.pg_move_step.argtypes = [T.C.c_uint32, T.fp, T.fp, T.fp, T.C.c_int, T.fp]
 SHOVES = {"front": (1, 0), "back": (-1, 0), "left": (0, 1), "right": (0, -1)}
 moves = MOVES_FILE.read_bytes()
+latest = []  # the penguin of the running trial
 
 
 def penguin(seed):
@@ -46,6 +47,7 @@ def penguin(seed):
     s.drift = rng.uniform(-0.01, 0.01)
     why = T.lib.pg_moves(moves, len(moves))
     assert why is None, why
+    latest[:] = [s]
     return s, rng
 
 
@@ -164,7 +166,8 @@ def same_as_the_document():
 
 
 def job(j):
-    return j[0](j[1])
+    result = j[0](j[1])
+    return *result, latest[0].longest
 
 
 if __name__ == "__main__":
@@ -190,4 +193,7 @@ if __name__ == "__main__":
               f"under {times[1]:.1f} s, tries {dict(sorted(tries.items()))}, {len(groups[name]) - len(rows)} left out")
         for note, n in collections.Counter(r[1] for r in groups[name] if r[1]).most_common(6):
             print(f"            {n} x {note}")
-    sys.exit(not good)
+    longest = max(r[-1] for rows in groups.values() for r in rows)
+    calm = longest < 1.6
+    print(f"{'ok      ' if calm else 'FAILED  '}longest that a flipper pushed above 80% drive without a break: {longest:.2f} s")
+    sys.exit(not (good and calm))

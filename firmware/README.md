@@ -34,7 +34,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | A leg strains | Head and flippers hold still. After 0.5 s it stops walking, after 1.5 s motors off |
 | A leg gets warm | At 50 °C it says it doesn't feel so good. At 55 °C it stops walking. At 60 °C it asks to be held and lets go after 15 s. At 68 °C motors off at once. It has to cool to 45 °C before it stands again |
 | A leg works too hard for too long | The same warning and rest, from the average effort over about 30 s, before the heat shows. `status` prints it: 1.0 is what the motor can keep up for long |
-| The head or a flipper is blocked or hot | Only that motor goes limp, for 10 s |
+| The head or a flipper is blocked or hot | Only that motor goes limp, for 10 s. While getting up, a flipper may push hard for 1 s if it is blocked, and for 1.5 s if it moves |
 | The battery gets low | Warns at 7.0 V. At 6.6 V it stands, chirps for 20 s, then motors off. At 6.2 V motors off at once |
 
 **It can sit down and get up by itself in simulation only.** The real chip won't do it until that network is [cleared](#getting-up-and-sitting). Until then, somebody has to hold it when its motors go off: it tips over from standing, because its soles are rounded. When it chirps a warning, take hold of it. To stand up, it needs you to hold it upright until it chirps again. The body design includes a [separate stand](../mechanical/cad/README.md#stand) to put it on when it is off.
@@ -142,13 +142,15 @@ In simulation, with 200 different penguins for each row:
 
 | Test | Worked |
 | --- | --- |
-| Shoved over forwards while walking, gets up and walks on | 190 of 200, usually in 3 s |
-| Shoved over backwards | 169 of 200, usually in 4 s |
-| Shoved over to the left, to the right | 180 of 199, 193 of 200 |
-| Lying in any position, told to stand up | 185 of 200 |
+| Shoved over forwards while walking, gets up and walks on | 191 of 200, usually in 3 s |
+| Shoved over backwards | 175 of 200, usually in 4 s. In a longer test, 1,346 of 1,500 |
+| Shoved over to the left, to the right | 186 of 199, 192 of 200 |
+| Lying in any position, told to stand up | 192 of 200 |
 | Sits down, rests with motors off, rises and walks | 188 of 200 |
 
 In the failures looked at closely, the penguin lay on its back with motors weaker than planned. Stronger flippers helped most.
+
+A flipper is let go after 1.5 s of hard pushing, because the SCS0009 is thought to cut its own strength after about 2 s. Nobody has measured that. If the bench test shows less, lower `kMovePushTicks` in the config file.
 
 The limits are in the config file under "getting up and sitting". Set `kGetUpAfterFall` to `false` if it should stay down after a fall.
 
@@ -186,7 +188,7 @@ To test another trained walk, add the path of its `.bin` file to the end of that
 
 The second one runs the robot's own code on the simulated penguin: walking, turning, a push, a fall, a flat battery and a lost motor. It includes 48 penguins that each differ in weight, grip, delay, and motor strength, stiffness and friction.
 
-The third test shoves simulated penguins over and tells them to sit and stand. It wants 90% in every row, and getting up after falling backwards doesn't reach that yet. It takes about a minute:
+The third test shoves simulated penguins over and tells them to sit and stand. It wants 90% in every row, and getting up after falling backwards comes out just under that. It takes about a minute:
 
 ```bash
 uv run --no-project --python 3.13 --with 'mujoco~=3.11.0,numpy' firmware/shared/test/moves_test.py build

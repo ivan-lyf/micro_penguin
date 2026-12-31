@@ -114,6 +114,7 @@ class Sim:
         self.friction = self.m.dof_frictionloss[self.v].copy()
         self.pushes, self.steps = np.zeros(6), 0  # of the leg motors, squared, for the real heat
         self.gain = self.m.actuator_gainprm.copy(), self.m.actuator_biasprm.copy()
+        self.hard, self.longest = np.zeros(2), 0.0  # seconds a flipper pushed above 80% drive
         self.all_rub = False  # gears of the head and flippers rub harder under load too
         self.policy = policy  # the C++ side reads from these bytes, so they must stay alive
         self.delay = delay_ms // 2  # physics steps from reading the sensors to moving the servos
@@ -157,6 +158,9 @@ class Sim:
                 load[:6] = np.clip(kp[:6] * (self.pending - q)[:6] / (self.strength * SERVO["stall_torque"]), -most, most)
                 if n == 9:
                     load[6:] = np.clip(kp[6:] * (self.pending - q)[6:] / (self.strength * EXTRA_STALL), -1, 1)
+            hard = np.abs(load[7:]) > 0.8  # flippers: how long without a break
+            self.hard = np.where(hard, self.hard + 0.02, 0)
+            self.longest = max(self.longest, self.hard.max())
             # All legs answer every time, head and flippers take turns.
             both_flippers = self.state in ("getting-up", "sitting-down")
             answering = 63 | (384 if both_flippers else 64 << self.ticks % 3 if n == 9 else 0)

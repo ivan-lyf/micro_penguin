@@ -495,6 +495,21 @@ static void getting_up() {
   { Robot r(&w, &m); fall(r); r.in.gyro = {0, 0, 0}; r.run(1.5f);
     r.in.servo[1].load = 0.95f; r.run(1.6f); CHECK(r.body.state() == State::kStopped && r.body.faults() & kFaultOverload); }
 
+  // A flipper that pushes hard: let go after 1 s if blocked or pushed back, after 1.5 s if it moves on.
+  for (int k = 0; k < 4; ++k) {
+    Robot r(&w, &m); fall(r); r.in.gyro = {0, 0, 0}; r.run(1.5f);
+    CHECK(r.body.state() == State::kGettingUp && r.out.hold[kLFlipper]);
+    const float target = r.out.target[kLFlipper], step = 0.15f * kSmallServo.top_speed * kTickS;
+    int n = 0, held = 0;
+    r.run(2, [&] {
+      const float way = k == 1 ? -2.7f + step * n : k == 2 ? -0.1f - step * n : -0.5f;
+      r.in.servo[kLFlipper].angle = target + way;
+      // The last one relaxes for a moment every 0.8 s, so it is never let go.
+      r.in.servo[kLFlipper].load = k == 3 && n % 40 == 39 ? 0.5f : -0.9f;
+      ++n; held += r.out.hold[kLFlipper]; });
+    const int want[] = {kMoveStrainTicks, kMovePushTicks, kMoveStrainTicks, 100};
+    CHECK(std::abs(held - want[k]) <= 2 && r.out.hold[kRFlipper] && r.body.state() == State::kGettingUp); }
+
   { Robot r(&w, &m); r.walk(); r.mode = Mode::kSit; r.biggest_step = 0;
     r.run(1); CHECK(r.body.state() == State::kSittingDown);
     float worst = 0;  // the foot rule holds all the way

@@ -137,6 +137,9 @@ constexpr int kUpMs = 500;
 constexpr float kSeatedPitch = -35 * kDeg, kSeatedTilt = 32 * kDeg;
 constexpr int kSeatedMs = 2000;
 constexpr int kMoveStrainTicks = 50;         // 1 s: a flipper is blocked, let go of it
+// The same for any hard push, moving or not. The SCS0009 is thought to cut its own strength
+// after about 2 s. PROVISIONAL until measured: nobody has tested when it really does.
+constexpr int kMovePushTicks = 75;           // 1.5 s
 
 // ---------------------------------------------------------------- setting up by hand
 constexpr float kMaxFlipperFix = 10 * kDeg;  // largest correction of a flipper's angle

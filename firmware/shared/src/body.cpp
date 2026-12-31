@@ -460,9 +460,18 @@ void Body::move_extras(const BodyInput& in) {
     const auto& s = in.servo[i];
     const bool steered = moving() && i != kHead;
     if (s.ok) {
-      strain_[i] = std::fabs(s.load) > kJoints[i].type.strain ? strain_[i] + 1 : 0;
-      if (strain_[i] >= (steered ? kMoveStrainTicks : kExtraStrainReads) || s.celsius >= kHotStop) {
-        strain_[i] = 0;
+      const auto& type = kJoints[i].type;
+      const bool hard = std::fabs(s.load) > type.strain;
+      // Getting up takes long hard pushes. While the flipper moves the way it is pushed, only the
+      // part of its drive that the motion doesn't explain counts as blocked, as for the legs.
+      const bool helps = speed_[i] * (out_.target[i] - angle_[i]) > 0;
+      const float moved = steered && helps ? std::fabs(speed_[i]) / type.top_speed : 0;
+      strain_[i] = std::fabs(s.load) - moved > type.strain ? strain_[i] + 1 : 0;
+      // The servo may not care that it moves, so there is a limit for that too.
+      pushing_[i] = steered && hard ? pushing_[i] + 1 : 0;
+      if (strain_[i] >= (steered ? kMoveStrainTicks : kExtraStrainReads) ||
+          pushing_[i] >= kMovePushTicks || s.celsius >= kHotStop) {
+        strain_[i] = pushing_[i] = 0;
         limp_until_[i] = now_ + kExtraOffMs;
         if (!limp_until_[i]) limp_until_[i] = 1;
       }
