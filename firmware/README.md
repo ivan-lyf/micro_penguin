@@ -102,7 +102,7 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 **A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. It has to stay up and stay calm at five different delays, cover at least 50 cm in 20 s, and make at least half of the turn it is told to, both ways.
 
-No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It walks well in the test below, but on carpet it probably turns too slowly. The test judges it on hard floors only, using an estimate of how hard they resist a turning foot. Nobody has measured that yet.
+No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It passes the test below, but it walks at only about two thirds of the speed it is asked for. The test judges it on hard floors and shows carpet as information, using estimates of how hard they resist a turning foot. Nobody has measured that yet.
 
 ### Correct the balance
 
@@ -121,7 +121,7 @@ To measure the front-to-back error with a kitchen scale that shows single grams 
 
 For example, a 450 g penguin that shows 230 g and then 216 g gives 14 × 200 ÷ 900 = 3.1 mm, so type `balance 2.6`.
 
-In simulation, 21 of 400 varied penguins fell within 12 seconds as built, 8 with only the front-to-back setting, 12 with only the weight moved sideways, and 2 with both.
+In simulation, 4 of 400 varied penguins fell within 12 seconds as built, and none after correcting both directions. Without the setting, the penguin always fell when its weight sat 4 mm too far back.
 
 ### Getting up and sitting
 
@@ -181,7 +181,7 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
-| The trained walk | Walks 5 cm/s forward or backward in simulation, and usually stays up if its balance is corrected. Not cleared for a real robot. The gyro corrects how far it turns, which works on hard floors in simulation, but not on carpet. Nobody has measured how easily a real foot spins |
+| The trained walk | Rarely falls in simulation, but is slow: about 3.5 cm/s when told 5, and 6 when told 10. Not cleared for a real robot. The gyro corrects how far it turns, which works on hard floors in simulation, and less well on carpet. Nobody has measured how easily a real foot spins |
 | Getting up and sitting | The decisions are tested with a stand-in network. The real network is still being trained and has never run with this program |
 | Flipper set-up and holding the legs straight | Tested on a computer with pretend motors |
 | Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |

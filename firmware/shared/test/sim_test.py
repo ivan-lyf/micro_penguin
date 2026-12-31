@@ -471,7 +471,7 @@ def varied(group):
     fine, hardest, why = 0, 0.0, []
     for seed in range(8 * group, 8 * group + 8):
         rng = np.random.default_rng(1000 + seed)
-        s = Sim(policy=trained(), mass=rng.uniform(MASSES[0], MASSES[2]), grip=rng.uniform(0.35, 1.1), seed=seed,
+        s = Sim(policy=trained(), mass=rng.uniform(MASSES[0], MASSES[2]), grip=rng.uniform(0.35, 1.3), seed=seed,
                 delay_ms=int(rng.choice([2, 6, 10, 14, 18])), stiffness=rng.uniform(2, 8))
         s.strength = rng.uniform(0.75, 1.2)
         s.load_friction *= rng.uniform(0.6, 1.4)
@@ -479,6 +479,7 @@ def varied(group):
         s.m.dof_damping[s.v] *= s.strength
         s.m.dof_armature[s.v] *= rng.uniform(0.5, 2)  # how heavy the turning gears feel
         s.m.body_ipos[1] += rng.uniform(-0.004, 0.004, 3)
+        s.m.geom_friction[:, 1] = np.exp(rng.uniform(*np.log([0.0002, 0.007])))  # smooth floor to carpet
         mujoco.mj_setConst(s.m, mujoco.MjData(s.m))
         s.drift = rng.uniform(-0.01, 0.01)
         set_down(s)

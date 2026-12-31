@@ -100,7 +100,8 @@ constexpr float kMaxTurn = 0.50f;         // rad/s
 // How far a step turns the penguin depends on the floor. So for a trained walk, the gyro adds
 // up how far it has turned, and the walk is asked to turn more or less to make up the difference.
 constexpr float kCourseGain = 1.5f;       // rad/s of turning for each rad off course
-constexpr float kCourseMaxTurn = 0.6f;    // rad/s, the most the walk was trained for
+// rad/s, the most each walk was trained for: walk-hd1910 and walk-v3
+constexpr float kCourseMaxTurn = &kLegServo == &kHd1910 ? 0.9f : 0.6f;
 // No two penguins balance at quite the same point. If the weight sits too far forward, leaning
 // the whole body back by a small angle puts it over the feet again. Typed in as millimetres.
 constexpr float kBalanceHeight = 85.f;    // mm, from the floor up to the balance point
