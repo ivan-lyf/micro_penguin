@@ -1,0 +1,106 @@
+# The one file that describes the penguin and its training.
+# Lengths are metres, weights kilograms, angles degrees, torque newton metres.
+# If a part gets heavier or a leg gets longer, change it here and train again.
+
+[body]
+total_mass = 0.42        # everything, battery included
+hip_spacing = 0.044      # left hip to right hip
+leg_length = 0.045       # hip axis to ankle axis
+ankle_height = 0.018     # ankle axis to the floor
+foot_length = 0.072
+foot_width = 0.042
+foot_forward = 0.006     # how far the foot's centre sits in front of the ankle
+hip_mass = 0.014         # each side: moving hip bracket
+shank_mass = 0.018       # each side: lower leg with the ankle servo
+foot_mass = 0.016        # each side
+torso_height = 0.052     # hip axis up to the torso's centre
+torso_radii = [0.045, 0.050, 0.062]
+head_height = 0.110      # hip axis up to the head's centre
+head_radius = 0.034
+head_mass = 0.050        # estimate until the head is designed
+flipper_mass = 0.006     # each side, estimate
+flipper_length = 0.045
+
+[joints]                 # how far each leg joint may move from straight
+hip_roll_limit = 35
+hip_pitch_limit = 45
+ankle_limit = 45
+# The policy does not control these. In training they wave about at random,
+# so the legs learn to keep balance whatever the head and flippers are doing.
+head_yaw_limit = 45
+flipper_limit = 60
+
+[servo]                  # Feetech SCS0009 at 6 V
+stall_torque = 0.226     # 2.3 kg.cm
+rated_torque = 0.069     # 0.7 kg.cm, more than this on average overheats it
+no_load_speed = 10.5     # rad/s
+stiffness = 4.0          # N.m per rad, a guess: measure on the real servo
+friction = 0.006         # a guess
+gear_inertia = 2.0e-4    # a guess
+step = 0.293             # one position count: 300 degrees / 1024
+
+[control]
+policy_hz = 50
+physics_hz = 250
+action_scale = [20, 25, 25]  # hip roll, hip pitch, ankle: degrees for an action of 1.0
+default_pose = [0, 0, -3]    # the same joints, standing, in degrees
+max_target_change = 0.20     # rad per policy tick, also enforced by the firmware
+gait_hz = 1.6            # full left-right waddles per second. 1.6 is what the fixed waddle found best
+
+[commands]               # what the penguin is asked to do in training
+speed = [-0.05, 0.10]    # m/s, backwards to forwards
+turn = [-0.8, 0.8]       # rad/s, right to left
+stand_fraction = 0.15
+turn_only_fraction = 0.25
+seconds_per_command = 4.0
+
+[randomize]              # every simulated penguin is slightly different
+floor_grip = [0.5, 1.1]
+mass_scale = [0.92, 1.10]
+centre_of_mass_shift = 0.004
+stiffness_scale = [0.6, 1.4]
+torque_scale = [0.75, 1.05]
+damping_scale = [0.8, 1.3]
+friction_scale = [0.5, 2.0]
+command_delay = 0.020    # longest delay in seconds from policy to servo
+joint_zero_error = 1.5   # degrees, from mounting the servo horn slightly off
+imu_tilt_error = 2.0     # degrees, from mounting the sensor slightly off
+gyro_bias = 0.03         # rad/s
+gyro_noise = 0.05
+gravity_noise = 0.02
+joint_noise = 0.3        # degrees
+push_speed = 0.12        # m/s sideways shove
+push_every = 5.0         # seconds
+
+[rewards]                # points per second. Negative numbers are penalties
+track_speed = 3.0
+track_turn = 2.0
+stepping = 2.0           # feet on and off the floor in time with the gait clock
+foot_lift = 1.0
+alive = 0.5
+sideways = -1.0
+tilt = -4.0
+body_wobble = -0.02
+action_change = -0.15
+servo_heat = -0.40    # effort squared, compared with the rated torque
+joint_speed = -0.003
+foot_slip = -0.5
+stand_still = -1.5
+fall = -5.0              # once, when it falls
+
+[ppo]
+robots_cpu = 1024
+robots_gpu = 4096        # fits an 8 GB card; halve it if you see "out of memory"
+steps_per_update = 24
+total_steps = 60_000_000
+hidden = [64, 64]
+critic_hidden = [128, 128]
+epochs = 5
+minibatches = 4
+learning_rate = 1.0e-3
+target_kl = 0.01
+gamma = 0.98
+lam = 0.95
+clip = 0.2
+entropy = 0.005
+start_noise = 0.6

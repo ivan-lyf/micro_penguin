@@ -1,0 +1,140 @@
+import copy
+
+import numpy as np
+import pytest
+import torch
+
+from penguin_rl import config, engines
+from penguin_rl import model as pm
+from penguin_rl.deploy import Rehearsal
+from penguin_rl.env import ACT_DIM, OBS_DIM, PenguinEnv, mirror_act, mirror_obs
+from penguin_rl.policy_file import Policy
+
+
+@pytest.fixture(scope="module")
+def cfg():
+    return config.load()
+
+
+def quiet(cfg):
+    """No randomness, for exact comparisons."""
+    cfg = copy.deepcopy(cfg)
+    for k, v in cfg["randomize"].items():
+        cfg["randomize"][k] = [1.0, 1.0] if k.endswith("scale") else [0.8, 0.8] if k == "floor_grip" else 0.0
+    cfg["randomize"]["push_every"] = 1e9
+    return cfg
+
+
+def zero_policy(cfg, bias=0.0):
+    c = cfg["control"]
+    std = np.ones(OBS_DIM, np.float32)
+    return Policy([(np.zeros((6, OBS_DIM)), np.full(6, bias))], 0 * std, std, np.radians(c["action_scale"] * 2),
+                  np.radians(c["default_pose"] * 2), c["gait_hz"])
+
+
+def test_weight_and_joint_order(cfg):
+    m = pm.build_model(cfg)
+    assert m.body_subtreemass[1] == pytest.approx(cfg["body"]["total_mass"])
+    names = pm.EXTRA_JOINTS + pm.LEG_JOINTS
+    assert [m.joint(i + 1).name for i in range(9)] == names  # order in the simulator's state
+    assert [m.actuator(i).name for i in range(9)] == pm.LEG_JOINTS + pm.EXTRA_JOINTS  # order of the motors
+    assert m.joint("left_hip_roll").qposadr[0] == 10
+
+
+def test_sensor_layout(cfg):
+    m = pm.build_model(cfg)
+    start = {m.sensor(i).name: m.sensor(i).adr[0] for i in range(m.nsensor)}
+    assert (start["gyro"], start["left_contact"], start["left_sole_pos"], start["left_sole_vel"]) == (0, 3, 5, 8)
+    assert (start["right_sole_pos"], start["right_sole_vel"], start["left_hip_roll_torque"]) == (11, 14, 17)
+
+
+def test_mirror_twice_is_the_original():
+    obs, act = torch.randn(50, OBS_DIM), torch.randn(50, ACT_DIM)
+    obs[:, 8] = (obs[:, 8] > 0).float()
+    assert torch.allclose(mirror_obs(mirror_obs(obs)), obs)
+    assert torch.allclose(mirror_act(mirror_act(act)), act)
+
+
+def test_mirrored_penguin_makes_the_mirrored_move(cfg):
+    """Physics check of the left-right swap, signs included."""
+    c = quiet(cfg)
+    e = engines.CpuEngine([pm.build_model(c), pm.build_model(c)])
+    q0 = torch.tensor(e.models[0].qpos0).float()
+    e.qpos[:] = q0
+    act = torch.tensor([0.5, 0.3, -0.4, 0.1, -0.2, 0.3]) * 0.3
+    ctrl = torch.zeros(2, 25, 9)
+    ctrl[0, :, :6], ctrl[1, :, :6] = act, mirror_act(act)
+    e.step(ctrl)
+    legs = e.qpos[:, 10:16]
+    assert torch.allclose(mirror_act(legs[0]), legs[1], atol=1e-3)
+    assert e.qpos[0, 1] == pytest.approx(-e.qpos[1, 1].item(), abs=1e-3)
+    assert e.qpos[0, 0] == pytest.approx(e.qpos[1, 0].item(), abs=1e-3)
+
+
+def test_training_and_rehearsal_agree(cfg):
+    """Two separately written versions must build the same 29 numbers."""
+    c = quiet(cfg)
+    e = engines.CpuEngine([pm.build_model(c)])
+    env = PenguinEnv(c, e, noise=False, pushes=False, commands=torch.tensor([[0.05, 0.2]]))
+    policy = zero_policy(c, 0.2)
+    sim = Rehearsal(c, policy, physics_hz=c["control"]["physics_hz"], delay=0, move_extras=False, noise=False)
+    # Start both from the same state.
+    e.qpos[0], e.qvel[0] = torch.tensor(sim.d.qpos).float(), 0
+    for x in (env.action, env.last_action, env.phase, env.delay, env.extra_goal, env.extra_now):
+        x[:] = 0
+    env.target[:] = env.last_target[:] = env.default
+    env.reported[:] = torch.round(env.default / env.count) * env.count
+    env.age[:] = 0
+    for t in range(12):
+        env.extra_goal[:] = env.extra_now[:] = 0
+        sim.tick(0.05, 0.2)
+        env.step(torch.full((1, 6), 0.2))
+        a = env.obs()[0].numpy()
+        probe = copy.copy(sim)
+        b = Rehearsal.observation(probe, 0.05, 0.2)
+        tolerance = np.full(OBS_DIM, 0.02)
+        tolerance[0:3], tolerance[9:15], tolerance[15:21] = 0.15, 0.006, 0.6
+        assert (np.abs(a - b) < tolerance).all(), (t, a - b)
+
+
+def test_policy_file_round_trip(tmp_path, cfg):
+    rng = np.random.default_rng(0)
+    layers = [(rng.normal(size=(8, OBS_DIM)), rng.normal(size=8)), (rng.normal(size=(6, 8)), rng.normal(size=6))]
+    p = zero_policy(cfg)
+    p = Policy(layers, p.mean, p.std, p.action_scale, p.default_pose, p.gait_hz)
+    x = rng.normal(size=OBS_DIM)
+    p.save(tmp_path / "p.bin", x)
+    assert np.allclose(Policy.load(tmp_path / "p.bin")(x), p(x))
+    raw = bytearray((tmp_path / "p.bin").read_bytes())
+    raw[100] ^= 1
+    (tmp_path / "p.bin").write_bytes(raw)
+    with pytest.raises(ValueError):
+        Policy.load(tmp_path / "p.bin")
+
+
+def test_graphics_engine_matches_processor_engine(cfg):
+    """Runs the NVIDIA code path on the processor, so it checks the physics but not a real card."""
+    pytest.importorskip("mujoco_warp")
+    models = pm.random_models(cfg, 4, np.random.default_rng(0))
+    a, b = engines.CpuEngine(models), engines.WarpEngine(models, "cpu")
+    start = torch.tensor(models[0].qpos0).float()
+    start[2] -= 0.0005  # soles clearly touching. At exactly zero, rounding decides whether they do
+    a.qpos[:], b.qpos[:] = start, start
+    ctrl = torch.zeros(4, 5, 9)
+    ctrl[:, :, :6] = torch.tensor([0.1, 0.1, -0.1, 0.1, -0.1, 0.0])
+    for _ in range(5):
+        a.step(ctrl), b.step(ctrl)
+    assert torch.allclose(a.qpos, b.qpos, atol=3e-3)
+    assert torch.allclose(a.sensors[:, 3:5].bool().float(), b.sensors[:, 3:5].bool().float())
+    # The four penguins must differ, or the randomization was lost on the way.
+    assert (b.qpos[0] - b.qpos[1]).abs().max() > 1e-4
+
+
+def test_task_runs_and_restarts(cfg):
+    env = PenguinEnv(cfg, engines.CpuEngine(pm.random_models(cfg, 16, np.random.default_rng(0))))
+    fell = 0
+    for _ in range(150):
+        reward, done, info = env.step(torch.randn(16, 6))
+        assert torch.isfinite(env.obs()).all() and torch.isfinite(env.critic_obs()).all() and torch.isfinite(reward).all()
+        fell += int(info["fell"].sum())
+    assert fell > 0

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "penguin-rl"
+version = "0.1.0"
+description = "Reinforcement learning that teaches the Micro Penguin to walk and turn"
+license = "MIT"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "mujoco~=3.11.0",
+  "numpy>=2",
+  "torch>=2.7",
+  "imageio[ffmpeg]>=2.37",
+]
+
+[project.optional-dependencies]
+# Only for training on an NVIDIA graphics card (Linux or WSL2).
+gpu = ["mujoco-warp~=3.11.0", "warp-lang>=1.14"]
+
+[project.scripts]
+penguin = "penguin_rl.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/penguin_rl"]
+
+[dependency-groups]
+dev = ["pytest"]
