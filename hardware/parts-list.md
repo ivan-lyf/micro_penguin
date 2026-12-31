@@ -74,7 +74,7 @@ Counts come from the second body draft and may still change. Speaker and head bo
 | Check | Result |
 | --- | --- |
 | Servo voltage | Servos accept 4 to 7.4 V. The board must feed them 6 V, never the battery directly |
-| Servo current | 1.0 A each at stall. Each side has a 3 A converter: left leg and flipper on one, right leg, flipper and head on the other. That covers one whole leg stalled, but not every servo at once |
+| Servo current | 1.0 A each at stall. Each side has a 3 A converter: right leg and flipper on one, left leg, flipper and head on the other. That covers one whole leg stalled, but not every servo at once |
 | Servo plug | 5264-3P. The datasheet gives pin 1 ground, pin 2 power, pin 3 signal. **Which end of a real plug is pin 1 is not confirmed.** Compare a real plug with the board before connecting it. If it is reversed, swap the two outer pins in the plug |
 | Module mounting | The balance sensor and the amplifier are soldered straight to the board, without sockets, or they hit the flipper servos |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
