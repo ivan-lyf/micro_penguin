@@ -127,7 +127,7 @@ cmake -S firmware/shared -B build && cmake --build build && ./build/unit_tests
 ```
 
 ```bash
-uv run --no-project --python 3.13 --with mujoco,numpy firmware/shared/test/sim_test.py build
+uv run --no-project --python 3.13 --with 'mujoco~=3.11.0,numpy' firmware/shared/test/sim_test.py build
 ```
 
 To test another trained walk, add the path of its `.bin` file to the end of that command. Add `small` to test the earlier plan with nine SCS0009. There, 65 of 66 pass: `walk-v3` can fall when it gets many quick changes of order.
@@ -141,7 +141,7 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
-| The trained walk | `walk-hd1910.bin` runs in the robot's own code in simulation. It stands calmly, walks 5 cm/s forward or backward, stays up in 200 of 200 varied trials, and pushes the hardest-working motor to at most about 0.8 of what it can keep up. Turning is its weak side: about two thirds of what it is told on a normal floor, less than half on a slippery one. No real motor has been measured, so it is simulation only |
+| The trained walk | `walk-hd1910.bin` runs in the robot's own code in simulation. It stands calmly, walks 5 cm/s forward or backward, stays up in 200 of 200 varied trials, and pushes the hardest-working motor to at most about 0.8 of what it can keep up. **How fast it turns is not known.** On a normal floor it makes about the turn it is told to with the simulator version used in training, but only about 60% with a newer version, which calculates how the curved soles touch the floor differently. On a slippery floor it makes about half in both. No real motor has been measured, so it is simulation only |
 | Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |
 | Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |
 | Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |

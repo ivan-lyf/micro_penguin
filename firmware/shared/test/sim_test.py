@@ -2,7 +2,10 @@
 """Run the robot's real body code against the simulated penguin.
 
     cmake -S firmware/shared -B build -G Ninja && cmake --build build
-    uv run --no-project --python 3.13 --with mujoco,numpy firmware/shared/test/sim_test.py build
+    uv run --no-project --python 3.13 --with 'mujoco~=3.11.0,numpy' firmware/shared/test/sim_test.py build
+
+Keep the MuJoCo version the same as in training/rl/pyproject.toml. Version 4.2 finds more
+points where a curved sole touches the floor, and the penguin then turns more slowly.
 
 The code under test is the same C++ that goes on the chip. Only the motors, the
 sensors and the floor are simulated, with the model from training/rl. It has the
