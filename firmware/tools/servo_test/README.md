@@ -1,6 +1,6 @@
 # Test one servo before buying nine
 
-One Feetech SCS0009 answers five questions that no web page could. Allow about two hours.
+One Feetech SCS0009 answers six questions that no web page could. Allow two to three hours.
 
 | Question | Why it matters |
 | --- | --- |
@@ -8,6 +8,7 @@ One Feetech SCS0009 answers five questions that no web page could. Allow about t
 | How big is the horn? | Nine printed adapters are made to fit it |
 | Does it overheat? | The hips work close to the servo's limit |
 | How stiff is it? | The walking simulation uses a guess of 4 N·m per radian |
+| Can it be made softer or stiffer? | A better setting may stop the rocking without new parts |
 | How late does it react? | Stiffness and delay together can make the penguin rock |
 
 **This guide has not been tried on real hardware.** The program builds for the chip and passed a run against a pretend servo.
@@ -65,7 +66,7 @@ Don't connect the battery to any pin of the XIAO except GND. USB powers the XIAO
 ## 5. First contact
 
 1. Switch the battery on and type `scan`.
-2. It should answer with a number (usually 1), a voltage and a temperature.
+2. It should answer with a number (usually 1), a voltage, a temperature, and its **gain** and damping. Write the gain down: this is the factory setting.
 3. If it doesn't, switch off at once and feel the servo. If it is warm, stop and ask. If it is cold, check the wires and your answer in step 2.
 4. When it answers, switch off and **replace the 47 ohm resistor with a plain wire**. The resistor only protects the first try.
 5. Switch on, type `scan`, then `swing`. The servo should turn about 29 degrees each way, smoothly and without grinding.
@@ -83,7 +84,24 @@ With no arm fitted, type `delay`. Copy the line that starts with RESULT.
 5. Type `stiff 150 5` and follow the instructions.
 6. Repeat three times and copy each RESULT line. One reading step is 0.3 degrees and the arm only sags about 1 degree, so the results will vary. Use the middle one.
 
-## 8. Measure the heat
+## 8. Try other gains
+
+The gain sets how hard the servo pushes back when it is off target. Lower is softer. Keep the same arm and weight, and take the weight off before each change.
+
+1. Work out four gains: a quarter, a half and three quarters of the factory gain, and the factory gain itself.
+2. Type `gain` and the first number, for example `gain 8`.
+3. Type `stiff 150 5` and copy the RESULT line. Then take the arm off, type `delay`, and copy that too.
+4. Repeat for the other gains. If the servo buzzes or shakes, type `x` or switch the battery off, and write that down.
+
+**Check that the servo forgets the change.** This is expected, but nobody has tested it on this servo.
+
+1. Set the gain to half the factory number.
+2. Switch the battery off, wait 10 seconds, switch it on, and type `scan`.
+3. It should show the factory gain again. If it shows your number, the change was stored: type `gain` with the factory number, repeat the check, and report it.
+
+Leave the servo at its factory gain for the next step.
+
+## 9. Measure the heat
 
 This load is about what the datasheet says the servo can hold for a long time.
 
@@ -99,7 +117,7 @@ This load is about what the datasheet says the servo can hold for a long time.
 
 These limits are our own judgement. Inside the penguin there is less air, and walking is not the same as holding still.
 
-## 9. Write it down
+## 10. Write it down
 
 | Measurement | Result |
 | --- | --- |
@@ -108,7 +126,10 @@ These limits are our own judgement. Inside the penguin there is less air, and wa
 | Delay: starts moving, 63% of the way | |
 | Stiffness, three tries | |
 | Friction, three tries | |
+| Factory gain and damping | |
+| Stiffness and delay at each of the four gains | |
+| Does it forget a new gain when switched off? | |
 | Temperature at the start and after 10 minutes | |
 | Lead length | |
 
-Where each result goes: stiffness, friction and delay into [penguin.toml](../../../training/rl/penguin.toml), horn size into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).
+Where each result goes: the gain into `kLegGain` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction and delay into [penguin.toml](../../../training/rl/penguin.toml), horn size into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Tests one Feetech SCS0009 servo with a XIAO ESP32S3. See README.md beside this file.
-// It never writes the servo's permanent settings, so it can't change its number.
+// It never changes the servo's number. Only `gain` changes a setting, and that should be
+// forgotten when the servo's power goes off. The guide has a step to check it.
 
 const int TX_PIN = 7, RX_PIN = 8;  // D8 through 1k and D9 through 4.7k to the signal wire
 const float DEG_PER_STEP = 300.0f / 1024;
@@ -51,6 +52,15 @@ bool go(int step) {
   return ask(id, 3, d, 7, nullptr, 0);
 }
 
+// How hard the servo pushes back when off target, and how much it damps the motion.
+bool readGain(int& gain, int& damping) {
+  const uint8_t q[2] = {21, 2};
+  uint8_t d[2];
+  if (!ask(id, 2, q, 2, d, 2)) return false;
+  gain = d[0]; damping = d[1];
+  return true;
+}
+
 // ------------------------------------------------------------ helpers
 String line() {
   while (true) {
@@ -94,6 +104,18 @@ void scan() {
   if (n != 1) { id = -1; Serial.println(n ? "Plug in only one servo." : echoed ? "The signal wire works, but no servo answers. Check the servo's power and plug." : "The chip can't hear itself. Check D8, D9 and the two resistors."); return; }
   State s;
   if (readState(s)) Serial.printf("angle step %d, %.1f V, %d C\n", s.pos, s.volts, s.temp);
+  int g, d;
+  if (readGain(g, d)) Serial.printf("gain %d, damping %d\n", g, d);
+}
+void setGain(int gain) {
+  if (!found() || gain < 1 || gain > 254) { Serial.println("Use: gain <1 to 254>. Lower is softer"); return; }
+  if (!torque(false)) { Serial.println("No answer. Type scan."); return; }
+  const uint8_t lock[2] = {48, 1}, d[2] = {21, uint8_t(gain)};  // locked, so it isn't stored for good
+  int now = -1, damping;
+  if (!ask(id, 3, lock, 2, nullptr, 0)) { Serial.println("Could not lock the settings. Nothing changed."); return; }
+  ask(id, 3, d, 2, nullptr, 0);
+  if (readGain(now, damping) && now == gain) Serial.printf("Gain is now %d\n", now);
+  else Serial.println("The servo did not accept it.");
 }
 void swing() {
   State s;
@@ -148,7 +170,9 @@ void stiff(float grams, float cm) {
   float stick = (fabsf(p[0] - p[1]) + fabsf(p[2] - p[3])) / 4 * DEG_PER_STEP;
   if (sag < DEG_PER_STEP / 2) { Serial.println("RESULT stiffness: the arm moved too little to measure."); return; }
   float k = nm / (sag * DEG_TO_RAD);
-  Serial.printf("RESULT stiffness: %.1f N.m/rad (sagged %.2f deg under %.3f N.m), friction about %.4f N.m\n", k, sag, nm, k * stick * DEG_TO_RAD);
+  int g = 0, d = 0;
+  readGain(g, d);
+  Serial.printf("RESULT stiffness at gain %d: %.1f N.m/rad (sagged %.2f deg under %.3f N.m), friction about %.4f N.m\n", g, k, sag, nm, k * stick * DEG_TO_RAD);
 }
 void heat(int minutes) {
   State s;
@@ -180,7 +204,7 @@ void setup() {
   Serial1.begin(1000000, SERIAL_8N1, RX_PIN, TX_PIN);
   Serial1.setRxFIFOFull(1);  // hand over each byte at once, for true timing
   delay(1500);
-  Serial.println("One-servo test. Type: scan, swing, delay, stiff 150 5, heat 10, off");
+  Serial.println("One-servo test. Type: scan, swing, delay, stiff 150 5, gain 10, heat 10, off");
 }
 void loop() {
   String c = line();
@@ -190,7 +214,8 @@ void loop() {
   else if (c == "swing") swing();
   else if (c == "delay") delayTest();
   else if (c.startsWith("stiff")) stiff(a, b);
+  else if (c.startsWith("gain")) setGain(int(a));
   else if (c.startsWith("heat")) heat(int(a));
   else if (c == "off") { if (found()) torque(false); }
-  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 150 5, heat 10, off");
+  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 150 5, gain 10, heat 10, off");
 }
