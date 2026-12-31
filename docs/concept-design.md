@@ -2,11 +2,11 @@
 
 Dec 31, 2026
 
-The full version walks, turns, listens, sees and talks back for an estimated 375 CAD, printing included. That is the recommended build. A cheaper build with the same features comes to about 270 CAD, so the 200 CAD target does not cover the full scope. Both stay under the 500 CAD ceiling.
+The full version walks, turns, listens, sees and talks back for an estimated 375 CAD, printing included. That is the chosen build. A cheaper build with the same features comes to about 270 CAD, so the 200 CAD target does not cover the full scope. Both stay under the 500 CAD ceiling.
 
 ## Three builds compared
 
-|  | Lean | Recommended | Linux on board |
+|  | Lean | Chosen | Linux on board |
 | --- | --- | --- | --- |
 | Leg servos | MG90S, no angle report | SCS0009, report angle and load | SCS0009 |
 | Brain | Two small ESP32-S3 boards | Two small ESP32-S3 boards | ESP32-S3 plus Radxa Zero 3W |
@@ -86,7 +86,7 @@ The 1100 mAh battery should last about 25 minutes of non-stop walking, and 30 mi
 
 The battery gives 7.4 V and the servos want 6 V, so a buck converter on your PCB steps it down. If all six servos stall at once they could draw about 6 A, more than the 5 A converter allows. Capacitors and a firmware limit should cover this, and it needs a bench test.
 
-## Parts list for the recommended build
+## Parts list for the chosen build
 
 Prices are in CAD from seller pages viewed on 2026-12-31. Some were saved copies, so check price and stock before ordering.
 
