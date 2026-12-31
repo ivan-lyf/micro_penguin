@@ -1,0 +1,36 @@
+refs,value,qty,maker,maker_part_number,lcsc_number,package,notes
+C1,1uF 25V,1,KEMET,C0805C105K3RACTU,,C_0805_2012Metric,"Any 0805 ceramic of this value, X7R (C0G for 39 pF), 25 V or more"
+C2 C29,220uF 16V,2,Panasonic,EEU-FR1C221,C264061,CP_Radial_D6.3mm_P2.50mm,
+C3 C12 C16 C22 C26 C32 C36 C41 C50 C51,100nF,10,KEMET,C0805C104K5RACTU,,C_0805_2012Metric,"Any 0805 ceramic of this value, X7R (C0G for 39 pF), 25 V or more"
+C11 C20 C21 C30 C31 C40 C42,10uF 25V,7,Samsung,CL31B106KAHNNNE,C14860,C_1206_3216Metric,
+C13 C23 C33,10nF,3,KEMET,C0805C103K5RACTU,,C_0805_2012Metric,"Any 0805 ceramic of this value, X7R (C0G for 39 pF), 25 V or more"
+C14 C24 C34,4.7nF,3,KEMET,C0805C472K5RACTU,,C_0805_2012Metric,"Any 0805 ceramic of this value, X7R (C0G for 39 pF), 25 V or more"
+C15 C25 C35,39pF,3,KEMET,C0805C390J5GACTU,,C_0805_2012Metric,"Any 0805 ceramic of this value, X7R (C0G for 39 pF), 25 V or more"
+C17 C18 C27 C28 C37 C38,22uF 25V,6,Samsung,CL31A226KAHNNNE,C12891,C_1206_3216Metric,
+C39,470uF 16V,1,Panasonic,EEU-FR1C471,C242145,CP_Radial_D8.0mm_P3.50mm,
+D1,SMBJ12A,1,Diodes Inc,SMBJ12A-13-F,C135038,D_SMB,
+D2 D3 D4 D10 D11,B340A,5,Diodes Inc,B340A-13-F,C85098,D_SMA,"3 A 40 V Schottky, SMA"
+D7 D8 D9,Green,3,Lite-On,LTST-C171GKT,,LED_0805_2012Metric,Any green 0805 LED
+F1,7A fast,1,Littelfuse,0451007.MRL,C99548,Fuse_Littelfuse-NANO2-451_453,
+F2,0.5A resettable,1,Littelfuse,1812L050PR,C151169,Fuse_1812_4532Metric,
+J1,XT30PW-M battery,1,AMASS,XT30PW-M,C431092,AMASS_XT30PW-M_1x02_P2.50mm_Horizontal,Not sold by DigiKey. Hobby shops sell it
+J2,Charger module,1,JST,B5B-XH-A,C157991,JST_XH_B5B-XH-A_1x05_P2.50mm_Vertical,
+J3,Battery balance plug,1,JST,B3B-XH-A,C144394,JST_XH_B3B-XH-A_1x03_P2.50mm_Vertical,
+J5,Head cable,1,JST,B8B-PH-K-S,C157974,JST_PH_B8B-PH-K_1x08_P2.00mm_Vertical,
+J10 J11 J12 J14 J15 J16,"Servo plug, 3-pin 2.50 mm",6,Molex,0022057035,C185225,Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal,Sideways plug
+J13 J17 J18,"Servo plug, 3-pin 2.50 mm",3,Molex,0022035035,C293315,Molex_SPOX_5267-03A_1x03_P2.50mm_Vertical,Upright plug
+L1 L2 L3,6.8uH,3,Bourns,SRP7028A-6R8M,,L_Bourns_SRP7028A_7.3x6.6mm,No LCSC listing found. Buy from DigiKey or another authorised seller
+Q1 Q2,AO4407A,2,Alpha & Omega,AO4407A,C16072,SOIC-8_3.9x4.9mm_P1.27mm,"Must be the A version, 30 V P-channel, SO-8"
+Q3 Q4,2N7002,2,Diodes Inc,2N7002-7-F,C85049,SOT-23,
+R1 R3 R4 R6 R40,100k,5,Yageo,RC0805FR-07100KL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R2 R5 R11 R21 R31 R43 R60,10k,7,Yageo,RC0805FR-0710KL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R7 R41,24.9k,2,Yageo,RC0805FR-0724K9L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R10 R20 R30,49.9k,3,Yageo,RC0805FR-0749K9L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R12,1.91k,1,Yageo,RC0805FR-071K91L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R13 R23 R33 R42 R50 R51 R61,1k,7,Yageo,RC0805FR-071KL,C95781,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R22 R32,1.54k,2,Yageo,RC0805FR-071K54L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R62,33R,1,Yageo,RC0805FR-0733RL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+SW1,PCM12SMTR,1,C&K,PCM12SMTR,C221841,SW_SPDT_PCM12,Out of stock at LCSC on 2026-12-29. DigiKey sells it
+U1 U2 U3,TPS54331DR,3,Texas Instruments,TPS54331DR,C9865,SOIC-8_3.9x4.9mm_P1.27mm,"Buy only from DigiKey, LCSC or another authorised seller"
+U7 U8,74LVC1G125,2,Texas Instruments,SN74LVC1G125DBVR,C23654,SOT-23-5ing,
+for U4,1x7 socket,2,Sullins,PPTC071LFBN-RC,C225504,1x7 2.54 mm,"Any 1x7 2.54 mm socket, 8.5 mm tall. LCSC has C225504"

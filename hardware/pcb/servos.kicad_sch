@@ -1,0 +1,1289 @@
+(kicad_sch
+	(version 20250114)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "6132124c-1b86-5e6b-96bc-0fb3a16110ec")
+	(paper "A4")
+	(title_block (title "4. Servo bus and servo plugs") (date "2026-12-31") (rev "A") (company "Micro Penguin") (comment 1 "MIT licence"))
+	(lib_symbols
+		(symbol "74xGxx:74LVC1G125"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -10.16 7.62 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "74LVC1G125"
+				(at 2.54 -7.62 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Single Buffer Gate Tri-State, Low-Voltage CMOS"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "Single Gate Buff Tri-State LVC CMOS"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23* Texas?R-PDSO-G5?DCK* Texas?R-PDSO-N5?DRL* Texas?X2SON*0.8x0.8mm*P0.48mm*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "74LVC1G125_0_1"
+				(polyline
+					(pts
+						(xy -7.62 6.35) (xy -7.62 -6.35) (xy 5.08 0) (xy -7.62 6.35)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "74LVC1G125_1_1"
+				(pin input line
+					(at -15.24 0 0)
+					(length 7.62)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -5.08 10.16 270)
+					(length 5.08)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -5.08 -10.16 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input inverted
+					(at 0 10.16 270)
+					(length 7.62)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin tri_state line
+					(at 12.7 0 180)
+					(length 7.62)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "power:GND"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -6.35 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0) (xy 0 -1.27) (xy 1.27 -1.27) (xy 0 -2.54) (xy -1.27 -1.27) (xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Device:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762) (xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762) (xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name "~"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Connector_Generic:Conn_01x03"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "J"
+				(at 0 5.08 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x03"
+				(at 0 -5.08 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "Conn_01x03_1_1"
+				(rectangle
+					(start -1.27 3.81)
+					(end 1.27 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 2.667)
+					(end 0 2.413)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -2.413)
+					(end 0 -2.667)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 2.54 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 3.81)
+					(name "Pin_3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Connector:TestPoint"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.762)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "TP"
+				(at 0 6.858 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TestPoint"
+				(at 0 5.08 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 5.08 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 5.08 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "test point"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "test point tp"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "Pin* Test*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "TestPoint_0_1"
+				(circle
+					(center 0 3.302)
+					(radius 0.762)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "TestPoint_1_1"
+				(pin passive line
+					(at 0 0 90)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Mechanical:MountingHole"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(property "Reference" "H"
+				(at 0 5.08 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "MountingHole"
+				(at 0 3.175 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Mounting Hole without connection"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_keywords" "mounting hole"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "ki_fp_filters" "MountingHole*"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "MountingHole_0_1"
+				(circle
+					(center 0 0)
+					(radius 1.27)
+					(stroke
+						(width 1.27)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(wire (pts (xy 35.56 49.53) (xy 35.56 52.07)) (stroke (width 0) (type default)) (uuid "8bfb86e7-d31e-56b1-9da2-1f2221d7f0e6"))
+	(wire (pts (xy 35.56 59.69) (xy 35.56 62.23)) (stroke (width 0) (type default)) (uuid "c00619ca-8925-5f29-bfad-9aeb14838eba"))
+	(wire (pts (xy 38.10 101.60) (xy 40.64 101.60)) (stroke (width 0) (type default)) (uuid "2a42cb55-26ba-552a-968c-a10441fc4cee"))
+	(wire (pts (xy 38.10 104.14) (xy 40.64 104.14)) (stroke (width 0) (type default)) (uuid "65a626a0-1997-588c-89b5-42d362c04cf2"))
+	(wire (pts (xy 38.10 106.68) (xy 40.64 106.68)) (stroke (width 0) (type default)) (uuid "f47e13ea-9b79-5cd3-8aad-d5a5b20a197e"))
+	(wire (pts (xy 38.10 124.46) (xy 40.64 124.46)) (stroke (width 0) (type default)) (uuid "311a33b3-9450-54bc-88d1-29c953ccf303"))
+	(wire (pts (xy 38.10 127.00) (xy 40.64 127.00)) (stroke (width 0) (type default)) (uuid "05b48b4e-9301-5130-957a-1ede14983e31"))
+	(wire (pts (xy 38.10 129.54) (xy 40.64 129.54)) (stroke (width 0) (type default)) (uuid "773d2aff-adf3-51a0-a144-261a4c6ce30e"))
+	(wire (pts (xy 38.10 147.32) (xy 40.64 147.32)) (stroke (width 0) (type default)) (uuid "8b68df6b-968e-5130-aa1c-bf23a5ee04d4"))
+	(wire (pts (xy 38.10 149.86) (xy 40.64 149.86)) (stroke (width 0) (type default)) (uuid "3461038c-c024-511a-92ac-7ff6fd16bc02"))
+	(wire (pts (xy 38.10 152.40) (xy 40.64 152.40)) (stroke (width 0) (type default)) (uuid "805b76bd-3599-5dfb-8f59-77195a4462b4"))
+	(wire (pts (xy 45.72 182.88) (xy 45.72 185.42)) (stroke (width 0) (type default)) (uuid "0ff115fa-7705-5b99-97fb-92d42391d04c"))
+	(wire (pts (xy 58.42 58.42) (xy 60.96 58.42)) (stroke (width 0) (type default)) (uuid "fddd39eb-df94-509b-9b8d-c0951a6ce8ec"))
+	(wire (pts (xy 71.12 45.72) (xy 71.12 48.26)) (stroke (width 0) (type default)) (uuid "a59bf149-5680-55f6-b40c-98bd755dce8e"))
+	(wire (pts (xy 71.12 68.58) (xy 71.12 71.12)) (stroke (width 0) (type default)) (uuid "b4061e93-839a-5417-a0d3-d01dabfa6a0e"))
+	(wire (pts (xy 76.20 45.72) (xy 76.20 48.26)) (stroke (width 0) (type default)) (uuid "6eaaebf5-376b-5309-a1ef-04dbcf1b4dcd"))
+	(wire (pts (xy 88.90 58.42) (xy 91.44 58.42)) (stroke (width 0) (type default)) (uuid "1f549aa6-e922-571e-9494-075bb754df53"))
+	(wire (pts (xy 101.60 101.60) (xy 104.14 101.60)) (stroke (width 0) (type default)) (uuid "6f2436df-a70d-5769-9cfe-e5757b646586"))
+	(wire (pts (xy 101.60 104.14) (xy 104.14 104.14)) (stroke (width 0) (type default)) (uuid "42810399-6246-58a9-bb63-7bccd428992c"))
+	(wire (pts (xy 101.60 106.68) (xy 104.14 106.68)) (stroke (width 0) (type default)) (uuid "94bc0703-77f0-5e84-a273-2b0a4b30db91"))
+	(wire (pts (xy 101.60 124.46) (xy 104.14 124.46)) (stroke (width 0) (type default)) (uuid "5b253674-c226-5c2d-b189-ffe7984da141"))
+	(wire (pts (xy 101.60 127.00) (xy 104.14 127.00)) (stroke (width 0) (type default)) (uuid "2e317e09-ba83-5e40-b3f3-46ed898327cb"))
+	(wire (pts (xy 101.60 129.54) (xy 104.14 129.54)) (stroke (width 0) (type default)) (uuid "de6370c4-a357-55bb-99d2-df41e8596a71"))
+	(wire (pts (xy 109.22 62.23) (xy 109.22 64.77)) (stroke (width 0) (type default)) (uuid "aee8914e-aa84-5f56-bcef-ef5d94087137"))
+	(wire (pts (xy 109.22 72.39) (xy 109.22 74.93)) (stroke (width 0) (type default)) (uuid "d84bad8a-67f4-5482-bad0-c0b2e1647917"))
+	(wire (pts (xy 123.19 53.34) (xy 125.73 53.34)) (stroke (width 0) (type default)) (uuid "1e66bc56-840e-5063-bcf7-9e868189c067"))
+	(wire (pts (xy 133.35 53.34) (xy 135.89 53.34)) (stroke (width 0) (type default)) (uuid "66619ee0-8850-5565-aceb-500639c18c0d"))
+	(wire (pts (xy 157.48 57.15) (xy 157.48 59.69)) (stroke (width 0) (type default)) (uuid "f3e53d27-1ea1-502a-ad28-e6784619d31a"))
+	(wire (pts (xy 157.48 67.31) (xy 157.48 69.85)) (stroke (width 0) (type default)) (uuid "e81a31ce-813a-540e-add4-c9822df1b5d7"))
+	(wire (pts (xy 165.10 101.60) (xy 167.64 101.60)) (stroke (width 0) (type default)) (uuid "b9014b93-d29d-5122-b3ac-bfa156d1be9c"))
+	(wire (pts (xy 165.10 104.14) (xy 167.64 104.14)) (stroke (width 0) (type default)) (uuid "4b4ce461-d318-5954-9cb9-05641db0dca7"))
+	(wire (pts (xy 165.10 106.68) (xy 167.64 106.68)) (stroke (width 0) (type default)) (uuid "f8430a93-d0fa-53a3-9d69-e860e2a058e8"))
+	(wire (pts (xy 165.10 124.46) (xy 167.64 124.46)) (stroke (width 0) (type default)) (uuid "9075a661-cbe9-5561-af90-4ac4f28293e6"))
+	(wire (pts (xy 165.10 127.00) (xy 167.64 127.00)) (stroke (width 0) (type default)) (uuid "d580afa8-bc3f-5abc-802d-4ff36bf018b5"))
+	(wire (pts (xy 165.10 129.54) (xy 167.64 129.54)) (stroke (width 0) (type default)) (uuid "b9780031-a86c-50c3-8367-1d6c1ac542bc"))
+	(wire (pts (xy 182.88 58.42) (xy 185.42 58.42)) (stroke (width 0) (type default)) (uuid "86e9aa48-77c5-5eb5-91ac-5bdff646a173"))
+	(wire (pts (xy 195.58 45.72) (xy 195.58 48.26)) (stroke (width 0) (type default)) (uuid "71441090-10be-5fdf-913d-40cd2a8638a7"))
+	(wire (pts (xy 195.58 68.58) (xy 195.58 71.12)) (stroke (width 0) (type default)) (uuid "0e46b908-bfd1-5433-8824-6f0ef3df18d3"))
+	(wire (pts (xy 200.66 45.72) (xy 200.66 48.26)) (stroke (width 0) (type default)) (uuid "4c422fc0-b713-5ffe-8539-8fd9cea4018f"))
+	(wire (pts (xy 213.36 58.42) (xy 215.90 58.42)) (stroke (width 0) (type default)) (uuid "dfa90e5c-df17-5152-bc67-bcc91e5e5001"))
+	(wire (pts (xy 228.60 101.60) (xy 231.14 101.60)) (stroke (width 0) (type default)) (uuid "5836adb9-b4a6-5d92-afe8-aba1ba4e5617"))
+	(wire (pts (xy 228.60 104.14) (xy 231.14 104.14)) (stroke (width 0) (type default)) (uuid "209cad1b-78b8-5bfe-aef9-18c52f5d8ce6"))
+	(wire (pts (xy 228.60 106.68) (xy 231.14 106.68)) (stroke (width 0) (type default)) (uuid "8c9fd576-fafd-5df2-8649-cbb352b6e453"))
+	(wire (pts (xy 228.60 124.46) (xy 231.14 124.46)) (stroke (width 0) (type default)) (uuid "97ad4671-26bd-5940-a8f1-9f7d0f529e2b"))
+	(wire (pts (xy 228.60 127.00) (xy 231.14 127.00)) (stroke (width 0) (type default)) (uuid "3958d9f1-b2a1-5705-8bda-28be763923ad"))
+	(wire (pts (xy 228.60 129.54) (xy 231.14 129.54)) (stroke (width 0) (type default)) (uuid "4d2ccb33-f784-5707-8e3d-d1ec66039f55"))
+	(wire (pts (xy 243.84 57.15) (xy 243.84 59.69)) (stroke (width 0) (type default)) (uuid "3ad8508b-5050-547c-b26d-7f28bbf0e471"))
+	(wire (pts (xy 243.84 67.31) (xy 243.84 69.85)) (stroke (width 0) (type default)) (uuid "8c680668-476d-53ba-8136-ef461befe9cc"))
+	(text "ONE-WIRE SERVO BUS" (exclude_from_sim no) (at 15.00 14.00 0) (effects (font (size 2.5 2.5) (bold yes)) (justify left top)) (uuid "a7ccb867-88b1-5c9b-af0d-21bcca0d942a"))
+	(text "All smart servos share one signal wire. To send a 0, U7 pulls the wire low. To send a 1, U7 lets go and R61 pulls it high.\nThat way the brain and a servo can never fight over the wire. U8 listens and protects the brain from 5 V signals.\nThe brain hears its own messages, so the firmware throws that echo away." (exclude_from_sim no) (at 15.00 20.00 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "ad3b77f3-c03c-5eec-a12e-43a8f491d74e"))
+	(symbol (lib_id "74xGxx:74LVC1G125") (at 76.20 58.42 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "60596888-3d1b-552e-8469-55330befa379")
+		(property "Reference" "U7" (at 79.20 51.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "74LVC1G125" (at 79.20 64.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-5_HandSoldering" (at 76.20 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 76.20 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 76.20 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Texas Instruments" (at 76.20 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "SN74LVC1G125DBVR" (at 76.20 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "2" (uuid "ac86ea5c-9ea8-5d55-9690-2c92d56c27e1"))
+		(pin "5" (uuid "d678b95d-13f7-54c6-97de-f4486797bf52"))
+		(pin "3" (uuid "8ecc9fb2-f8ae-5628-98cc-916b1ae01216"))
+		(pin "1" (uuid "81bfd452-9704-51d3-8dff-aeff700efef1"))
+		(pin "4" (uuid "85279bc6-7f64-5ff7-8ebf-110b17399171"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "U7") (unit 1))))
+	)
+	(global_label "SERVO_TX" (shape passive) (at 76.20 45.72 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d14febba-5c73-515e-bf27-931f7772947d"))
+	(global_label "GND" (shape passive) (at 58.42 58.42 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f9167f5e-04cb-5deb-a4d7-e5e848989a5d"))
+	(symbol (lib_id "power:GND") (at 71.12 71.12 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a2bbe491-f2b5-5e7d-9593-a96ab68d5c50")
+		(property "Reference" "#PWR5004" (at 73.66 69.85 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Value" "GND" (at 69.32 75.32 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "" (at 71.12 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 71.12 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 71.12 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "56cfa8d4-fdc5-53d0-b6c7-f23cd0626d1d"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "#PWR5004") (unit 1))))
+	)
+	(global_label "+3V3" (shape passive) (at 71.12 45.72 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "49e651fb-22f2-5e99-9ab8-6d1d1b3e2c85"))
+	(global_label "BUS_DRV" (shape passive) (at 91.44 58.42 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "97c55a6c-0f5d-521e-8897-fe18b9466c04"))
+	(symbol (lib_id "74xGxx:74LVC1G125") (at 200.66 58.42 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "66834db1-bced-5859-a4b6-0d0428f95a79")
+		(property "Reference" "U8" (at 203.66 51.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "74LVC1G125" (at 203.66 64.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-5_HandSoldering" (at 200.66 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 200.66 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 200.66 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Texas Instruments" (at 200.66 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "SN74LVC1G125DBVR" (at 200.66 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "2" (uuid "524c356c-cf7a-53d0-80bc-4e989496e773"))
+		(pin "5" (uuid "9e215013-8ca2-551c-9f2e-bbef60e69965"))
+		(pin "3" (uuid "2553c674-639a-53d2-ac5b-674e0bd95d48"))
+		(pin "1" (uuid "7b3851f3-f34a-56cd-a233-66f7361b13a4"))
+		(pin "4" (uuid "57d3d3de-963c-51d8-bc6f-382642f0374a"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "U8") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 200.66 45.72 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d1c27874-9069-5669-aaf2-e1f02c68b53c"))
+	(global_label "SERVO_BUS" (shape passive) (at 182.88 58.42 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "a05e56f1-d55e-57ec-9846-d6223d96946e"))
+	(symbol (lib_id "power:GND") (at 195.58 71.12 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "5a5d99c4-d0b0-5aa0-b37d-7d34f7ed0a32")
+		(property "Reference" "#PWR5008" (at 198.12 69.85 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Value" "GND" (at 193.78 75.32 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "" (at 195.58 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 195.58 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 195.58 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "64567e3f-c53a-5776-be1e-c8c9fd889d3c"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "#PWR5008") (unit 1))))
+	)
+	(global_label "+3V3" (shape passive) (at 195.58 45.72 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "668c54b6-bd42-5a1e-803d-650b41390d77"))
+	(global_label "SERVO_RX" (shape passive) (at 215.90 58.42 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3e97267d-9a8c-50c1-ab2b-89d696062936"))
+	(symbol (lib_id "Device:R") (at 35.56 55.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d6e2417b-f43e-50f5-8e1f-4bfb024b93e0")
+		(property "Reference" "R60" (at 38.10 54.61 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "10k" (at 38.10 57.15 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 35.56 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 35.56 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 35.56 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Yageo" (at 35.56 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "RC0805FR-0710KL" (at 35.56 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "aa7ea1a0-1e38-5c11-9235-5d1a3862e91c"))
+		(pin "2" (uuid "a7d386b4-d29a-5652-9df4-4cf7f3f9a2eb"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "R60") (unit 1))))
+	)
+	(global_label "+3V3" (shape passive) (at 35.56 49.53 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "41b6ecb7-1896-5b44-845f-5ebe8419544d"))
+	(global_label "SERVO_TX" (shape passive) (at 35.56 62.23 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "8be6768b-6350-52c0-b392-66e227d150e4"))
+	(symbol (lib_id "Device:R") (at 129.54 53.34 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "dfd4a01c-8068-56a1-be33-6be53d7a82d4")
+		(property "Reference" "R62" (at 127.54 50.34 90) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "33R" (at 127.54 56.34 90) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 129.54 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 129.54 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 129.54 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Yageo" (at 129.54 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "RC0805FR-0733RL" (at 129.54 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "30338af8-8c00-5a2d-9b00-4cfff3bbda69"))
+		(pin "2" (uuid "6d20ce82-6519-5f5d-80fc-0898c8903cc6"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "R62") (unit 1))))
+	)
+	(global_label "BUS_DRV" (shape passive) (at 123.19 53.34 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "3790f250-e6d1-5bda-b8f8-7b98b4970fdc"))
+	(global_label "SERVO_BUS" (shape passive) (at 135.89 53.34 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "c3a0dd24-4c11-52fd-9685-970cbb93306b"))
+	(symbol (lib_id "Device:R") (at 157.48 63.50 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "cedb5bc1-2ae6-5cae-b6fb-d5b958de4bdf")
+		(property "Reference" "R61" (at 160.02 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "1k" (at 160.02 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder" (at 157.48 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 157.48 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 157.48 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Yageo" (at 157.48 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "RC0805FR-071KL" (at 157.48 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "29f1c8e9-10e4-5844-ba06-43574568dc36"))
+		(pin "2" (uuid "ef04cacf-fa9e-55c0-9438-25dfb71074d4"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "R61") (unit 1))))
+	)
+	(global_label "+3V3" (shape passive) (at 157.48 57.15 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "2de7962a-74c5-547c-ae07-f7bd877fda88"))
+	(global_label "SERVO_BUS" (shape passive) (at 157.48 69.85 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "840f24dd-575a-5c5b-b4c4-9f70ff09be43"))
+	(symbol (lib_id "Device:C") (at 109.22 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e7be510c-c49f-5151-8860-d8e51ad1883d")
+		(property "Reference" "C50" (at 111.76 67.31 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "100nF" (at 111.76 69.85 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 109.22 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 109.22 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 109.22 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "KEMET" (at 109.22 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "C0805C104K5RACTU" (at 109.22 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "c8cd342f-1c7c-58da-bf31-ee3671a51de5"))
+		(pin "2" (uuid "0a65fb11-2206-5bef-a931-85fa48156705"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "C50") (unit 1))))
+	)
+	(global_label "+3V3" (shape passive) (at 109.22 62.23 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "cbc466ef-c5d3-52bf-9232-d6927a9db66b"))
+	(symbol (lib_id "power:GND") (at 109.22 74.93 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "afad14ce-ea1e-56b6-bd9c-06b316bca086")
+		(property "Reference" "#PWR5017" (at 111.76 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Value" "GND" (at 107.42 79.13 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "" (at 109.22 74.93 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 109.22 74.93 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 109.22 74.93 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "96dc7426-879c-576f-85b0-f301d7f75fad"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "#PWR5017") (unit 1))))
+	)
+	(symbol (lib_id "Device:C") (at 243.84 63.50 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "c6d54668-7174-5949-aa0f-532c5dd15e5a")
+		(property "Reference" "C51" (at 246.38 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "100nF" (at 246.38 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder" (at 243.84 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 243.84 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 243.84 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "KEMET" (at 243.84 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "C0805C104K5RACTU" (at 243.84 63.50 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "c556a46f-87e3-5fcc-8a0c-4af7e92ffeb1"))
+		(pin "2" (uuid "5b33d478-ad7e-5fde-9b7b-3dc1ed881f00"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "C51") (unit 1))))
+	)
+	(global_label "+3V3" (shape passive) (at 243.84 57.15 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "2d678d14-f7ef-503d-92cf-0e8b3b8661b6"))
+	(symbol (lib_id "power:GND") (at 243.84 69.85 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d960235b-20a9-5443-9e96-f7ca2c035451")
+		(property "Reference" "#PWR5018" (at 246.38 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Value" "GND" (at 242.04 74.05 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "" (at 243.84 69.85 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 243.84 69.85 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 243.84 69.85 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "26caf4d1-b686-5e0e-b395-ad023542dd98"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "#PWR5018") (unit 1))))
+	)
+	(text "SMART SERVO PLUGS   pin 1 GND, pin 2 power, pin 3 signal" (exclude_from_sim no) (at 15.00 88.00 0) (effects (font (size 2 2) (bold yes)) (justify left top)) (uuid "b94ca7ab-3bd3-575e-a54f-256d71723c5d"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 45.72 104.14 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bce2d9f5-8bc9-54c6-9986-e1081ceae12b")
+		(property "Reference" "J10" (at 48.72 102.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Left hip roll" (at 48.72 104.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal" (at 45.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 45.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 45.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 45.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022057035" (at 45.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "ffa7b082-749b-5c89-94c8-ada3dc2758c7"))
+		(pin "2" (uuid "ef573667-a5b3-56bb-8bde-f9c52cd3ef94"))
+		(pin "3" (uuid "c699e294-060f-589a-ab7f-96c30cdf72a1"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J10") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 38.10 101.60 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c886ab98-6d58-5621-875c-d827f014bcb8"))
+	(global_label "6V_LEFT" (shape passive) (at 38.10 104.14 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "cd2fd722-f6bc-5054-a6c6-42ee44d33136"))
+	(global_label "SERVO_BUS" (shape passive) (at 38.10 106.68 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "3d49598c-a973-58b4-ac97-77f646e790a2"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 109.22 104.14 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bdc7fd8f-ebca-5b52-9f64-6083a28075f4")
+		(property "Reference" "J11" (at 112.22 102.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Left hip pitch" (at 112.22 104.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal" (at 109.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 109.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 109.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 109.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022057035" (at 109.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "92e26995-9481-5da8-b924-66ea219e0f73"))
+		(pin "2" (uuid "90e6affa-de7e-53c6-82a9-9f2bd5dfd800"))
+		(pin "3" (uuid "fa44ea44-95d6-5d07-bd63-8b541dd3c043"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J11") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 101.60 101.60 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "4121fada-8249-58de-898b-93421f5dd942"))
+	(global_label "6V_LEFT" (shape passive) (at 101.60 104.14 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "55fb0a6a-5d12-5e72-937b-2a7f351c48a1"))
+	(global_label "SERVO_BUS" (shape passive) (at 101.60 106.68 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "f8fd3144-f7a4-56bf-9ed4-41cac6237291"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 172.72 104.14 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e7681776-f3d8-5bcf-9f78-5767e89dbb06")
+		(property "Reference" "J12" (at 175.72 102.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Left ankle" (at 175.72 104.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal" (at 172.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 172.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 172.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 172.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022057035" (at 172.72 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "fd97f5c7-be20-5db2-bf62-78eb7804c160"))
+		(pin "2" (uuid "8bb795aa-2320-507c-894f-5f43b3450367"))
+		(pin "3" (uuid "a21cf913-c763-5769-8008-b7a94f41e33b"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J12") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 165.10 101.60 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "41c43524-c1a9-55b3-b3de-5ba41e30b2ad"))
+	(global_label "6V_LEFT" (shape passive) (at 165.10 104.14 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "0ce6dcb5-8e6c-5831-a6f7-17250f579801"))
+	(global_label "SERVO_BUS" (shape passive) (at 165.10 106.68 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "e8d76535-a4db-527a-a96b-b55281f4eb0a"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 236.22 104.14 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b1a89768-0c40-5cff-8991-cd9e97da92a5")
+		(property "Reference" "J13" (at 239.22 102.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Left flipper" (at 239.22 104.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5267-03A_1x03_P2.50mm_Vertical" (at 236.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 236.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 236.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 236.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022035035" (at 236.22 104.14 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "6a4ee6d3-30a2-5264-980b-f7f3a1731ada"))
+		(pin "2" (uuid "6333e5cb-6f71-596f-bc6f-9da29f623dc2"))
+		(pin "3" (uuid "53442095-7c2e-51f6-9694-6671ab4e2e03"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J13") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 228.60 101.60 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "ea0028ae-d903-55bb-bb66-e8e601e5ac8b"))
+	(global_label "6V_LEFT" (shape passive) (at 228.60 104.14 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "44ff0187-6756-58ae-9de2-ca3e6e247865"))
+	(global_label "SERVO_BUS" (shape passive) (at 228.60 106.68 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "1803be36-c60c-5389-8599-20757c702890"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 45.72 127.00 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fb8416b4-f99b-5f30-af1f-91ec0ba52bfb")
+		(property "Reference" "J14" (at 48.72 125.00 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Right hip roll" (at 48.72 127.50 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal" (at 45.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 45.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 45.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 45.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022057035" (at 45.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "3894eadb-5d39-591f-8674-3ced46eee76b"))
+		(pin "2" (uuid "c517ee54-1cdc-5562-86b9-b9cbd6c3d713"))
+		(pin "3" (uuid "a47ce5b9-4d86-5f61-8611-756c2898b32e"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J14") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 38.10 124.46 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "87397868-fe2e-5532-901f-41b4a002996c"))
+	(global_label "6V_RIGHT" (shape passive) (at 38.10 127.00 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "d016168a-7272-5607-85dc-a89b169f2f9b"))
+	(global_label "SERVO_BUS" (shape passive) (at 38.10 129.54 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "36d43df7-62c4-5705-ae18-81eee4740a6d"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 109.22 127.00 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "3fe926ed-abe8-5bb4-a3a3-0ff0bfe5ec27")
+		(property "Reference" "J15" (at 112.22 125.00 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Right hip pitch" (at 112.22 127.50 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal" (at 109.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 109.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 109.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 109.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022057035" (at 109.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "25c5931d-3157-5172-ba83-045b7654a1e7"))
+		(pin "2" (uuid "37aaadbb-4710-572c-9073-69c7a7070219"))
+		(pin "3" (uuid "0d6ac755-0979-5ff5-a1d4-83f24c398178"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J15") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 101.60 124.46 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "129c2876-26ef-576a-a95e-8cb91439a98b"))
+	(global_label "6V_RIGHT" (shape passive) (at 101.60 127.00 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "7c946c76-3408-5824-b0df-da3f06d4842b"))
+	(global_label "SERVO_BUS" (shape passive) (at 101.60 129.54 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "1df8cfc2-68b2-5bac-9517-3dcf6f66212a"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 172.72 127.00 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bbc6a1fb-b0df-55bf-8456-08019e4184e6")
+		(property "Reference" "J16" (at 175.72 125.00 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Right ankle" (at 175.72 127.50 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5268-03A_1x03_P2.50mm_Horizontal" (at 172.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 172.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 172.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 172.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022057035" (at 172.72 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "ac9f0305-81c4-5a51-9f98-77612ec41eb2"))
+		(pin "2" (uuid "475b34cc-e20e-5b35-8f53-c219c6460373"))
+		(pin "3" (uuid "77ea7952-9428-5438-8f09-487af3871e93"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J16") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 165.10 124.46 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "fd745da0-3f6d-5bb6-9f72-3c23c49fed0f"))
+	(global_label "6V_RIGHT" (shape passive) (at 165.10 127.00 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "17d791c3-dcb0-562d-ae4f-55dfe62925a1"))
+	(global_label "SERVO_BUS" (shape passive) (at 165.10 129.54 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "add3f906-52ea-51fc-9987-b793e85d6808"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 236.22 127.00 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "c05595bf-44ae-5324-8eff-81dd70b79b71")
+		(property "Reference" "J17" (at 239.22 125.00 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Right flipper" (at 239.22 127.50 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5267-03A_1x03_P2.50mm_Vertical" (at 236.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 236.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 236.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 236.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022035035" (at 236.22 127.00 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "1dcba582-972e-5a38-933c-df04a6def20a"))
+		(pin "2" (uuid "4cb8b485-96c9-5f47-8917-a487102bccfb"))
+		(pin "3" (uuid "5b55c68e-bd57-5077-b067-783011dba213"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J17") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 228.60 124.46 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "73b95304-2fea-542a-bb18-e9f4edb4e3d5"))
+	(global_label "6V_RIGHT" (shape passive) (at 228.60 127.00 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "1e4c057c-e715-5933-a6b4-0fa8083cfcfb"))
+	(global_label "SERVO_BUS" (shape passive) (at 228.60 129.54 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "48dd6426-f2cc-5cfa-8a4e-78cf640d9f76"))
+	(symbol (lib_id "Connector_Generic:Conn_01x03") (at 45.72 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "14aec0a6-fc09-5363-970e-cb639e8fe6d9")
+		(property "Reference" "J18" (at 48.72 147.86 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "Head" (at 48.72 150.36 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "Connector_Molex:Molex_SPOX_5267-03A_1x03_P2.50mm_Vertical" (at 45.72 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 45.72 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 45.72 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Manufacturer" "Molex" (at 45.72 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0022035035" (at 45.72 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "a9021384-7e0f-58b4-95c3-af2a73e9753c"))
+		(pin "2" (uuid "a8f2e69c-73f5-52d8-8730-050daa204a05"))
+		(pin "3" (uuid "8f114ac9-00cf-5257-8b6c-df0dfb255b85"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "J18") (unit 1))))
+	)
+	(global_label "GND" (shape passive) (at 38.10 147.32 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "c0581e16-9983-5ec7-a8b7-107943822e85"))
+	(global_label "6V_RIGHT" (shape passive) (at 38.10 149.86 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "6b249125-12b2-5d03-b8e9-d8dfe1cf4781"))
+	(global_label "SERVO_BUS" (shape passive) (at 38.10 152.40 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "bd40d980-bdb7-50f5-820b-f58231141e13"))
+	(text "Leg plugs lie flat and face the sides, because the flipper servos sit just above them.\nFlipper and head plugs stand upright near the middle." (exclude_from_sim no) (at 90.00 146.00 0) (effects (font (size 1.6 1.6)) (justify left top)) (uuid "5004308d-a0e4-5719-9e53-d9f9b6bd51d9"))
+	(symbol (lib_id "Connector:TestPoint") (at 45.72 182.88 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c5af39b5-855c-5f44-9dec-1a69fa8e9229")
+		(property "Reference" "TP6" (at 47.22 178.88 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "SERVO_BUS" (at 47.22 180.88 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm" (at 45.72 182.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 45.72 182.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 45.72 182.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "574fa664-ebfd-538e-89fc-3d61ec3aa561"))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "TP6") (unit 1))))
+	)
+	(global_label "SERVO_BUS" (shape passive) (at 45.72 185.42 270) (effects (font (size 1.27 1.27)) (justify right)) (uuid "76bd5724-8b75-507e-ba3e-90dba573eeed"))
+	(symbol (lib_id "Mechanical:MountingHole") (at 66.04 185.42 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e06d6117-c3a6-5092-9ccb-225da7dbe908")
+		(property "Reference" "H1" (at 64.04 181.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "M2.5" (at 64.04 189.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5" (at 66.04 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 66.04 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 66.04 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "H1") (unit 1))))
+	)
+	(symbol (lib_id "Mechanical:MountingHole") (at 78.74 185.42 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "df0f2b07-01fa-5a98-b37d-6ed248c6d968")
+		(property "Reference" "H2" (at 76.74 181.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "M2.5" (at 76.74 189.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5" (at 78.74 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 78.74 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 78.74 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "H2") (unit 1))))
+	)
+	(symbol (lib_id "Mechanical:MountingHole") (at 91.44 185.42 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "54cccaca-130b-5ce5-8b80-10393455cc03")
+		(property "Reference" "H3" (at 89.44 181.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "M2.5" (at 89.44 189.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5" (at 91.44 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 91.44 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 91.44 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "H3") (unit 1))))
+	)
+	(symbol (lib_id "Mechanical:MountingHole") (at 104.14 185.42 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "5475588b-4e70-5207-b2d2-49963a2f6026")
+		(property "Reference" "H4" (at 102.14 181.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "M2.5" (at 102.14 189.42 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5" (at 104.14 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "" (at 104.14 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 104.14 185.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(instances (project "penguin_body" (path "/1838221c-47e4-590a-b085-9fca8f5f0159/abb75e63-5e23-55e1-9433-74bbc11c8a89" (reference "H4") (unit 1))))
+	)
+	(embedded_fonts no)
+)
