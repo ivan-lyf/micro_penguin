@@ -49,7 +49,7 @@ The limit is 500 CAD, and most prices are estimates, so check the leg servo pric
 | Charger | Needs a pad marked BM for the middle of the battery. Must be the 2-cell version, 8.4 V, not 12.6 V. The current must be 1 A or less |
 | Amplifier | Pins in the order LRC, BCLK, DIN, GAIN, SD, GND, VIN |
 | Battery | At most 17 x 25 x 60 mm, XT30 plug, separate 3-pin balance plug. The printed label must show voltage and capacity |
-| Chips for the board | Buy from LCSC, not from unknown market sellers, to avoid fake power chips |
+| Chips for the board | Buy from LCSC, not from unknown market sellers, to avoid fake power chips. Two power chips look almost the same: TPS54531DDAR (C50605) goes in U2 and U3, TPS54331DR in U1. Keep their bags labelled |
 
 ## Board and printing
 
