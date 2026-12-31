@@ -92,6 +92,7 @@ class PenguinEnv:
         self.command, self.walk, self.phase = z(n, 2), z(n), z(n)
         self.average = z(n, 3)          # forward speed, sideways speed and turn rate, smoothed over a waddle
         self.reported, self.joint_speed, self.effort, self.heat = z(n, 6), z(n, 6), z(n, 6), z(n, 6)
+        self.wave_step = cfg["joints"]["wave_speed"] * self.dt
         self.age, self.extra_goal, self.extra_now = z(n), z(n, 3), z(n, 3)
         self.delay = torch.zeros(n, dtype=torch.long, device=self.dev)
         self.gyro_bias, self.zero_error, self.imu_tilt, self.tilt_drift = z(n, 3), z(n, 6), z(n, 3), z(n, 3)
@@ -180,7 +181,7 @@ class PenguinEnv:
         # Head and flippers wander towards random goals at up to 3 rad/s.
         pick = self.uniform((self.n,), 0, 1) < self.dt
         self.extra_goal[pick] = self.uniform((int(pick.sum()), 3)) * self.extra_limits
-        self.extra_now += (self.extra_goal - self.extra_now).clamp(-3 * self.dt, 3 * self.dt)
+        self.extra_now += (self.extra_goal - self.extra_now).clamp(-self.wave_step, self.wave_step)
 
         if self.pushes:
             shove = self.uniform((self.n,), 0, 1) < self.dt / cfg["randomize"]["push_every"]

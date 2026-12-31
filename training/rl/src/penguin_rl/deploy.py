@@ -86,7 +86,8 @@ class Rehearsal:
         if self.move_extras:
             if self.rng.random() < self.dt:
                 self.goal = self.rng.uniform(-1, 1, 3) * self.extra_limits
-            self.d.ctrl[self.extra] += np.clip(self.goal - self.d.ctrl[self.extra], -3 * self.dt, 3 * self.dt)
+            step = self.cfg["joints"]["wave_speed"] * self.dt
+            self.d.ctrl[self.extra] += np.clip(self.goal - self.d.ctrl[self.extra], -step, step)
         for k in range(self.sub):
             if k == min(self.delay, self.sub - 1):
                 self.d.ctrl[self.act] = np.round(self.target / self.count) * self.count

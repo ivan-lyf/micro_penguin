@@ -33,6 +33,7 @@ ankle_limit = 30
 # so the legs learn to keep balance whatever the head and flippers are doing.
 head_yaw_limit = 45
 flipper_limit = 60
+wave_speed = 3.0         # rad/s, how fast they move there
 
 [servo]                  # Feetech SCS0009 at 6 V
 stall_torque = 0.226     # 2.3 kg.cm

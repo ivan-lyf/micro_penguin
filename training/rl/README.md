@@ -39,6 +39,16 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 >
 > It is not final, because the body and motors may still change. To test it: `uv run penguin test policies/walk-hd1910.bin --experiment hd1910`.
 
+> **Which floor and sole?** How far the penguin turns depends on how easily a foot spins on the spot (`floor_twist`). These are estimates from the sole's curve and the penguin's weight; nobody has measured them:
+>
+> | Sole and floor | `floor_twist`, metres | Turned in 10 s when asked for 286 degrees, by delay |
+> | --- | --- | --- |
+> | Hard printed sole, sanded smooth, on a hard floor | 0.0002 | 320 to 360 |
+> | Thin rubber sheet on the sole, hard floor | 0.001 to 0.002 | 280 to 330 |
+> | Printed sole with a flat left by the first layer | 0.002 to 0.003 | 190 to 230 |
+> | Our stickiest test | 0.005 | 100 to 140 |
+> | Carpet | 0.005 to 0.009 | 60 to 90 at 0.007 |
+
 It works in simulation. No real robot has used it yet. This is [policies/walk-v3.bin](policies/walk-v3.bin), from one full run of 90 million ticks with the settings in this folder. It was tested on 20 new penguins of different weight, grip, motor strength and reaction time:
 
 | Asked for | Stayed up for 15 s | What it did | Hardest-working servo, average and worst penguin |
