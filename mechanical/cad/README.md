@@ -94,7 +94,7 @@ Simple beam sums on the model, for ABS. ABS prints break at roughly 30 to 40 MPa
 | --- | --- | --- |
 | Flipper, bending | 13 N on the tip, three times the robot's weight | about 9 MPa. Print it lying flat |
 | Flipper hub, thin part around the servo disc | the same | about 10 MPa from bending, more with twist. Its cap must be glued in |
-| Hip bracket, back plate | 40 N on one foot, a guess at the short landing peak | about 20 MPa. The weakest leg part, so print it with its back plate flat on the bed, completely filled |
+| Hip bracket, back plate | 40 N on one foot. Getting up in simulation stays below 21 N in 95% of tries, though very short spikes can be missed | about 20 MPa. The weakest leg part, so print it with its back plate flat on the bed, completely filled |
 | Shell | a hard knock on one point | Not reliable to calculate. Body thickened from 0.8 to 1.2 mm and head to 1.0 mm |
 
 **Falls.** Tipping over from standing with the motors off, the top of the head lands at about 1.5 m/s in simulation, like a drop from 11 cm. The simulated push on the body peaks at 26 N, but that floor is slightly soft. A rough worst case, a rigid floor touching the shell at one point, gives 150 to 300 N for a moment. That is more than the printed shell can take on paper, and a thicker wall hardly helps because it is also stiffer. Real shells flex and spread the load, so only a test can settle it. Until then:
