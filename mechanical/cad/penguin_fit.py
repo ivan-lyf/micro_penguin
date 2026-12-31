@@ -230,6 +230,13 @@ for t in(-1,1):
     b=box(G,(0,.5+t*47,P['neck_z']-2.1),(24,13,3.6)); add=np.minimum(add,b)
 for bx,by in NB: hol=np.minimum(hol,cyl(G,2,(bx,by,0),P['insert'],110,125))
 hol=np.minimum(hol,box(G,(0,58,78),(10,20,4.2),1))                # USB-C opening
+UB,SX=(-16.1,107.6),-2.7                                          # brain USB (programming) and power switch, seen from behind; x = board x - 42
+hol=np.minimum(hol,np.maximum(box(G,(UB[0],58,UB[1]),(15,24,10),2.5),hatch*0+40-Y)); hol=np.minimum(hol,box(G,(SX,58,95.3),(7.4,24,4.4),1))
+# the switch slider: a plate inside the shell, a knob through the slot, and a fork around the board's tiny lever
+fl=np.maximum(np.maximum(rng(body,-P['wall']-1.6,-P['wall']-.3),np.maximum(np.abs(X-SX)-6.4,np.abs(Z-95.3)-3.7)),-Y)
+kn=np.maximum(box(G,(SX,50,95.3),(4.2,14,3.4),.5),np.maximum(-(body+P['wall']+1),body-1.6))
+fk=np.maximum(np.maximum(box(G,(SX,47.5,95.3),(5.2,14,3.4)),body+P['wall']+.4),-box(G,(SX,40,95.3),(2.4,6,9)))
+P1['switch slider']=(np.minimum(np.minimum(fl,kn),fk),'F28C28')
 bd=np.minimum(P1['body'][0],np.maximum(np.maximum(add,body+.3),hatch*-1+g+1.5)); bd=np.maximum(bd,-hol)
 zb=P['neck_z']+.8; br=np.minimum(box(G,(0,.5,zb),(25,92,2)),box(G,(0,so,zb),(80,14,2)))
 for t in(-1,1): br=np.minimum(br,box(G,(t*38.7,so,zb),(8,34,2)))
@@ -296,8 +303,13 @@ for k,(d,c) in P1.items():
     vc=float(np.clip(.5-d/vox,0,1).sum())*vox**3/1000*P['pla']; g_=vc; W[k]=dict(g=round(g_,1),size=[int(round(e)) for e in m.extents],pieces=len(big),piece_at=[[int(v) for v in q.bounds.mean(0)]+[int(v) for v in q.extents]+[round(q.volume/1000,2)] for q in big] if len(big)>1 else [],watertight=bool(m.is_watertight),color=c)
     tot+=g_; cm=cm+g_*m.center_mass; m.export(f"{out}/{k.replace(' ','_')}.stl")
 ov={}
-B={k:box(G,c,z) for k,(c,z) in parts.items() if k not in SV}; B.update({k:servo(k) for k in SV}); B['main board']=np.maximum(B['main board'],(np.abs(X)+np.abs(Y-11)-61)/1.41); B['main board']=np.maximum(B['main board'],-np.maximum(np.maximum(25-np.abs(X),rng(Y,-13,24)),104.8-Z));   # parts under the flipper servos stay below 11 mm
-B['battery plug room']=box(G,(18,-29,98.5),(12,22,9)); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
+B={k:box(G,c,z) for k,(c,z) in parts.items() if k not in SV}; B.update({k:servo(k) for k in SV})
+bu=lambda x0,x1,y0,y1,h0,h1:box(G,((x0+x1)/2-42,40-(y0+y1)/2,93.8+(h0+h1)/2),(x1-x0,y1-y0,h1-h0))    # board coordinates: x from its left edge, y from its back edge, h above its top
+bd_=[np.maximum(bu(0,84,0,58,-4.6,0),(np.abs(X)+np.abs(Y-11)-61)/1.41),bu(17,34.8,.4,21.4,0,16),bu(37.6,41,-1.6,6,0,3),bu(9.3,15.8,9.3,15.9,0,12),bu(44.1,52.3,.8,9,0,12),bu(49.9,56.5,43.8,50.4,0,12),bu(13.2,24.2,48.5,58,0,11),
+  bu(27.6,46,52.4,58,0,16),bu(46.6,62,52,58.2,0,16),bu(62.8,73,52,58.2,0,16),bu(41.4,51.8,10,23.1,0,16),bu(57,67.4,42.9,48.6,0,11.3),bu(31,76,2,38,0,11)]
+bd_+=[bu(a,b,y-5.1,y+5.1,0,7) for y in(16.9,27.9,38.8) for a,b in((-1.2,7),(77,85.2))]; B['main board']=np.min(np.broadcast_arrays(*bd_),0)
+B['brain USB plug']=bu(19.4,32.4,-30,.2,10.3,17.3)
+B['battery plug room']=box(G,(-23.3,-29,99.3),(11,22,11)); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
 for p_,q_ in itertools.combinations(allp,2):
     if q_.startswith(p_): continue
     n_=float(((allp[p_]<-.25)&(allp[q_]<-.25)).sum())*vox**3

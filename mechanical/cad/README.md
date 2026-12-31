@@ -1,6 +1,6 @@
 # Buildable body, second draft
 
-**Not ready to print.** The servos in this draft are the real size, measured in the maker's 3D file. The servo horns and the openings for the main board are still missing.
+**Not ready to print.** The servos in this draft are the real size, measured in the maker's 3D file. The servo horns are still missing, and nothing has been test printed.
 
 ![The look next to the buildable draft](penguin_buildable.png)
 ![What goes where](penguin_inside.png)
@@ -9,8 +9,8 @@
 
 | Check | Result |
 | --- | --- |
-| Printed parts | 32 pieces, about 170 g in PLA |
-| Whole robot | about 413 g, limit 420 g (estimate, with 25 g allowed for wires and screws) |
+| Printed parts | 33 pieces, about 169 g in PLA |
+| Whole robot | about 411 g, limit 420 g (estimate, with 25 g allowed for wires and screws) |
 | Hips 44 mm apart | Fit, with about 9 mm between the two hip brackets |
 | Legs, 20° sideways and 30° forward and back | Clear, tightest gap 0.7 mm, next to the hip servos and the charger |
 | Head, 45° left and right | Clear, 0.3 mm gap at the neck |
@@ -32,6 +32,20 @@ Checked on the model in 5° steps. The walking software has to stay inside these
 | Both legs tilting inward, added together | 1°, because the feet are only 2 mm apart |
 
 Leaning both legs the same way is fine. For example, one leg 10° inward needs the other at least 9° outward.
+
+## The main board in the body
+
+Checked against the finished board layout (revision A), using boxes for its tall parts. The plug heights are allowances, not measurements.
+
+| What | Result |
+| --- | --- |
+| Tall parts and upright plugs | Nothing collides. The tightest gap is about 1 mm, between the head servo's plug and the left flipper servo |
+| Head cable | Comes down through the front window of the neck bridge, right above its plug |
+| Leg servo plugs | Room outside the board edge, on each side: about 5 mm at the back plug, 10 mm at the middle one, 12 mm at the front one. **The back one is probably too tight to plug in once the board is inside** |
+| Brain's USB port, for programming | 15 x 10 mm opening in the back |
+| Power switch | A small printed slider in the back moves the board's own switch |
+
+The board's left edge, seen from above with its back edge at the top, is on the penguin's **right**.
 
 ## Stand
 
@@ -68,6 +82,7 @@ The penguin tips over when its motors are off, because its soles are rounded. `l
 | Neck bridge | 1 | 9.2 | 85 x 92 x 17 |
 | Head frame | 1 | 6.2 | 111 x 54 x 27 |
 | Horn adapters | 9 | 0.2 | 12 x 12 x 2 |
+| Switch slider | 1 | 0.4 | 13 x 15 x 7 |
 
 ## How it goes together
 
@@ -82,7 +97,7 @@ The penguin tips over when its motors are off, because its soles are rounded. `l
 ## Still to settle
 
 - The size of the real servo horns.
-- Openings for the main board's USB port and switch, once the board layout is done.
+- How long a servo plug is once it sits in the board's sideways sockets. See the table above for the room.
 - A clear window for the camera eye, and whether the camera's short cable reaches it. The camera sits in the back of the eye, and its board is clipped just behind.
 - The shell is only 0.8 mm thick to save weight. A test print has to show whether that is strong enough.
 - One printed hip joint with a real servo, before printing the rest.

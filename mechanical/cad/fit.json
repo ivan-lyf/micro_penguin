@@ -181,7 +181,7 @@
    "color": "F6F6F4"
   },
   "body": {
-   "g": 25.3,
+   "g": 25.1,
    "size": [
     122,
     121,
@@ -427,6 +427,18 @@
    "watertight": true,
    "color": "8A8F98"
   },
+  "switch slider": {
+   "g": 0.4,
+   "size": [
+    13,
+    15,
+    7
+   ],
+   "pieces": 1,
+   "piece_at": [],
+   "watertight": true,
+   "color": "F28C28"
+  },
   "neck bridge": {
    "g": 9.2,
    "size": [
@@ -464,7 +476,7 @@
    "color": "3A3F47"
   }
  },
- "printed_total_g": 168.2,
+ "printed_total_g": 168.5,
  "electronics_g": 217.8,
  "wires_screws_g": 25,
  "total_g": 411.0,
