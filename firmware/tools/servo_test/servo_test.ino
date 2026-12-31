@@ -1,20 +1,22 @@
 // SPDX-License-Identifier: MIT
-// Tests one Feetech SCS0009 servo with a XIAO ESP32S3. See README.md beside this file.
-// It never changes the servo's number. Only `gain` changes a setting, and that should be
-// forgotten when the servo's power goes off. The guide has a step to check it.
+// Tests one Feetech HD-1910-C001 servo with a XIAO ESP32S3. See README.md beside this file.
+// Register addresses come from other builders' notes, so `scan` checks one before anything moves.
+// It never changes the servo's number. `gain` and `limit` change working memory only, which
+// should be forgotten when the servo's power goes off. The guide has a step to check it.
 
 const int TX_PIN = 7, RX_PIN = 8;  // D8 through 1k and D9 through 4.7k to the signal wire
-const float DEG_PER_STEP = 300.0f / 1024;
-const int HOT = 62;                // deg C: stop here, before the servo's own limit of 70
-const float RATED = 0.069f;        // N.m, about 0.7 kg.cm
+const float DEG_PER_STEP = 360.0f / 4096;
+const int HOT = 62;                // deg C: stop here to protect the motor
+const float RATED = 0.294f;        // N.m, 3.0 kg.cm at 6 V
+const int LIMIT = 500;             // out of 1000: the torque limit planned for the penguin
 
-struct State { int pos; float load, volts; int temp; };
-int id = -1;
+struct State { int pos; float load, volts; int temp, amps; };
+int id = -1, pushWay = 1;
 bool echoed = false;  // did the chip hear its own message?
 
 // ------------------------------------------------------------ messages
 bool ask(int to, uint8_t inst, const uint8_t* d, int n, uint8_t* reply, int count) {
-  uint8_t p[24] = {0xFF, 0xFF, uint8_t(to), uint8_t(n + 2), inst}, r[40];
+  uint8_t p[24] = {0xFF, 0xFF, uint8_t(to), uint8_t(n + 2), inst}, r[48];
   uint8_t sum = p[2] + p[3] + p[4];
   for (int i = 0; i < n; i++) { p[5 + i] = d[i]; sum += d[i]; }
   p[5 + n] = ~sum;
@@ -36,25 +38,33 @@ bool ask(int to, uint8_t inst, const uint8_t* d, int n, uint8_t* reply, int coun
   return true;
 }
 bool readState(State& s) {
-  const uint8_t q[2] = {56, 8};
-  uint8_t d[8];
-  if (!ask(id, 2, q, 2, d, 8)) return false;
-  s.pos = d[0] << 8 | d[1];
-  int l = d[4] << 8 | d[5];
+  const uint8_t q[2] = {56, 15};
+  uint8_t d[15];
+  if (!ask(id, 2, q, 2, d, 15)) return false;
+  s.pos = d[1] << 8 | d[0];  // low byte first
+  int l = d[5] << 8 | d[4];
   s.load = (l & 0x3FF) / 1000.0f * (l & 0x400 ? -1 : 1);
   s.volts = d[6] * 0.1f;
   s.temp = d[7];
-  return s.pos < 1024;
+  s.amps = (d[14] << 8 | d[13]) & 0x7FFF;  // raw: the size of one step is not known for this servo
+  return s.pos < 4096;
 }
 bool torque(bool on) { const uint8_t d[2] = {40, on}; return ask(id, 3, d, 2, nullptr, 0); }
-bool go(int step) {
-  const uint8_t d[7] = {42, uint8_t(step >> 8), uint8_t(step), 0, 0, 0, 0};
-  return ask(id, 3, d, 7, nullptr, 0);
+bool go(int step) { const uint8_t d[3] = {42, uint8_t(step), uint8_t(step >> 8)}; return ask(id, 3, d, 3, nullptr, 0); }
+int readLimit() {
+  const uint8_t q[2] = {48, 2};
+  uint8_t d[2];
+  return ask(id, 2, q, 2, d, 2) ? d[1] << 8 | d[0] : -1;
+}
+bool setLimit(int v) {
+  const uint8_t d[3] = {48, uint8_t(v), uint8_t(v >> 8)};
+  ask(id, 3, d, 3, nullptr, 0);
+  return readLimit() == v;  // this servo says yes even to commands it ignores, so read it back
 }
 
 // How hard the servo pushes back when off target, and how much it damps the motion.
 bool readGain(int& gain, int& damping) {
-  const uint8_t q[2] = {21, 2};
+  const uint8_t q[2] = {50, 2};
   uint8_t d[2];
   if (!ask(id, 2, q, 2, d, 2)) return false;
   gain = d[0]; damping = d[1];
@@ -92,7 +102,7 @@ bool found() {
   return false;
 }
 bool holdHere(State& s) {
-  if (!readState(s) || !go(s.pos) || !torque(true)) { Serial.println("No answer. Type scan."); return false; }
+  if (!readState(s) || !go(s.pos) || !setLimit(LIMIT) || !torque(true)) { torque(false); Serial.println("No clear answer. Type scan."); return false; }
   return true;
 }
 
@@ -102,17 +112,19 @@ void scan() {
   int n = 0;
   for (int i = 0; i < 254; i++) if (ask(i, 1, nullptr, 0, nullptr, 0)) { Serial.printf("Servo number %d answers\n", i); id = i; n++; }
   if (n != 1) { id = -1; Serial.println(n ? "Plug in only one servo." : echoed ? "The signal wire works, but no servo answers. Check the servo's power and plug." : "The chip can't hear itself. Check D8, D9 and the two resistors."); return; }
+  int lim = readLimit();
+  if (lim < 0 || lim > 1000) { id = -1; Serial.printf("Unexpected settings (limit reads %d). Switch off and report this. Nothing was moved.\n", lim); return; }
   State s;
-  if (readState(s)) Serial.printf("angle step %d, %.1f V, %d C\n", s.pos, s.volts, s.temp);
+  if (readState(s)) Serial.printf("angle step %d, %.1f V, %d C, torque limit %d of 1000\n", s.pos, s.volts, s.temp, lim);
+  if (s.volts < 4 || s.volts > 8.4f) { id = -1; Serial.println("The voltage looks wrong. Switch off and report this. Nothing was moved."); return; }
   int g, d;
   if (readGain(g, d)) Serial.printf("gain %d, damping %d\n", g, d);
 }
 void setGain(int gain) {
   if (!found() || gain < 1 || gain > 254) { Serial.println("Use: gain <1 to 254>. Lower is softer"); return; }
   if (!torque(false)) { Serial.println("No answer. Type scan."); return; }
-  const uint8_t lock[2] = {48, 1}, d[2] = {21, uint8_t(gain)};  // locked, so it isn't stored for good
+  const uint8_t d[2] = {50, uint8_t(gain)};
   int now = -1, damping;
-  if (!ask(id, 3, lock, 2, nullptr, 0)) { Serial.println("Could not lock the settings. Nothing changed."); return; }
   ask(id, 3, d, 2, nullptr, 0);
   if (readGain(now, damping) && now == gain) Serial.printf("Gain is now %d\n", now);
   else Serial.println("The servo did not accept it.");
@@ -120,20 +132,20 @@ void setGain(int gain) {
 void swing() {
   State s;
   if (!found() || !holdHere(s)) return;
-  int mid = constrain(s.pos, 150, 873);
-  const int goals[] = {mid + 100, mid - 100, mid};
+  int mid = constrain(s.pos, 600, 3500);
+  const int goals[] = {mid + 330, mid - 330, mid};
   for (int g : goals) { go(g); delay(1200); readState(s); Serial.printf("asked %d, reached %d\n", g, s.pos); }
   torque(false);
 }
 void delayTest() {
   State s;
   if (!found() || !holdHere(s)) return;
-  int mid = constrain(s.pos, 150, 873);
+  int mid = constrain(s.pos, 600, 3500);
   go(mid); delay(800);
   float first[10], most[10];
   int n = 0;
   for (int k = 0; k < 10; k++) {
-    int a, b = mid + (k % 2 ? 0 : 34);  // about 10 degrees, up then down
+    int a, b = mid + (k % 2 ? 0 : 114);  // about 10 degrees, up then down
     if (!readState(s)) continue;
     a = s.pos;
     uint32_t t = micros();
@@ -142,7 +154,7 @@ void delayTest() {
     while (micros() - t < 500000) {
       if (!readState(s)) continue;
       float ms = (micros() - t) / 1000.0f;
-      if (f < 0 && abs(s.pos - a) >= 2) f = ms;
+      if (f < 0 && abs(s.pos - a) >= 4) f = ms;
       if (m < 0 && abs(s.pos - a) >= 0.63f * abs(b - a)) { m = ms; break; }
     }
     if (f > 0 && m > 0) { first[n] = f; most[n++] = m; }
@@ -155,9 +167,9 @@ void delayTest() {
 }
 void stiff(float grams, float cm) {
   State s;
-  if (!found() || grams <= 0 || cm <= 0) { Serial.println("Use: stiff <grams> <cm>, for example stiff 150 5"); return; }
+  if (!found() || grams <= 0 || cm <= 0) { Serial.println("Use: stiff <grams> <cm>, for example stiff 300 5"); return; }
   float nm = grams / 1000 * 9.81f * cm / 100;
-  if (nm > 1.6f * RATED) { Serial.println("Too heavy for this test."); return; }
+  if (nm > 0.6f * RATED) { Serial.println("Too heavy for this test."); return; }
   if (!waitEnter("Hold the arm level with no weight on it")) return;
   if (!holdHere(s)) return;
   const char* todo[4] = {"No weight. Push the arm down a little and let go", "No weight. Lift the arm a little and let go",
@@ -173,6 +185,26 @@ void stiff(float grams, float cm) {
   int g = 0, d = 0;
   readGain(g, d);
   Serial.printf("RESULT stiffness at gain %d: %.1f N.m/rad (sagged %.2f deg under %.3f N.m), friction about %.4f N.m\n", g, k, sag, nm, k * stick * DEG_TO_RAD);
+}
+// Pushes against a stop for one second at two torque limits, to see if the current falls with the limit.
+void push() {
+  State s;
+  if (!found() || !waitEnter("Rest the arm on top of the fixed block, fingers away")) return;
+  for (int lim : {250, 500}) {
+    if (!holdHere(s)) return;
+    if (!setLimit(lim)) { torque(false); Serial.println("The torque limit was not accepted."); return; }
+    int start = s.pos, most = 0, n = 0;
+    float volts = 99, load = 0;
+    go(constrain(start + pushWay * 230, 0, 4095));  // about 20 degrees into the block
+    uint32_t t = millis();
+    while (millis() - t < 1000) if (readState(s)) { n++; most = max(most, s.amps); volts = min(volts, s.volts); load = max(load, fabsf(s.load)); }
+    bool moved = abs(s.pos - start) > 115;
+    go(start); delay(200); torque(false);
+    if (n < 50) { Serial.println("Too few good readings. Try again."); return; }
+    if (moved) { Serial.println("The arm moved instead of pushing. If it went away from the block, type flip and try again."); return; }
+    Serial.printf("RESULT push at limit %d: current reading %d, drive %.0f%%, lowest %.1f V\n", lim, most, load * 100, volts);
+    delay(3000);
+  }
 }
 void heat(int minutes) {
   State s;
@@ -204,7 +236,7 @@ void setup() {
   Serial1.begin(1000000, SERIAL_8N1, RX_PIN, TX_PIN);
   Serial1.setRxFIFOFull(1);  // hand over each byte at once, for true timing
   delay(1500);
-  Serial.println("One-servo test. Type: scan, swing, delay, stiff 150 5, gain 10, heat 10, off");
+  Serial.println("One-servo test. Type: scan, swing, delay, stiff 300 5, gain 16, push, flip, heat 10, off");
 }
 void loop() {
   String c = line();
@@ -216,6 +248,8 @@ void loop() {
   else if (c.startsWith("stiff")) stiff(a, b);
   else if (c.startsWith("gain")) setGain(int(a));
   else if (c.startsWith("heat")) heat(int(a));
+  else if (c == "push") push();
+  else if (c == "flip") { pushWay = -pushWay; Serial.println("Push direction changed."); }
   else if (c == "off") { if (found()) torque(false); }
-  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 150 5, gain 10, heat 10, off");
+  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 300 5, gain 16, push, flip, heat 10, off");
 }
