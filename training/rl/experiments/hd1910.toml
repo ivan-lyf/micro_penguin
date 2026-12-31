@@ -26,3 +26,4 @@ gear_inertia_scale = [0.5, 2.0]
 servo_heat = -1.5
 track_turn = 10.0
 steady_push = -1.6
+fall = -20.0
