@@ -24,7 +24,7 @@ struct JointServo {
   float trim;      // rad, added so that joint angle 0 really is straight
   float min, max;  // rad, joint limits
 };
-// Limits are what the body has been checked for. The ankle's is not confirmed yet.
+// Limits are what the body has been checked for, see mechanical/cad/README.md.
 // `dir` depends on how the body holds each servo, so it is unknown until then.
 constexpr JointServo kJoints[kNumServos] = {
     {1, +1, 0.f, -20 * kDeg, 20 * kDeg},  // left hip roll
@@ -37,6 +37,9 @@ constexpr JointServo kJoints[kNumServos] = {
     {8, +1, 0.f, 0.f, 60 * kDeg},         // left flipper: 0 hangs down, + lifts forward
     {9, -1, 0.f, 0.f, 60 * kDeg},         // right flipper, the same
 };
+// Two rules for joints together, applied in keep_legs_clear().
+constexpr float kMaxPitchPlusAnkle = 30 * kDeg;  // or the foot hits the body
+constexpr float kMaxInwardRoll = 1 * kDeg;       // both legs added, or the feet touch
 // Kept slow enough that waving doesn't throw the penguin off balance.
 constexpr float kHeadSpeed = 1.5f, kFlipperSpeed = 5.0f;  // rad/s
 

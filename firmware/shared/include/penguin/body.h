@@ -36,6 +36,10 @@ struct BodyOutput {
   float target[cfg::kNumServos] = {};
 };
 
+// Changes six leg angles, already inside their own limits, so that the feet can't hit
+// the body or each other. Training does exactly the same.
+void keep_legs_clear(float* q);
+
 class Body {
  public:
   // The policy may be missing. It must outlive this object.

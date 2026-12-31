@@ -81,6 +81,7 @@ class Sim:
         self.faults, self.push = 0, None
         self.head, self.flaps = 0.0, 0
         self.reached = np.zeros(9)
+        self.tightest = np.zeros(2)  # pitch plus ankle, and both legs inward, in degrees
 
     def power(self, on):
         g, b = self.gain
@@ -104,6 +105,10 @@ class Sim:
                                 forward, turn, self.head, FLAP if self.flaps else 0, self.flaps,
                                 target.ctypes.data_as(fp), C.byref(torque), C.byref(faults))
             self.state, self.faults, self.torque = STATES[state], faults.value, torque.value
+            if self.state in ("standing", "walking", "resting"):
+                deg = np.degrees(target)
+                self.tightest = np.maximum(self.tightest, [max(abs(deg[1] + deg[2]), abs(deg[4] + deg[5])),
+                                                           deg[3] - deg[0]])
             for k in range(10):  # 2 ms physics steps
                 if k == 3:       # targets reach the servos about 6 ms after the tick began
                     self.pending = target.astype(float)
@@ -216,6 +221,9 @@ def fall():
     s.push = None
     report("pushed over", s.faults & FELL and not s.torque,
            f"motors off {1000 * (s.t - t0):.0f} ms after the push began")
+    # The servos' own steps are 0.3 degrees, so allow two of them.
+    report("legs keep clear while falling", s.tightest[0] <= 30.6 and s.tightest[1] <= 1.6,
+           f"pitch plus ankle reached {s.tightest[0]:.0f} of 30 degrees")
     s.run(5, WALK, forward=0.05)
     report("lying down, still told to walk", not s.torque, s.state)
 

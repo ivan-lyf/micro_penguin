@@ -11,6 +11,19 @@ float clamp(float v, float lo, float hi) { return !(v > lo) ? lo : v > hi ? hi :
 float toward(float v, float goal, float step) { return v + clamp(goal - v, -step, step); }
 }  // namespace
 
+void keep_legs_clear(float* q) {
+  for (int leg = 0; leg < kNumLegs; leg += 3) {  // the ankle gives way
+    const float pitch = q[leg + kLPitch];
+    float& ankle = q[leg + kLAnkle];
+    ankle = clamp(pitch + ankle, -kMaxPitchPlusAnkle, kMaxPitchPlusAnkle) - pitch;
+  }
+  const float extra = q[kRRoll] - q[kLRoll] - kMaxInwardRoll;
+  if (extra > 0) {  // half each, so a lean shared by both legs is kept
+    q[kLRoll] += extra / 2;
+    q[kRRoll] -= extra / 2;
+  }
+}
+
 // Three ways to stop, gentlest first:
 //   stand still  the motion ends but the legs keep holding
 //   rest()       stand still and warn for a few seconds, then motors off
@@ -256,7 +269,12 @@ void Body::walk_or_balance(const BodyInput& in, bool walk) {
     gait_.step(fwd > 0.005f && t == 0 ? 1.f : 0.f, t, in.up, in.gyro, kTickS, want);
   }
   for (int i = 0; i < kNumLegs; ++i)
-    out_.target[i] = toward(out_.target[i], clamp(want[i], kJoints[i].min, kJoints[i].max), kMaxStepPerTick);
+    want[i] = clamp(want[i], kJoints[i].min, kJoints[i].max);
+  keep_legs_clear(want);
+  // Every joint has the same step limit, so if the last target and this one keep the
+  // legs clear, all the steps between them do too.
+  for (int i = 0; i < kNumLegs; ++i)
+    out_.target[i] = toward(out_.target[i], want[i], kMaxStepPerTick);
 }
 
 // Head and flippers. They are for show, so a fault here never stops the legs: a

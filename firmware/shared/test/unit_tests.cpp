@@ -318,6 +318,45 @@ static void body_policy() {
   CHECK(r.biggest_step <= kMaxStepPerTick + 1e-5f);
 }
 
+static float too_far(const float* q) {  // how much the worst rule is broken, rad
+  return std::max({std::fabs(q[1] + q[2]) - kMaxPitchPlusAnkle, std::fabs(q[4] + q[5]) - kMaxPitchPlusAnkle,
+                   q[3] - q[0] - kMaxInwardRoll, 0.f});
+}
+static void leg_rules() {
+  const float in[][6] = {{5, 0, -3, 5, 0, -3}, {-10, 0, 0, 10, 0, 0}, {0, 25, 20, 0, -30, -10}};
+  const float want[][6] = {{5, 0, -3, 5, 0, -3}, {-0.5f, 0, 0, 0.5f, 0, 0}, {0, 25, 5, 0, -30, 0}};
+  for (int k = 0; k < 3; ++k) {
+    float q[6];
+    for (int i = 0; i < 6; ++i) q[i] = in[k][i] * kDeg;
+    keep_legs_clear(q);
+    for (int i = 0; i < 6; ++i) CHECK(near(q[i], want[k][i] * kDeg, 1e-5f));
+  }
+  std::srand(1);
+  auto any = [](float* q) {
+    for (int i = 0; i < 6; ++i)
+      q[i] = kJoints[i].min + (kJoints[i].max - kJoints[i].min) * float(std::rand()) / float(RAND_MAX);
+  };
+  float now[6] = {};
+  for (int k = 0; k < 3000; ++k) {  // jump about, with the step limit in between
+    float q[6]; any(q); keep_legs_clear(q);
+    bool fine = too_far(q) < 1e-5f;
+    for (int i = 0; i < 6; ++i) fine &= q[i] >= kJoints[i].min - 1e-5f && q[i] <= kJoints[i].max + 1e-5f;
+    for (int t = 0; t < 4; ++t) {
+      for (int i = 0; i < 6; ++i) now[i] += fmaxf(-kMaxStepPerTick, fminf(kMaxStepPerTick, q[i] - now[i]));
+      fine &= too_far(now) < 1e-4f;
+    }
+    CHECK(fine);
+  }
+  // Standing up from legs left in a bad place: only ever gets better, without a jump.
+  Robot r;
+  const float bad[6] = {-15, 25, 20, 15, -25, -20};
+  for (int i = 0; i < 6; ++i) r.in.servo[i].angle = bad[i] * kDeg;
+  r.run(1.5f); r.mode = Mode::kStand;
+  float was = 9;
+  r.run(4, [&] { if (r.out.torque) { const float f = too_far(r.out.target); CHECK(f <= was + 1e-5f); was = f; } });
+  CHECK(r.body.state() == State::kStanding && was == 0 && r.biggest_step < 0.03f);
+}
+
 static void extras() {
   Robot r; r.stand();
   CHECK(r.out.hold[kHead] && r.out.hold[kLFlipper] && r.out.hold[kRFlipper]);
@@ -475,7 +514,7 @@ int main() {
   const struct { const char* name; void (*fn)(); } all[] = {
       {"servo messages", servo_messages}, {"balance", balance}, {"policy file", policy_file},
       {"wire between chips", link}, {"start-up", body_start}, {"emergency stops", body_stops},
-      {"battery", body_battery}, {"running a policy", body_policy}, {"head and flippers", extras},
+      {"battery", body_battery}, {"running a policy", body_policy}, {"head and flippers", extras}, {"legs keep clear", leg_rules},
       {"behaviour", brain}, {"ball spotting", eyes}, {"chirps", voice}, {"recorded lines", recorded_lines}};
   for (const auto& t : all) {
     const int was = failed;

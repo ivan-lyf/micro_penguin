@@ -35,7 +35,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | The head or a flipper is blocked or hot | Only that motor goes limp, for 10 s |
 | The battery gets low | Warns at 7.0 V. At 6.6 V it stands, chirps for 20 s, then motors off. At 6.2 V motors off at once |
 
-**It can't sit down by itself.** With its motors off, it tipped over from every pose tried in simulation, because its soles are rounded. When it chirps a warning, take hold of it. To stand up, it needs you to hold it upright until it chirps again.
+**It can't sit down by itself.** With its motors off, it tipped over from every pose tried in simulation, because its soles are rounded. When it chirps a warning, take hold of it. To stand up, it needs you to hold it upright until it chirps again. The body design includes a [separate stand](../mechanical/cad/README.md#stand) to put it on when it is off.
 
 ## Folders
 
@@ -70,7 +70,7 @@ The pins in the config file come from the circuit board's schematic, but no boar
 2. **Check the balance sensor.** Hold it still and level and type `status`. The tilt should be near 0°. If it isn't, correct `kImuMount`.
 3. **Check directions.** Turn each joint by hand and watch `status`. If an angle goes the wrong way, change that motor's `dir` in the config file. A positive hip roll moves either foot to the penguin's left. A positive hip pitch swings the foot backwards. A positive ankle angle points the toes down. A positive head turn is to the left, and a positive flipper lifts forward.
 4. **Set the zero.** Hold everything straight, type `zero`, and copy the printed trims into the config file.
-5. **Check the leg range.** The software stops at 20° for hip roll and 30° for hip pitch and ankles, which is as far as the body has been checked on the computer. The ankle figure is not confirmed yet. Move each leg by hand and lower the limits in the config file if anything touches.
+5. **Check the leg range.** The software stops at 20° for hip roll and 30° for hip pitch and ankles, which is as far as the body has been checked on the computer. It also keeps the feet from touching each other or the body. Move each leg by hand and lower the limits in the config file if anything touches.
 6. **Test with the legs in the air**, then on the floor with a hand around it. Type `stand`, then `walk 0.05 0 5`. Type `rest` to finish.
 
 On the head chip, `say walk forward` acts as if it had heard the phrase.
