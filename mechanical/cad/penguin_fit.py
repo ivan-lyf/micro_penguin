@@ -5,7 +5,8 @@ from skimage.measure import marching_cubes
 P=dict(lim_roll=20, lim_pitch=(-75,30), lim_ankle=45, flip_range=(-100,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
   height=210, raised=6, # the body was drawn for 210 mm; the hip servos lift it by 6 mm. All sums below are in body coordinates, where the floor is at -6
   wall=1.2, wall_head=1.0, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6,      # ankle axis is 18.5 above the floor
-  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=78, flip_gap=58.3, flip_wall=99, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
+  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=78, flip_gap=58.3, flip_mid=40, flat=5.0,   # servo's middle position is with the flipper 40 degrees forward; flat side of the adapter, from its centre
+  flip_wall=99, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
   ear_mid=4.85, ear_t=1.6, hole=14.25, tip=15.7, # along the shaft from the case centre: ear plane, shaft tip; screw holes +-14.25 along the case
   horn_r=6.2, horn_t=2.0, hub_r=3.2, hub_len=2.4, horn_hole=4.7,   # pocket for a small printed adapter; only the adapter depends on the real horn
@@ -78,6 +79,11 @@ def disc_holes(q,up):             # four screws, room for the shaft end, and a g
     return d
 def notch(q): return bb(q,(-15,-11),(-9.2,9.2),(2.5,14.5))          # the two servo plugs and their wires, on the inner side
 def case_holes(q,k): return np.minimum.reduce([cyl(q,k,(0,t*P['hd_side'],P['hd_up']) if k==0 else (t*P['hd_side'],0,P['hd_up']),P['m2'],-40,40) for t in(-1,1)])
+def flipseat(q,c,floor):         # like hornseat, but the adapter has one flat side, so it goes in only one way
+    a=np.radians(P['flip_mid']); y,z=q[1]-c[1],q[2]-c[2]; al=y*np.sin(a)-z*np.cos(a); ac=y*np.cos(a)+z*np.sin(a); rad=np.sqrt(y**2+z**2); x=q[0]    # al: along the screw line, ac: across it
+    d=np.maximum(np.maximum(rad-P['horn_r'],ac-P['flat']),rng(x,floor,floor+P['horn_t']+.1)); d=np.minimum(d,np.maximum(rad-P['horn_r'],floor+P['horn_t']-x)); d=np.minimum(d,np.maximum(rad-P['hub_r'],rng(x,floor-9,floor+9)))
+    for t in(-1,1): d=np.minimum(d,np.maximum(np.sqrt((al-t*P['horn_hole'])**2+ac**2)-P['pilot'],rng(x,floor-9,floor+9)))
+    return d
 def loc(p,s,z): return [s*(p[0]-s*HX),p[1],p[2]-z]
 def leg(p,s,holes=False):         # the shin: a sleeve over the ankle servo and two arms up to the hip pitch discs
     q=loc(p,s,AZ); h=P['leg']; d=np.minimum(bb(q,(-17.1,17.1),(-10.4,10.4),(24.8,27.4)),np.maximum(arms(q,HF_+.1,17.1,25,h,9),24.8-q[2]))
@@ -208,7 +214,7 @@ for s,n in((-1,'R'),(1,'L')):
     a=np.radians(P['flip_out']); Lf=P['flip_len']; sh=np.array([s*P['shoulder_x'],0,P['shoulder_z']]); ax_=np.array([s*np.sin(a),0,-np.cos(a)])
     base=sh+np.array([s*(5.0+P['hub']),0,0]); f=rotell(G,tuple(base+ax_*(Lf*.52)),(14.5,6.2,Lf*.50),tuple(ax_),(s*1.0,0,0.01))
     f=smin(f,cone(G,tuple(sh+np.array([s*(2.5+P['hub']),0,0])),tuple(base+ax_*8),8.6,6.8),8); f=np.maximum(f,P['flip_gap']-s*G[0]); f=np.minimum(f,cyl([s*G[0],G[1],G[2]],0,(0,0,P['shoulder_z']),7.0,53.6,60)); f=norm(f)
-    ff=P['shoulder_x']-1.0+.3+P['hub_len']+.3; q=[s*X,Y,Z]; c=(0,0,P['shoulder_z']); fs=np.maximum(f,np.minimum(-(f+P['flip_wall']),np.sqrt(Y**2+(Z-c[2])**2)-7.5)); seat=np.maximum(hornseat(q,0,c,ff,1),40-q[0])
+    ff=P['shoulder_x']-1.0+.3+P['hub_len']+.3; q=[s*X,Y,Z]; c=(0,0,P['shoulder_z']); fs=np.maximum(f,np.minimum(-(f+P['flip_wall']),np.sqrt(Y**2+(Z-c[2])**2)-7.5)); seat=np.maximum(flipseat(q,c,ff),40-q[0])
     P1['flipper '+n]=(np.maximum(fs,-seat),'86C3EE'); P1['flipper cap '+n]=(np.maximum(np.maximum(f,-(f+1.6)),np.maximum(cyl(q,0,c,P['horn_r']-.15,ff+P['horn_t']+1.5,99),-99)),'86C3EE')
     P1['shin '+n]=(leg(G,s,True),'86C3EE'); P1['hip bracket '+n]=(carrier(G,s,True),'8A8F98')
     q=loc(G,s,AZ); ft=np.maximum(norm(footsolid(G,s)),-norm(leg_hole(G,s))); ft=np.maximum(ft,-np.maximum(disc_holes(q,1),2.5-np.abs(q[0])))
@@ -274,6 +280,7 @@ up_=box(G,(c[0],c[1]+4.2,(ztop+c[2]-9)/2),(9,2,c[2]-9-ztop+4)); tray=np.maximum(
 hf=np.minimum(hf,np.maximum(np.maximum(np.minimum(np.minimum(arm,up_),tray),-q),inner+.4)); hf=np.maximum(hf,-np.minimum(servo('head turn servo',.25),box(G,parts['speaker'][0],[v+1 for v in parts['speaker'][1]])))
 P1['head frame']=(hf,'8A8F98')
 P1['horn adapter blank']=(np.maximum(cyl(G,2,(0,0,0),P['horn_r']-.2,hz_-P['horn_t'],hz_),-np.min([cyl(G,2,(t*P['horn_hole'],0,0),1.15,0,300) for t in(-1,1)]+[cyl(G,2,(0,0,0),P['hub_r'],0,300)],0)),'3A3F47')
+ab_=P1['horn adapter blank'][0]; P1['flipper adapter blank']=(np.maximum(ab_,Y-P['flat']+.2),'3A3F47')      # same disc with one flat side; its two screws sit along x
 # rim behind the face, and the magnet hatch
 rim=np.maximum(np.maximum(rng(mask,-2.5,3),rng(body,-P['wall_head']-1.1,-P['wall_head']+.1)),np.maximum(up+g,-(bk-3)))
 hd=np.minimum(np.minimum(P1['head'][0],np.maximum(rim,-eyes)),np.maximum(tg,body+.3)); P1['head']=(np.maximum(hd,-th_),'86C3EE')
@@ -328,7 +335,7 @@ bd_+=[bu(a,b,y-5.1,y+5.1,0,7) for y in(19.4,30.4,41.3) for a,b in((-5.2,7),(77,8
 B['brain USB plug']=bu(19.4,32.4,-30,.2,10.3,17.3)
 B['battery plug room']=box(G,(-23.3,-29,99.3),(11,22,11)); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
 for p_,q_ in itertools.combinations(allp,2):
-    if q_.startswith(p_): continue
+    if q_.startswith(p_) or 'blank' in p_+q_: continue      # the adapter blanks are drawn loose, not in place
     n_=float(((allp[p_]<-.25)&(allp[q_]<-.25)).sum())*vox**3
     if n_>4: w_=np.argwhere((allp[p_]<-.25)&(allp[q_]<-.25)).mean(0); ov[p_+' x '+q_]=[round(n_)]+[int(ax[i][int(w_[i])]) for i in range(3)]
 rep['overlaps_mm3']=ov

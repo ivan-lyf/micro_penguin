@@ -510,9 +510,40 @@
    ],
    "watertight": true,
    "color": "3A3F47"
+  },
+  "flipper adapter blank": {
+   "g": 0.1,
+   "size": [
+    12,
+    11,
+    2
+   ],
+   "pieces": 2,
+   "piece_at": [
+    [
+     0,
+     -3,
+     126,
+     11,
+     5,
+     1,
+     0.06
+    ],
+    [
+     0,
+     2,
+     126,
+     11,
+     4,
+     1,
+     0.05
+    ]
+   ],
+   "watertight": true,
+   "color": "3A3F47"
   }
  },
- "printed_total_g": 152.4,
+ "printed_total_g": 152.6,
  "electronics_g": 270.6,
  "wires_screws_g": 25,
  "total_g": 448.0,

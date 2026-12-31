@@ -59,6 +59,18 @@ Degrees. The first column of numbers fits the model as drawn, with a gap of at l
 
 The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 70 mm from the shoulder. The flippers are solid arms, and each hub turns inside a thick ring in the shell, so the small servo does not carry the load alone. That ring has not been load tested. The shoulder is 118 mm above the floor when standing.
 
+## Fitting the flippers: 40 degrees forward
+
+The flippers use 280 of the servo's 300 degrees, from 100 back to 180 forward and up. That only fits if **the servo's middle position is where the flipper points 40 degrees forward from hanging straight down**.
+
+1. Before fitting anything, power the servo and move it to its middle position. Leave it there.
+2. Push the servo horn on. Its teeth allow a position only every 18 degrees, so pick the one that brings the horn's arm closest to upright.
+3. Two adapters are planned, with the arm's pocket turned 9 degrees between them. Use the one that brings the flipper closest to 40 degrees forward. That keeps the error within about 5 degrees, and there are only 10 to spare at each end.
+4. Drop the adapter into the flipper. **It has one flat side, so it goes in only one way.** The same shape fits left and right, turned over.
+5. Set the small remaining error in the firmware, then move the flipper slowly to both ends before using it.
+
+The flat side can't stop the horn from going onto the servo at a wrong tooth, so step 2 matters. The pocket for the arm is drawn once a real horn has been measured. Until then the adapters are blanks.
+
 ## Strength, on paper
 
 Simple beam sums on the model, for ABS. ABS prints break at roughly 30 to 40 MPa along the layers and clearly less across them, so how a part is laid down in the printer matters. **Nothing has been load tested.** Loads come from the simulated moves.
