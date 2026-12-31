@@ -1,0 +1,60 @@
+# Buying the parts inside China
+
+An alternative to the shops in [parts-list.md](parts-list.md), for anyone with a delivery address in mainland China. The parts are the same.
+
+**Draft. Do not order yet.** The board and body have not passed their final checks.
+
+Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/tools/currency-converter/cny-cad), 1 USD = 1.4413 CAD. Taobao, Tmall and JD prices could not be read, so most prices here are estimates. Compare them with the live listing before paying.
+
+## What to buy
+
+| Part | Search for | Qty | CNY each | CAD total | Price basis |
+| --- | --- | --- | --- | --- | --- |
+| Smart servo SCS0009 (SC-0090-C001, single shaft) with horns | 飞特 SCS0009 总线舵机 单轴 带舵盘 | 12 | about 60 | 155 | [Seeed Studio](https://www.seeedstudio.com/Feetech-SCS0009-Servo-p-6535.html), 8.99 USD each for 10 or more, saved page. Delivery not included |
+| XIAO ESP32S3 Sense, with camera | 矽递 Seeed XIAO ESP32S3 Sense 摄像头 | 2 | about 100 | 43 | estimate |
+| XIAO ESP32S3, no camera | 矽递 Seeed XIAO ESP32S3 | 1 | about 55 | 12 | estimate |
+| Balance sensor GY-521 | GY-521 MPU6050 模块 | 2 | about 10 | 4 | estimate |
+| Amplifier MAX98357A, 7 pins | MAX98357A I2S 功放模块 | 1 | about 8 | 2 | estimate |
+| Speaker, 28 mm, 8 ohm, 1 to 2 W, up to 6 mm deep | 28mm 喇叭 8欧 2W 带线 | 1 | about 5 | 1 | estimate |
+| USB-C charger, 2 cells, with balancing | IP2326 2串 锂电池充电模块 Type-C 均衡 8.4V | 2 | about 8 | 3 | estimate |
+| Battery, 2 cells, 1100 mAh, XT30 | GNB 2S 1100mAh HV XT30 | 1 | about 60 | 13 | estimate |
+| Plugs, screws, inserts, bearings, magnets, wire | sizes to come from the body design | 1 set | about 80 | 17 | estimate |
+| Five bare circuit boards | 嘉立创 PCB打样 | 1 | up to about 90 | 20 | estimate |
+| Parts soldered to the board | 立创商城 (LCSC), by exact part number | 1 set | about 115 | 25 | estimate |
+| 3D printing, about 165 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
+| **Total** | | | | **about 330** | |
+
+Allow up to about 400 CAD, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
+
+**Don't assume that every shop in China is cheaper.** One [web shop](https://www.juxitech.com/products/feetech-scs0009-serial-bus-servo) asks 112 CNY for this servo, about 24 CAD. The Canadian ten-pack is 17.88 CAD each before tax, so skip any offer above about 90 CNY.
+
+## Spot the wrong version
+
+| Part | Check |
+| --- | --- |
+| Servo | Full code SC-0090-C001. C013 has two shafts and doesn't fit. The listing must include servo horns (舵盘) for its 20-tooth, 3.95 mm shaft; ordinary SG90 or MG90S horns may not fit. Buy from Feetech's own shop or Seeed Studio |
+| XIAO boards | Buy from Seeed's own shop. "Sense" must come with the camera board attached |
+| Charger | Needs a pad marked BM for the middle of the battery. Must be the 2-cell version, 8.4 V, not 12.6 V. The current must be 1 A or less |
+| Amplifier | Pins in the order LRC, BCLK, DIN, GAIN, SD, GND, VIN |
+| Battery | At most 17 x 25 x 60 mm, XT30 plug, separate 3-pin balance plug. The printed label must show voltage and capacity |
+| Chips for the board | Buy from LCSC, not from unknown market sellers, to avoid fake power chips |
+
+## Board and printing
+
+- **Board:** JLC, known in China as 嘉立创, gives [two free coupons a month](https://www.jlc.com/portal/server_guide_65083.html), each for five boards of up to 6 layers and at most 10 x 10 cm. This board is 84 x 58 mm. A new account may only get the coupon for boards drawn in its own EasyEDA program, so plan to pay. The rules don't say whether foreign accounts qualify.
+- **Factory soldering:** estimated at 60 to 75 USD before parts, so it isn't in this plan.
+- **Printing:** JLC lists PLA in more than ten colours, from [about 2 CNY per piece](https://www.jlc-3dp.cn/technicalColumnsDetails/61834.html), accurate to 0.3 mm. Some gaps in the body are that small, so print one hip joint first and try a real servo in it.
+
+## Test everything before the return window closes
+
+1. **Servos:** connect one at a time. Each should answer, report its position, and move smoothly both ways without grinding. Put a horn on each.
+2. **XIAO boards:** plug into USB, load a test program, and check Wi-Fi, camera and microphone.
+3. **Balance sensor and amplifier:** read a tilt angle, and play a sound.
+4. **Charger:** before connecting a battery, check that it is set for 2 cells, and measure the output with a multimeter. It must not go above 8.4 V.
+5. **Battery:** no swelling, and both cells within 0.05 V of each other.
+6. **Board:** compare it with the drawing, and check with a multimeter that power and ground aren't connected.
+7. **Printed parts:** push a real servo, bearing and battery into their places.
+
+## Carrying the battery by air
+
+Loose lithium batteries go in hand luggage only, with the plug taped or the battery in its own bag. This one is about 8.4 Wh, well below the 100 Wh limit in [published airline rules](https://pages.ctrip.com/flight/h5/hybrid/booking/content/battery-rule.html). Check with the airline as well.

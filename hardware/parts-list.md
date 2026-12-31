@@ -4,6 +4,8 @@
 
 The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. The planned total is **479 CAD**. About 180 CAD of that is estimates rather than quoted prices, so the margin is thin. If the DigiKey order stays under 100 CAD, its delivery adds about 15 CAD. A spare head board would add about 25 CAD, and is only worth adding if the final quotes leave room.
 
+Buying inside China could bring the total down to about 330 CAD, mostly estimated: see [buying-in-china.md](buying-in-china.md).
+
 Prices are in CAD and were looked up on 2026-12-31. "Live page" means the current shop page was read. "Saved page" means an older copy was read, so check it again. The same list is in [parts.csv](parts.csv).
 
 ## What to buy
@@ -52,16 +54,17 @@ Parts soldered to the circuit board get their own list in the board's folder. To
 | Check | Result |
 | --- | --- |
 | Servo voltage | Servos accept 4 to 7.4 V. The board must feed them 6 V, never the battery directly |
-| Servo current | 1.0 A each at stall. The board has one 3 A converter per leg, which matches three stalled leg servos. Whether they also carry the head and flipper servos is being checked |
+| Servo current | 1.0 A each at stall. Each side has a 3 A converter: left leg and flipper on one, right leg, flipper and head on the other. That covers one whole leg stalled, but not every servo at once |
 | Servo plug | 5264-3P: pin 1 ground, pin 2 power, pin 3 signal. Board side is Molex 5267 header 22-03-5035, 2.50 mm pitch. Pin 1 direction is being confirmed by the board design |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
-| Head and flipper weight | About 50 g more, for an estimated 430 g. In simulation a retuned walk stays up for 20 seconds from 400 to 480 g on normal and slippery floors, and falls on very grippy floor. Turning is less steady: about 100 to 130 degrees in 15 to 20 seconds at 420 to 440 g, often falling by the end. Balance feedback from training has to fix this |
+| Weight | About 406 g with the first body draft. In [simulation](../training/waddle/check_body_draft.py) at 390 to 430 g the penguin walks for 20 seconds on normal and grippy floors, and turns about 200 degrees in 20 seconds. On slippery floors the walk can fall after about 16 seconds. Balance training has to fix that |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
 | Battery plug | XT30 on the pack, XT30 on the board |
 | Weight | Battery is 46 g, 28 g lighter than first planned |
 | Board size | 64 x 58 mm, lying flat. Agreed with the body design, with cut corners |
-| Servo mounting holes | **Not confirmed.** Check against the maker's 3D model before printing |
+| Servo mounting holes | Checked against the maker's 3D model: ears 32.5 mm end to end, 2.0 mm holes 28.5 mm apart, shaft 5.95 mm from the end of the case |
+| Servo horns | **Open.** The Polar Parts packing list shows no horns, but the body needs nine. [Seeed Studio](https://www.seeedstudio.com/Feetech-SCS0009-Servo-p-6535.html) sells the same servo at 8.99 USD each for ten or more, and [a reseller](https://www.pakronics.com.au/products/feetech-scs0009-ultra-compact-servo-6v-2-3kg-for-amazing-hand-ss100067882) lists three horns and screws with each. Its delivery cost to Canada is not checked |
 
 Servo figures come from the [Feetech SCS0009 datasheet](https://pages.switch-science.com/comparison/files/feetech/serial-scs/SCS0009_datasheet.pdf).
 
@@ -91,7 +94,7 @@ Pin numbers will be filled in from the finished circuit diagram.
 
 | Part | Connection | How often | Firmware must | Existing code |
 | --- | --- | --- | --- | --- |
-| Nine servos (A1): legs, head, flippers | One shared serial line, 1 Mbps, one wire for both directions | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, discard the echo of its own messages, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
+| Nine servos (A1): legs, head, flippers | One shared serial line, 1 Mbps, one wire for both directions | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, avoid driving the head hard while a leg is overloaded, discard the echo of its own messages, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
 | Balance sensor (A7) | I2C | At least 200 times a second | Measure its resting offset at start-up while still, and combine its readings into a tilt angle | Common open MPU-6050 drivers |
 | Walking policy | Runs on the body chip | 50 times a second, highest priority | Read sensors, run the network, send joint targets. Stop safely if a cycle is missed repeatedly | ESP-DL or a small hand-written network |
 | Battery voltage | Analog input through a resistor divider | About 10 times a second, averaged | Warn at 7.0 V, sit down and switch the servos off at 6.6 V | ESP-IDF ADC driver |
