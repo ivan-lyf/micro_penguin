@@ -175,7 +175,7 @@ void stiff(float grams, float cm) {
   readGain(g, d);
   Serial.printf("RESULT stiffness at gain %d: %.1f N.m/rad (sagged %.2f deg under %.3f N.m), friction about %.4f N.m\n", g, k, sag, nm, k * stick * DEG_TO_RAD);
 }
-// Presses the arm on a kitchen scale for two seconds, so its strength can be read in grams.
+// Presses the arm on a kitchen scale for a second and a half, so its strength can be read in grams.
 void press() {
   State s;
   if (!found() || !waitEnter("Rest the arm on the scale, set the scale to zero, fingers away")) return;
@@ -185,7 +185,7 @@ void press() {
   go(constrain(start + pressWay * 137, 0, 1023));  // about 40 degrees into the scale
   Serial.println("Pressing. Read the scale now");
   uint32_t t = millis();
-  while (millis() - t < 2000) if (readState(s)) {
+  while (millis() - t < 1500) if (readState(s)) {  // short of the servo's own cut-off
     n++; volts = min(volts, s.volts); drive = max(drive, fabsf(s.load));
     if (s.temp >= HOT) break;
   }
@@ -194,6 +194,93 @@ void press() {
   if (n < 100) { Serial.println("Too few good readings. Try again."); return; }
   if (moved) { Serial.println("The arm moved instead of pressing. If it went up, type flip and try again."); return; }
   Serial.printf("RESULT press: lowest %.1f V, drive %.0f%%, %d C. Write the scale's grams beside this line\n", volts, drive * 100, s.temp);
+}
+// Has the servo reported an overload? Bit 5 of its status.
+bool overloaded() {
+  const uint8_t q[2] = {65, 1};
+  uint8_t d[1];
+  return ask(id, 2, q, 2, d, 1) && (d[0] & 32);
+}
+// Watches the drive until the servo cuts its own strength. Gives the time in ms, or -1 if it didn't.
+// With follow set, it sends the target again 50 times a second, as the penguin does.
+int watch(int from, int to, int ramp, int ms, bool follow, bool& ok) {
+  State s;
+  float full = 0;
+  int n = 0, cut = -1, bad = 0;
+  uint32_t t = millis(), sent = 0, shown = 0;
+  ok = true;
+  go(ramp ? from : to);
+  while (millis() - t < uint32_t(ms)) {
+    uint32_t now = millis() - t;
+    if ((follow || ramp) && now - sent >= 20) { go(ramp && now < uint32_t(ramp) ? from + (to - from) * int(now) / ramp : to); sent = now; }
+    if (!readState(s)) { if (++bad >= 10) { ok = false; break; } continue; }
+    bad = 0;
+    if (s.temp >= HOT) { Serial.println("Too hot. Stopping."); ok = false; break; }
+    float d = fabsf(s.load);
+    if (now > 200 && now < 500) { full += d; n++; }
+    if (now >= shown) { Serial.printf("%u ms, drive %.0f%%, step %d, %d C\n", unsigned(now), d * 100, s.pos, s.temp); shown += 100; }
+    if (now > 600 && n && (overloaded() || d < 0.6f * full / n)) { cut = now; Serial.printf("%u ms, drive %.0f%%: strength cut\n", unsigned(now), d * 100); break; }
+  }
+  if (n) Serial.printf("average drive before that: %.0f%%\n", full / n * 100);
+  return cut;
+}
+void settings() {
+  if (!found()) return;
+  const uint8_t q[2] = {37, 3}, u[2] = {19, 1};
+  uint8_t d[3], w[1];
+  if (!ask(id, 2, q, 2, d, 3) || !ask(id, 2, u, 2, w, 1)) { Serial.println("No answer. Type scan."); return; }
+  Serial.printf("RESULT settings: above %d%% drive for %.2f s it drops to %d%%. Overload protection is %s (%d)\n", d[2], d[1] * 0.01f, d[0], w[0] & 32 ? "on" : "off", w[0]);
+}
+// protect: one command and wait. protect 1: repeat the command, as the penguin does.
+// protect 0 <degrees>: press less hard, to find the drive that starts the count.
+void protect(int follow, int degrees) {
+  State s;
+  bool ok;
+  if (degrees < 1 || degrees > 40) degrees = 40;
+  if (!found() || !waitEnter("Rest the arm on the scale, fingers away")) return;
+  if (!holdHere(s)) return;
+  int start = s.pos, to = constrain(start + pressWay * int(degrees / DEG_PER_STEP), 0, 1023);
+  int cut = watch(start, to, 0, 3000, follow, ok);
+  go(start); delay(200); torque(false);
+  if (!ok) { Serial.println("Stopped. Let it cool, then type scan."); return; }
+  if (cut < 0) Serial.printf("RESULT protect%s: no cut within 3 s\n", follow ? ", repeating" : "");
+  else Serial.printf("RESULT protect%s: cut after %.1f s\n", follow ? ", repeating" : "", cut / 1000.0f);
+}
+void dip(int ms) {
+  State s;
+  bool ok;
+  if (!found() || ms < 20 || ms > 1000) { Serial.println("Use: dip <20 to 1000>, the length of the pause in ms"); return; }
+  if (!waitEnter("Rest the arm on the scale, fingers away")) return;
+  if (!holdHere(s)) return;
+  int start = s.pos, to = constrain(start + pressWay * 137, 0, 1023);
+  int one = watch(start, to, 0, 1500, true, ok), two = -1;
+  if (ok && one < 0) {
+    go(start); delay(ms);
+    Serial.println("pause over, pressing again");
+    two = watch(start, to, 0, 1500, true, ok);
+  }
+  go(start); delay(200); torque(false);
+  if (!ok) { Serial.println("Stopped. Let it cool, then type scan."); return; }
+  if (one >= 0) Serial.println("RESULT dip: it cut during the first press, so this says nothing about the pause");
+  else if (two >= 0) Serial.printf("RESULT dip %d ms: cut %.1f s into the second press, so the pause did not restart the count\n", ms, two / 1000.0f);
+  else Serial.printf("RESULT dip %d ms: no cut, so the pause restarted the count\n", ms);
+}
+// Winds up a string with a bottle on it, so the servo works hard while it keeps moving.
+void lift() {
+  State s;
+  bool ok;
+  if (!found() || !holdHere(s)) return;
+  int from = pressWay > 0 ? 100 : 923, to = 1023 - from;
+  go(from); delay(1500);
+  if (!waitEnter("Stand the bottle on a cushion, string just tight")) return;
+  int cut = watch(from, to, 3000, 3000, true, ok);
+  readState(s);
+  int moved = abs(s.pos - from);
+  for (int i = 1; i <= 50 && ok; i++) { go(s.pos + (from - s.pos) * i / 50); delay(40); }
+  torque(false);
+  if (!ok) { Serial.println("Stopped. Let it cool, then type scan."); return; }
+  if (cut >= 0) Serial.printf("RESULT lift: cut after %.1f s, having turned %.0f degrees\n", cut / 1000.0f, moved * DEG_PER_STEP);
+  else Serial.printf("RESULT lift: no cut in 3 s, turned %.0f degrees\n", moved * DEG_PER_STEP);
 }
 void heat(int minutes) {
   State s;
@@ -225,7 +312,7 @@ void setup() {
   Serial1.begin(1000000, SERIAL_8N1, RX_PIN, TX_PIN);
   Serial1.setRxFIFOFull(1);  // hand over each byte at once, for true timing
   delay(1500);
-  Serial.println("One-servo test. Type: scan, swing, delay, stiff 150 5, gain 10, press, flip, heat 10, off");
+  Serial.println("One-servo test. Type: scan, swing, delay, stiff 150 5, gain 10, press, flip, settings, protect, dip 100, lift, heat 10, off");
 }
 void loop() {
   String c = line();
@@ -238,7 +325,11 @@ void loop() {
   else if (c.startsWith("gain")) setGain(int(a));
   else if (c.startsWith("heat")) heat(int(a));
   else if (c == "press") press();
+  else if (c == "settings") settings();
+  else if (c.startsWith("protect")) protect(int(a), int(b));
+  else if (c.startsWith("dip")) dip(int(a));
+  else if (c == "lift") lift();
   else if (c == "flip") { pressWay = -pressWay; Serial.println("Press direction changed."); }
   else if (c == "off") { if (found()) torque(false); }
-  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 150 5, gain 10, press, flip, heat 10, off");
+  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 150 5, gain 10, press, flip, settings, protect, dip 100, lift, heat 10, off");
 }
