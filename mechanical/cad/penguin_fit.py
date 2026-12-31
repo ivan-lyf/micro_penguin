@@ -2,7 +2,7 @@
 Change P and rerun: python penguin_fit.py VOXEL OUTDIR"""
 import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
-P=dict(height=210, wall=0.9, wall_head=0.9, wall_leg=1.0, hip_half=22, ankle_z=18.5, leg=45,      # sizes from docs/concept-design.md
+P=dict(height=210, wall=0.8, wall_head=0.8, wall_leg=1.0, hip_half=22, ankle_z=18.5, leg=45,      # sizes from docs/concept-design.md
   foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=55, shoulder_x=52.5, bottom_z=33, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
   ear_mid=4.85, ear_t=1.6, hole=14.25, tip=15.7, # along the shaft from the case centre: ear plane, shaft tip; screw holes +-14.25 along the case
@@ -134,7 +134,7 @@ def posts(k,deep=7,wide=10):      # blocks under the two ears, and the pilot hol
     return d,q
 parts['battery']=((0,-30.4,80),P['battery']); parts['main board']=((0,11,98),P['pcb']); parts['USB-C charger']=((0,36.8,78),(20,33,8))
 parts['speaker']=((0,-33,136.5),P['speaker']); ez=2.03*S
-parts['camera']=((-.245*S,-.525*S+5,ez),P['cam']); parts['head board']=((-.245*S,-.525*S+18,ez),(21,17.8,15))
+parts['camera']=((-.245*S,-.525*S+5,ez),P['cam']); parts['head board']=((-15.5,-21.8,161.5),(17.8,15,21))   # stands up, camera facing the eye
 chf={'main board':10}
 fixed=[k for k in parts if 'ankle' not in k and 'pitch' not in k]
 def pts(c,z,ch=0):
@@ -174,7 +174,10 @@ shaft=np.sqrt(Y**2+(Z-P['shoulder_z'])**2)-7.6; shaft=np.maximum(shaft,40-np.abs
 P1['body']=(np.maximum(np.maximum(np.maximum(shell,-up+g),-(hatch-g)),-shaft),'86C3EE')
 P1['belly hatch']=(np.maximum(np.maximum(shell,-up+g),hatch+g),'F6F6F4')
 fl=np.maximum(np.maximum(bk-2.5,body+P['wall']+.15),-(body+P['wall']+1.6)); fl=np.maximum(fl,-np.maximum(mouth,-99))
-P1['beak']=(np.minimum(np.maximum(np.maximum(bk,-(bk+1.2)),-(body+P['wall']+1)),fl),'F9A15A'); P1['face plate']=(np.maximum(np.maximum(P1['face plate'][0],up+g),-(bk-.2)),'F6F6F4')
+spc,spz=parts['speaker']; q=[X,Y,Z-spc[2]]; rr=np.sqrt(X**2+q[2]**2); y0=spc[1]-spz[1]/2      # three-sided clip for the speaker, on the back of the beak
+side=np.maximum(np.abs(q[2])-6.5,body+P['wall']+.3); clip=np.maximum(rng(rr,14.25,15.35),Y-(y0+7.4)); ledge=np.maximum(rng(rr,12.8,15.35),Y-(y0-.1)); nub=np.maximum(rng(rr,13.6,15.35),rng(Y,y0+6.3,y0+7.4))
+clip=np.maximum(np.minimum(np.minimum(clip,ledge),nub),side)
+P1['beak']=(np.minimum(np.maximum(np.maximum(bk,-(bk+1.2)),-(body+P['wall']+1)),np.minimum(fl,clip)),'F9A15A'); P1['face plate']=(np.maximum(np.maximum(P1['face plate'][0],up+g),-(bk-.35)),'F6F6F4')
 cr=norm(crest(u)*S); P1['tuft']=(np.maximum(np.maximum(cr,-body),-(cr+1.0)),'86C3EE')
 for s,n in((-1,'R'),(1,'L')):
     a=np.radians(P['flip_out']); Lf=P['flip_len']; sh=np.array([s*P['shoulder_x'],0,P['shoulder_z']]); ax_=np.array([s*np.sin(a),0,-np.cos(a)])
@@ -198,10 +201,11 @@ for s,n in((-1,'R'),(1,'L')):
         inn=np.maximum(inn,-cyl([rel,Y,Z],0,(0,-9.6,zz),P['pilot'],split-7,99)); cov=np.maximum(cov,-cyl([rel,Y,Z],0,(0,-9.6,zz),1.15,0,99)); cov=np.maximum(cov,-cyl([rel,Y,Z],0,(0,-9.6,zz),2.1,split+3,99))
     P1['leg main '+n]=(inn,'86C3EE'); P1['leg cover '+n]=(cov,'86C3EE')
     f=norm(footsolid(G,s)); hole=norm(leg_hole(G,s)); qq=[rel,Y,Z-P['ankle_z']]
-    ft=np.maximum(np.maximum(f,np.minimum(np.minimum(-(f+.9),hole-1.1),np.maximum(np.sqrt(Y**2+(Z-P['ankle_z'])**2)-8.4,10-np.abs(rel)))),-hole)
+    ft=np.maximum(np.maximum(f,np.minimum(np.minimum(np.minimum(-(f+.8),hole-1.1),17-Z),np.maximum(np.sqrt(Y**2+(Z-P['ankle_z'])**2)-8.4,10-np.abs(rel)))),-hole)
     ft=np.maximum(ft,-np.maximum(hornseat(qq,0,(0,0,0),HF,1),3-rel)); ft=np.maximum(ft,-cyl(qq,0,(0,0,0),3.05,-30,-10)); P1['foot '+n]=(ft,'D62F2B')
     P1['hip bracket '+n]=(carrier(G,s,True),'8A8F98')
     P1['eye '+n]=(np.maximum(ell(u,(s*.245,-.535,2.03),(.112,.075,.112))*S,-(ell(u,(s*.245,-.535,2.03),(.112,.075,.112))*S+1.0)),'060607')
+    if s<0: P1['eye R']=(np.maximum(P1['eye R'][0],-box(G,parts['camera'][0],[v+.6 for v in parts['camera'][1]])),'060607')      # the camera sits in the back of this eye
 # inner frame: servo cradles, deck and battery tray
 deck=np.maximum(np.maximum(box(G,(0,11,87.4),(80,56,1.6),0),(np.abs(X)+np.abs(Y-11)-58)/1.41),-box(G,(0,10,87),(56,36,9),6))
 fr_=np.minimum(deck,np.maximum(box(G,(0,-18.6,78),(56,1.6,20)),-box(G,(0,-18.6,77),(36,9,11),2)))
@@ -246,6 +250,9 @@ for t in(-1,1): hf=np.minimum(hf,box(G,(t*7.2,so,ztop-3.5),(1.4,35,7)))
 hf=np.maximum(np.maximum(hf,-np.minimum(servo(k,.25),pil)),inner+.4); tg=None; th_=None
 for t in(-1,1):
     b=box(G,(t*56,so,ztop+2.3),(28,7.5,4.4)); q=cyl(G,2,(t*46.5,so,0),P['insert'],ztop,ztop+3.8); tg=b if tg is None else np.minimum(tg,b); th_=q if th_ is None else np.minimum(th_,q); hf=np.maximum(hf,-cyl(G,2,(t*46.5,so,0),1.4,100,200))
+c,z=parts['head board']; q=box(G,c,[v+.5 for v in z]); arm=box(G,(c[0],(c[1]+so)/2+1,ztop-1),(9,so-c[1]+4,2))          # arm and spring clip for the head board
+up_=box(G,(c[0],c[1]+4.2,(ztop+c[2]-9)/2),(9,2,c[2]-9-ztop+4)); tray=np.maximum(np.maximum(box(G,(c[0],c[1],c[2]-6.5),(z[0]+2.7,z[1]+2.7,11)),-q),-box(G,(c[0],c[1]-5,c[2]-3),(12,12,14)))
+hf=np.minimum(hf,np.maximum(np.maximum(np.minimum(np.minimum(arm,up_),tray),-q),inner+.4)); hf=np.maximum(hf,-np.minimum(servo('head turn servo',.25),box(G,parts['speaker'][0],[v+1 for v in parts['speaker'][1]])))
 P1['head frame']=(hf,'8A8F98')
 P1['horn adapter blank']=(np.maximum(cyl(G,2,(0,0,0),P['horn_r']-.2,hz_-P['horn_t'],hz_),-np.min([cyl(G,2,(t*P['horn_hole'],0,0),1.15,0,300) for t in(-1,1)]+[cyl(G,2,(0,0,0),P['hub_r'],0,300)],0)),'3A3F47')
 # rim behind the face, and the magnet hatch

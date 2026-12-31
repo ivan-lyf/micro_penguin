@@ -1,16 +1,16 @@
 {
  "parts": {
-  "hip roll servo R": 1.0,
-  "flipper servo R": -0.1,
-  "hip roll servo L": 1.0,
-  "flipper servo L": -0.1,
-  "head turn servo": 13.4,
-  "battery": 3.7,
-  "main board": 1.3,
-  "USB-C charger": 1.8,
-  "speaker": 6.9,
-  "camera": 1.0,
-  "head board": 3.2
+  "hip roll servo R": 1.1,
+  "flipper servo R": -0.0,
+  "hip roll servo L": 1.1,
+  "flipper servo L": -0.0,
+  "head turn servo": 13.5,
+  "battery": 3.8,
+  "main board": 1.4,
+  "USB-C charger": 1.9,
+  "speaker": 7.0,
+  "camera": 1.1,
+  "head board": 0.4
  },
  "sweep_to_part": {
   "hip roll servo R": 0.7,
@@ -23,21 +23,21 @@
   "USB-C charger": 0.7,
   "speaker": 36.8,
   "camera": 56.3,
-  "head board": 52.5
+  "head board": 57.1
  },
- "sweep_cuts_above_hem_mm3": 510.5,
+ "sweep_cuts_above_hem_mm3": 447.0,
  "shell_removed_pct": 16.0,
  "removed_top_z": 50.8,
  "magnets": [
   [
    -34.5,
    61.5,
-   -39.5
+   -39.6
   ],
   [
    34.5,
    61.5,
-   -39.5
+   -39.6
   ]
  ],
  "left_right_leg_gap": 15.6,
@@ -130,10 +130,10 @@
   ]
  },
  "head_turn": {
-  "0": 0.29,
-  "15": 0.29,
-  "30": 0.29,
-  "45": 0.29
+  "0": 0.28,
+  "15": 0.28,
+  "30": 0.28,
+  "45": 0.28
  },
  "seam_radius": [
   51.8,
@@ -142,11 +142,11 @@
  "seam_step_at_45": 4.3,
  "left_right_foot_gap": 2.0,
  "overlaps_mm3": {
-  "eye R x camera": [
-   32,
-   -19,
-   -35,
-   152
+  "beak x speaker": [
+   14,
+   0,
+   -32,
+   136
   ],
   "inner frame x main board": [
    154,
@@ -157,11 +157,11 @@
  },
  "printed": {
   "head": {
-   "g": 24.8,
+   "g": 22.4,
    "size": [
     115,
     102,
-    72
+    71
    ],
    "pieces": 1,
    "piece_at": [],
@@ -169,10 +169,10 @@
    "color": "86C3EE"
   },
   "face plate": {
-   "g": 3.1,
+   "g": 2.8,
    "size": [
     75,
-    23,
+    22,
     53
    ],
    "pieces": 1,
@@ -181,7 +181,7 @@
    "color": "F6F6F4"
   },
   "body": {
-   "g": 28.9,
+   "g": 26.3,
    "size": [
     122,
     121,
@@ -193,7 +193,7 @@
    "color": "86C3EE"
   },
   "belly hatch": {
-   "g": 7.2,
+   "g": 6.5,
    "size": [
     79,
     22,
@@ -205,10 +205,10 @@
    "color": "F6F6F4"
   },
   "beak": {
-   "g": 3.0,
+   "g": 4.0,
    "size": [
     37,
-    19,
+    34,
     28
    ],
    "pieces": 1,
@@ -277,33 +277,14 @@
    "color": "86C3EE"
   },
   "foot R": {
-   "g": 12.2,
+   "g": 13.7,
    "size": [
     43,
     73,
     30
    ],
-   "pieces": 2,
-   "piece_at": [
-    [
-     -22,
-     -6,
-     15,
-     42,
-     72,
-     29,
-     30.56
-    ],
-    [
-     -22,
-     -6,
-     15,
-     41,
-     71,
-     28,
-     -21.0
-    ]
-   ],
+   "pieces": 1,
+   "piece_at": [],
    "watertight": true,
    "color": "D62F2B"
   },
@@ -320,33 +301,14 @@
    "color": "8A8F98"
   },
   "eye R": {
-   "g": 0.8,
+   "g": 0.7,
    "size": [
     17,
-    11,
+    10,
     17
    ],
-   "pieces": 2,
-   "piece_at": [
-    [
-     -18,
-     -40,
-     153,
-     16,
-     11,
-     16,
-     1.68
-    ],
-    [
-     -18,
-     -40,
-     153,
-     14,
-     9,
-     14,
-     -1.07
-    ]
-   ],
+   "pieces": 1,
+   "piece_at": [],
    "watertight": true,
    "color": "060607"
   },
@@ -399,33 +361,14 @@
    "color": "86C3EE"
   },
   "foot L": {
-   "g": 12.2,
+   "g": 13.7,
    "size": [
     43,
     73,
     30
    ],
-   "pieces": 2,
-   "piece_at": [
-    [
-     22,
-     -6,
-     15,
-     42,
-     72,
-     29,
-     30.56
-    ],
-    [
-     22,
-     -6,
-     15,
-     41,
-     71,
-     28,
-     -21.0
-    ]
-   ],
+   "pieces": 1,
+   "piece_at": [],
    "watertight": true,
    "color": "D62F2B"
   },
@@ -497,11 +440,11 @@
    "color": "8A8F98"
   },
   "head frame": {
-   "g": 4.1,
+   "g": 6.2,
    "size": [
     111,
-    35,
-    7
+    54,
+    27
    ],
    "pieces": 1,
    "piece_at": [],
@@ -521,14 +464,14 @@
    "color": "3A3F47"
   }
  },
- "printed_total_g": 170.1,
+ "printed_total_g": 170.3,
  "electronics_g": 217.8,
  "wires_screws_g": 25,
  "total_g": 413.0,
  "com_mm": [
-  -0.3,
-  -1.4,
-  83.5
+  -0.4,
+  -1.6,
+  83.3
  ],
  "boxes": {
   "ankle servo R": [
@@ -701,14 +644,14 @@
   ],
   "head board": [
    [
-    -18.48060344827586,
-    -21.601293103448278,
-    153.12499999999997
+    -15.5,
+    -21.8,
+    161.5
    ],
    [
-    21.0,
     17.8,
-    15.0
+    15.0,
+    21.0
    ]
   ]
  },

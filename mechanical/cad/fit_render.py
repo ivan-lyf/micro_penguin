@@ -15,7 +15,8 @@ def ex(k):
     if 'foot' in k: return(s*14,0,-80)
     if 'hip bracket' in k: return(s*14,0,-14)
     if 'pitch' in k or 'ankle' in k: return(s*14,-8,-38)
-    if 'camera' in k or 'head board' in k or 'speaker' in k: return(0,-30,62)
+    if 'speaker' in k or 'camera' in k: return(0,-72,62)
+    if 'head board' in k: return(0,0,50)
     return(0,0,0)
 cut=mode=='cut'
 for k,v in rep['printed'].items():
