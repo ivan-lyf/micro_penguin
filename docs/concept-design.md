@@ -2,21 +2,48 @@
 
 Dec 31, 2026
 
-The baby penguin fits the budget at about 160 CAD, or about 170 CAD with a tilting head and flapping flippers. It gets there with six simple hobby servos in the legs. Smart servos that report their own angle, as Microduck’s do, would push it to about 260 CAD. Totals include estimated tax and delivery, and leave out 3D printing.
+The full version walks, turns, listens, sees and talks back for an estimated 375 CAD, printing included. That is the recommended build. A cheaper build with the same features comes to about 270 CAD, so the 200 CAD target does not cover the full scope. Both stay under the 500 CAD ceiling.
 
-|  | Penguin | Microduck |
-| --- | --- | --- |
-| Height | 21 cm | 25 cm |
-| Weight | 360 g limit | about 800 g |
-| Servos | 6, or 9 with extras | 15 |
-| Brain | ESP32-S3 microcontroller | RK3566 Linux board |
-| Cost | about 160 CAD in parts | 399 USD |
+## Three builds compared
 
-Idea to take away: weight drives everything. A lighter robot needs less torque, so cheaper servos, a smaller battery, and less weight again.
+|  | Lean | Recommended | Linux on board |
+| --- | --- | --- | --- |
+| Leg servos | MG90S, no angle report | SCS0009, report angle and load | SCS0009 |
+| Brain | Two small ESP32-S3 boards | Two small ESP32-S3 boards | ESP32-S3 plus Radxa Zero 3W |
+| Set voice phrases without the PC | Yes | Yes | Yes |
+| Free language | Through your PC | Through your PC | Small models only, slow |
+| Main drawback | Solder a wire inside every servo | Costs about 100 CAD more | Heavier, uses more power, board was [sold out](https://ameridroid.com/products/radxa-zero-3w) |
+| Estimated total | 270 CAD | 375 CAD | 465 CAD |
 
-## Body and joints
+The extra 100 CAD buys the thing RL needs most: knowing where each joint really is. The Linux board does not earn its cost here, because your PC would still do the free language better.
 
-Three joints per leg are enough to waddle. The first guess for this project was 8 to 10 servos, but a penguin can skip the knees and hip twist because it lifts its feet by rocking sideways.
+## What runs where
+
+The penguin can walk and follow set phrases by itself. Open-ended instructions such as “go and look at the red ball” need your PC on the same Wi-Fi.
+
+![What runs where](electronics.png)
+
+On the penguin\
+Your PC with NVIDIA GPU · free speech, scene understanding, replies\
+Camera, microphone · built onto the head board\
+Head board · wake word, set phrases\
+Speaker · through a small amplifier\
+Balance sensor · tilt and turn rate\
+Body board · walking policy, 50 Hz\
+Six leg servos · report angle and load\
+Wi-Fi\
+speed and turn requests
+
+- **Walking:** Trained on your PC in simulation, then copied to the penguin and run there. Microduck works the same way: its policies are [trained separately and run on the robot](https://github.com/pollen-robotics/microduck). Training needs thousands of simulated robots at once, which no small chip can do.
+- **Set phrases:** Espressif’s offline recogniser runs on the ESP32-S3 and accepts [up to 300 phrases](https://docs.espressif.com/projects/esp-sr/en/latest/speech_command_recognition/README.html) in English. “Walk forward” or “turn left” fit well. It matches phrases and does not understand new sentences.
+- **Seeing without the PC:** A small detector trained for one kind of object runs at [about 7 frames a second](https://github.com/espressif/esp-detection). A general detector takes [several seconds per picture](https://developer.espressif.com/workshops/edge-ai-with-esp32-s3/assignment-6/).
+- **Free language and scenes:** The PC turns speech and pictures into simple requests: walk speed and turn rate. The walking policy handles the steps.
+
+**Why two boards.** The camera alone uses [14 pins](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started), and speech recognition takes [about a third of one core](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/benchmark/README.html) before video and Wi-Fi. Balance cannot wait its turn. With a second board, a Wi-Fi hiccup cannot make the penguin fall.
+
+## Body, joints and weight
+
+The penguin is 21 cm tall with a 420 g weight limit and three joints per leg.
 
 | Joint, one per leg | What it does |
 | --- | --- |
@@ -24,105 +51,73 @@ Three joints per leg are enough to waddle. The first guess for this project was 
 | Hip pitch | Swings the lifted leg forward |
 | Ankle pitch | Keeps the foot level and stops tipping forward or back |
 
-- **Legs:** 45 mm from hip to ankle, with the hips only 44 mm apart. Close hips cut the sideways torque.
-- **Feet:** 72 x 42 mm with slightly rounded soles, so the penguin rolls onto each foot.
-- **Body:** about 10 cm wide. The battery sits low, because a low centre of mass falls more slowly.
+Legs are 45 mm from hip to ankle, hips are 44 mm apart, and the feet are 72 x 42 mm with rounded soles. The body is light blue with a white belly, red feet and black eyes.
 
-| Part | Weight budget (estimate) |
+| Part | Weight (mostly estimates) |
 | --- | --- |
-| Six leg servos | 84 g |
-| Battery | 32 g |
-| Boards and power converter | 35 g |
+| Six SCS0009 servos | 79 g |
+| 1100 mAh battery | [74 g](https://rotorgeeks.com/gnb-2s-1100mah-130c-xt60) |
+| Boards and power converter | 38 g |
+| Amplifier and speaker | 12 g |
 | Wires and screws | 25 g |
-| Printed body and legs | 184 g |
-| **Total** | **360 g** |
+| Printed parts | 180 g |
+| **Total** | **408 g** |
 
-The extras add about 45 g. If you fit them, the printed body has to lose the same amount.
+A moving head and flippers would add about 45 g and 10 CAD. That breaks the limit unless the shell gets lighter, so they wait until it walks.
 
-## Servo choice and torque
+## Can it walk and turn?
 
-The MG90S is strong enough for a 360 g penguin, with little to spare for extra weight. It stalls at [2.2 kg·cm at 6 V](https://bc-robotics.com/shop/micro-servo-high-torque-metal-gear/), the most it can push before it stops.
+Yes in simulation, up to 420 g on normal indoor grip. These are fixed, repeated motions with no balancing, so a trained policy should do better.
 
-**Hand check.** Standing on one foot, the hip holds up everything except that leg: about 0.31 kg, 2.2 cm to the side. That is 0.31 x 2.2 = 0.7 kg·cm, a third of stall.
+| Test in MuJoCo at 400 g | Result |
+| --- | --- |
+| Walk for 20 seconds | 73 cm, about 4 cm/s |
+| Turn on the spot for 15 seconds | About 155 to 175 degrees, no wheels or twist joint needed |
+| Average hip load (RMS) | 0.8 kg·cm |
+| Servo stall strength | [2.3 kg·cm](https://aifitlab.com/products/feetech-scs0009-servo-motor) |
 
-**Simulation check.** A physics model in MuJoCo waddled for 20 seconds and moved 62 cm, about 3 cm/s.
+- The motion fell at 440 g on normal grip, and on very grippy floor at 360 g and above.
+- Hip load is slightly above the servo’s 0.7 kg·cm continuous rating. The hips may run warm on long walks, so firmware should watch their temperature or load.
+- The model leaves out gear slack and uses estimated servo friction.
 
-| Joint | Average load (RMS) | Near-peak load (99th percentile) |
-| --- | --- | --- |
-| Hip roll | 0.7 kg·cm | 1.5 kg·cm |
-| Hip pitch | 0.9 kg·cm | 2.0 kg·cm |
-| Ankle pitch | 0.4 kg·cm | 1.0 kg·cm |
+## Battery life
 
-- It still walked with servos at 60% of their rated strength, and fell at 45%.
-- With the same fixed motion it fell at 420 g and above on normal floor grip, and on very grippy floor at 360 g. A fixed motion cannot react, which is the job of the trained policy.
-- The model has no gear slack and uses estimated servo friction. It shows the layout can work, not that the real robot will.
-- Without a hip twist joint, turning has to come from uneven steps. That is untested.
+The 1100 mAh battery should last about 25 minutes of non-stop walking, and 30 minutes or more with pauses to listen and look. This assumes about 16 W while walking, and is an estimate until we measure it.
 
-| Servo | Price each | Verdict |
-| --- | --- | --- |
-| MG90S hobby servo | [3.50 CAD](https://polarparts.ca/products/mayatech-mg90s-metal-gear-servo) | Chosen. Strong enough, but does not report its angle |
-| Feetech SCS0009 smart servo | [31.60 CAD, or 96.15 for five](https://polarparts.ca/products/feetech-scs0009-serial-bus-micro-servo-2-3-kg-cm) | Similar strength, reports angle and load, takes the total to about 260 CAD |
-| Feetech HD-1910, used in Microduck replicas | [29 USD](https://aifitlab.com/products/feetech-hd1910-servo-motor) | Far stronger than needed, about 250 CAD for six |
+The battery gives 7.4 V and the servos want 6 V, so a buck converter on your PCB steps it down. If all six servos stall at once they could draw about 6 A, more than the 5 A converter allows. Capacitors and a firmware limit should cover this, and it needs a bench test.
 
-**What the cheap servo costs you.** Training works best when the robot knows its real joint angles. Each MG90S has a small angle sensor inside, so we solder a wire to it and read it ourselves. Reading it directly [makes servos twitch](https://hackaday.io/project/205079-tny-360-high-speed-closed-loop-quadruped-platform/log/247361-the-twitchy-leg-syndrome-and-the-op-amp-solution), so an op-amp buffer sits in between. If that proves too fiddly, the policy can run on the tilt sensor and its own past commands.
+## Parts list for the recommended build
 
-## Electronics and power
+Prices are in CAD from seller pages viewed on 2026-12-31. Some were saved copies, so check price and stock before ordering.
 
-One small microcontroller does everything, which saves the cost and weight of a Linux computer.
-
-![Electronics block diagram](electronics.png)
-
-2S LiPo battery · 7.4 V, 550 mAh\
-Your power PCB · switch, 6 V buck, 5 V feed\
-Optional servos · head tilt, two flippers\
-MPU-6050 IMU · tilt and turn rate\
-ESP32-S3 · runs the walking policy\
-Six leg servos · three per leg\
-Joint angle taps · op-amp buffers into the ADC
-
-- **Brain, ESP32-S3:** The walking policy is a small neural network of roughly 10,000 numbers. Running it 50 times a second is about half a million multiplications, a light load for this chip. Training happens on a computer beforehand, not on the robot.
-- **Balance sensor, MPU-6050:** It measures tilt and turn rate, like your inner ear. It is an old part, but cheap and well documented.
-- **Battery, 2S LiPo:** Two cells in series give 7.4 V. The servos want 6 V, so a buck converter steps it down efficiently.
-- **Run time:** Expect roughly 10 to 15 minutes, assuming the servos average 2 A. This is an estimate until we measure it.
-- **Your PCB:** It joins the parts: power switch, buck converter, servo plugs, op-amp buffers, and sockets for the ESP32 and IMU. Buying those two as ready-made boards keeps soldering easy and avoids assembly fees.
-- **Weak spot:** All six servos stalling at once could exceed the 5 A converter. Large capacitors and a firmware limit on sudden moves should cover this, and it needs a bench test.
-
-## Parts list
-
-The walking penguin comes to about 160 CAD, leaving about 40 CAD spare. Prices are in CAD from seller pages viewed on 2026-12-31. Some of those pages were saved copies, so check stock and price before ordering.
-
-| Part | Qty | Cost (CAD) | Basis |
+| Part | Qty | Cost (CAD) | Source |
 | --- | --- | --- | --- |
-| MG90S 180° servo, two are spares | 8 | 28.00 | [Polar Parts](https://polarparts.ca/products/mayatech-mg90s-metal-gear-servo) |
-| ESP32-S3-DevKitC-1 | 1 | 15.87 | [Polar Parts](https://polarparts.ca/shop/esp32-boards-canada) |
-| MPU-6050 module | 1 | 4.88 | [Polar Parts](https://polarparts.ca/categories/sensors) |
+| Feetech SCS0009 servo, pack of 5 plus 1 | 6 | 127.75 | [Polar Parts](https://polarparts.ca/products/feetech-scs0009-serial-bus-micro-servo-2-3-kg-cm) |
+| XIAO ESP32S3 Sense, head board with camera and microphone | 1 | 22.20 | [DigiKey](https://www.digikey.ca/en/products/detail/seeed-technology-co-ltd/113991115/18724504) |
+| XIAO ESP32S3, body board | 1 | 11.96 | [DigiKey](https://www.digikey.ca/en/products/detail/seeed-technology-co-ltd/113991114/19285530) |
+| MPU-6050 balance sensor | 1 | 4.88 | [Polar Parts](https://polarparts.ca/categories/sensors) |
 | XL4015 5 A buck converter | 1 | 8.03 | [Polar Parts](https://polarparts.ca/shop/buck-converters-canada) |
-| Tattu 2S 550 mAh battery | 1 | 13.47 | [Rotorgeeks](https://rotorgeeks.com/batteries-chargers/gnb-4s-850mah-w-xt30?limit=100) |
-| HotRC B3 balance charger | 1 | 13.65 | [Rotorgeeks](https://rotorgeeks.com/batteries-chargers/gnb-4s-850mah-w-xt30?limit=100) |
-| Op-amps, capacitors, plugs, switch, screws | 1 set | 25.00 | Allowance |
-| Five custom PCBs, delivered | 1 order | 12.00 | Allowance, see below |
-| Delivery from the two shops |  | 25.00 | Allowance |
-| BC sales taxes at 12% |  | 13.07 | Estimate, shop items only |
-| **Total** |  | **158.97** |  |
+| 2S 1100 mAh LiPo battery | 1 | 22.30 | [Rotorgeeks](https://rotorgeeks.com/gnb-2s-1100mah-130c-xt60) |
+| Balance charger | 1 | 13.65 | [Rotorgeeks](https://rotorgeeks.com/batteries-chargers/gnb-4s-850mah-w-xt30?limit=100) |
+| MAX98357A amplifier | 1 | 10.19 | [Polar Parts](https://polarparts.ca/products/max98357a-i2s-3w-class-d-amplifier-breakout) |
+| Small speaker | 1 | 6.00 | Allowance |
+| Capacitors, plugs, switch, screws | 1 set | 20.00 | Allowance |
+| BC sales taxes at 12% |  | 29.64 | Estimate on the items above |
+| Five custom PCBs, delivered | 1 order | 12.00 | Allowance |
+| Delivery from three shops |  | 40.00 | Allowance |
+| 3D printing |  | 45.00 | Estimate, see below |
+| **Total** |  | **373.60** |  |
 
-- **PCB:** In June 2025, a Canadian buyer paid [1.50 USD shipping on an order of about 10 CAD](https://forum.kicad.info/t/alternatives-to-jlcpcb-or-pcbway-for-canadian-hobbyist/61624?page=2) from JLCPCB. Staying under [20 CAD](https://jlcpcb.com/help/article/customs,-duties-and-taxes) also avoids import tax.
-- **Faster servos:** [BC Robotics](https://bc-robotics.com/shop/micro-servo-high-torque-metal-gear/) sells the MG90S for 7.95 CAD and ships from Canada. Polar Parts ships from overseas suppliers. Switching adds about 40 CAD and uses up the spare budget.
+- **Lean build:** Swap in eight MG90S servos at [3.50 each](https://polarparts.ca/products/mayatech-mg90s-metal-gear-servo), a larger ESP32-S3 board and op-amps. The total becomes about 270 CAD.
+- **Printing:** Richmond Public Library charges [10 cents a gram, 2 dollars per job and 1 dollar an hour](https://www.yourlibrary.ca/launchpad/3d-printing/). The 45 CAD assumes about 220 g with supports, 18 hours and three jobs.
+- **Distance sensor, optional:** A VL53L1X is [9.16 CAD](https://polarparts.ca/categories/sensors) and helps it stop before walls.
+- **Not included:** Soldering iron, multimeter and spare servos.
 
-### Optional extras
+## First tests
 
-| Extra | Servos | Added cost with tax (CAD) | Why it is easy |
-| --- | --- | --- | --- |
-| Head tilt | 1 MG90S | about 4 | The head turns close to its own centre of mass |
-| Flapping flippers | 2 SG90 | about 6 | Flippers weigh only a few grams |
-| **Both** | **3** | **about 10** | **Total becomes about 170 CAD** |
-
-## Assumptions and first tests
-
-The parts list assumes you already have a soldering iron, a multimeter, a USB cable and a computer for training. A basic iron and multimeter would come out of the 40 CAD spare.
-
-1. **Test one servo first.** Solder in the angle wire and op-amp, then check that it reads cleanly without twitching.
-2. **Test the power.** Run six servos together from the battery and watch for voltage dips and heat.
-3. **Weigh everything.** If the total passes 360 g, slim the printed body before adding extras.
-4. **Train for the real world.** Vary weight, floor grip, servo strength and gear slack in simulation, so the policy copes with cheap parts.
+1. Run both boards together with voice, video and Wi-Fi, and confirm the walking loop never misses a beat.
+2. Drive six servos from the battery and watch for voltage dips and heat.
+3. Record speech while the servos move. If motor noise drowns it out, the penguin stops to listen.
+4. Weigh every part, and slim the shell if the total passes 420 g.
 
 LiPo batteries can catch fire if damaged or overcharged. Use the balance charger, stay nearby while charging, and stop using a swollen pack.

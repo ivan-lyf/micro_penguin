@@ -38,7 +38,7 @@ def run(p,T=8,**k):
         up=1-2*(d.qpos[4]**2+d.qpos[5]**2)
         if up<.6 or d.qpos[2]<.03: ok=False;break
     return d.time,d.qpos[0],d.qpos[1],np.array(tq),ok,f,m,d
-def cost(p,mass=(.36,.43)):
+def cost(p,mass=(.36,.39,.42)):
     c=0
     for ms in mass:
         t,x,y,tq,ok,f,*_=run(p,mass=ms)
@@ -49,7 +49,7 @@ if __name__=="__main__":
     best=None
     with mp.Pool(4) as pool:
         for seed in range(4):
-            es=cma.CMAEvolutionStrategy([0]*9,.7,dict(maxiter=110,popsize=16,seed=seed+1,verbose=-9))
+            es=cma.CMAEvolutionStrategy([0]*9,.7,dict(maxiter=80,popsize=16,seed=seed+1,verbose=-9))
             while not es.stop():
                 X=es.ask();es.tell(X,pool.map(cost,X))
             r=es.result
