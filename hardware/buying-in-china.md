@@ -25,7 +25,7 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 | 3D printing, about 172 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
 | **Total** | | | | **about 335** | |
 
-Allow up to about 400 CAD, which should also cover a small DigiKey order for the two board parts below, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
+Allow up to about 400 CAD, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
 
 **Don't assume that every shop in China is cheaper.** One [web shop](https://www.juxitech.com/products/feetech-scs0009-serial-bus-servo) asks 112 CNY for this servo, about 24 CAD. The Canadian ten-pack is 17.88 CAD each before tax, so skip any offer above about 90 CNY.
 
@@ -43,7 +43,7 @@ Allow up to about 400 CAD, which should also cover a small DigiKey order for the
 ## Board and printing
 
 - **Board:** JLC, known in China as 嘉立创, gives [two free coupons a month](https://www.jlc.com/portal/server_guide_65083.html), each for five boards of up to 6 layers and at most 10 x 10 cm. This board is 84 x 58 mm. A new account may only get the coupon for boards drawn in its own EasyEDA program, so plan to pay. The rules don't say whether foreign accounts qualify.
-- **Two board parts may need another shop:** the coil SRP7028A-6R8M had no LCSC listing, and the switch PCM12SMTR was out of stock there on 2026-12-29. DigiKey sells both. The board guide says how to fit another switch.
+- **Two board parts need a substitute at LCSC,** both approved in [board-parts.csv](pcb/board-parts.csv): coil SRP7028A-8R2M (C2041815), and switch MSK12C02 (C431540 or C431541). Buy two or three spare switches. Only about 75 of the coil were in stock when checked, so look again before ordering.
 - **Factory soldering:** estimated at 60 to 75 USD before parts, so it isn't in this plan.
 - **Printing:** JLC lists PLA in more than ten colours, from [about 2 CNY per piece](https://www.jlc-3dp.cn/technicalColumnsDetails/61834.html), accurate to 0.3 mm. Some gaps in the body are that small, so print one hip joint first and try a real servo in it.
 
