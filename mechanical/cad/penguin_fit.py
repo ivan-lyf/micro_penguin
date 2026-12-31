@@ -235,7 +235,7 @@ hol=np.minimum(hol,np.maximum(box(G,(UB[0],58,UB[1]),(15,24,10),2.5),hatch*0+40-
 # the switch slider: a plate inside the shell, a knob through the slot, and a fork around the board's tiny lever
 fl=np.maximum(np.maximum(rng(body,-P['wall']-1.6,-P['wall']-.3),np.maximum(np.abs(X-SX)-6.4,np.abs(Z-95.3)-3.7)),-Y)
 kn=np.maximum(box(G,(SX,50,95.3),(4.2,14,3.4),.5),np.maximum(-(body+P['wall']+1),body-1.6))
-fk=np.maximum(np.maximum(box(G,(SX,47.5,95.3),(5.2,14,3.4)),body+P['wall']+.4),-box(G,(SX,40,95.3),(2.4,6,9)))
+fk=np.maximum(np.maximum(box(G,(SX,47.3,95.2),(5.6,14.3,3.6)),body+P['wall']+.4),-box(G,(SX,40,95.2),(2.0,6,9)))     # reaches to 0.15 mm from the board edge; the lever sticks out about 0.9 mm
 P1['switch slider']=(np.minimum(np.minimum(fl,kn),fk),'F28C28')
 bd=np.minimum(P1['body'][0],np.maximum(np.maximum(add,body+.3),hatch*-1+g+1.5)); bd=np.maximum(bd,-hol)
 zb=P['neck_z']+.8; br=np.minimum(box(G,(0,.5,zb),(25,92,2)),box(G,(0,so,zb),(80,14,2)))
@@ -305,9 +305,9 @@ for k,(d,c) in P1.items():
 ov={}
 B={k:box(G,c,z) for k,(c,z) in parts.items() if k not in SV}; B.update({k:servo(k) for k in SV})
 bu=lambda x0,x1,y0,y1,h0,h1:box(G,((x0+x1)/2-42,40-(y0+y1)/2,93.8+(h0+h1)/2),(x1-x0,y1-y0,h1-h0))    # board coordinates: x from its left edge, y from its back edge, h above its top
-bd_=[np.maximum(bu(0,84,0,58,-4.6,0),(np.abs(X)+np.abs(Y-11)-61)/1.41),bu(17,34.8,.4,21.4,0,16),bu(37.6,41,-1.6,6,0,3),bu(9.3,15.8,9.3,15.9,0,12),bu(44.1,52.3,.8,9,0,12),bu(49.9,56.5,43.8,50.4,0,12),bu(13.2,24.2,48.5,58,0,11),
+bd_=[np.maximum(bu(0,84,0,58,-4.6,0),(np.abs(X)+np.abs(Y-11)-61)/1.41),bu(17,34.8,.4,21.4,0,16),bu(37.6,41,-.9,6,0,1.4),bu(9.3,15.8,9.3,15.9,0,12),bu(44.1,52.3,.8,9,0,12),bu(49.9,56.5,43.8,50.4,0,12),bu(13.2,24.2,48.5,58,0,11),
   bu(27.6,46,52.4,58,0,16),bu(46.6,62,52,58.2,0,16),bu(62.8,73,52,58.2,0,16),bu(41.4,51.8,10,23.1,0,16),bu(57,67.4,42.9,48.6,0,11.3),bu(31,76,2,38,0,11)]
-bd_+=[bu(a,b,y-5.1,y+5.1,0,7) for y in(16.9,27.9,38.8) for a,b in((-1.2,7),(77,85.2))]; B['main board']=np.min(np.broadcast_arrays(*bd_),0)
+bd_+=[bu(a,b,y-5.1,y+5.1,0,7) for y in(19.4,30.4,41.3) for a,b in((-5.2,7),(77,89.2))]; B['main board']=np.min(np.broadcast_arrays(*bd_),0)
 B['brain USB plug']=bu(19.4,32.4,-30,.2,10.3,17.3)
 B['battery plug room']=box(G,(-23.3,-29,99.3),(11,22,11)); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
 for p_,q_ in itertools.combinations(allp,2):

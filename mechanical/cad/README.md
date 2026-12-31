@@ -41,9 +41,9 @@ Checked against the finished board layout (revision A), using boxes for its tall
 | --- | --- |
 | Tall parts and upright plugs | Nothing collides. The tightest gap is about 1 mm, between the head servo's plug and the left flipper servo |
 | Head cable | Comes down through the front window of the neck bridge, right above its plug |
-| Leg servo plugs | Room outside the board edge, on each side: about 5 mm at the back plug, 10 mm at the middle one, 12 mm at the front one. **The back one is probably too tight to plug in once the board is inside** |
+| Leg servo plugs | Room from the board edge to the shell, on each side: 6 to 8 mm at the back plug, about 11 mm at the middle one, 12 mm at the front one. A fitted plug should stick out about 3 to 5 mm (estimate). **Plug in the back pair before the board goes into the body.** The other two pairs should have room to plug in afterwards |
 | Brain's USB port, for programming | 15 x 10 mm opening in the back |
-| Power switch | A small printed slider in the back moves the board's own switch |
+| Power switch | A small printed slider in the back moves the board's own switch. The switch lever only sticks out about 0.9 mm, so the slider's fork may need a small adjustment after a test print |
 
 The board's left edge, seen from above with its back edge at the top, is on the penguin's **right**.
 
@@ -90,7 +90,8 @@ The penguin tips over when its motors are off, because its soles are rounded. `l
 - Each leg opens like a clamshell, so both of its servos can be fitted.
 - Every joint has a small printed adapter between the servo horn and the body. When a real horn has been measured, only the adapter changes.
 - The other side of each hip and ankle turns on a small bearing.
-- The frame with the board and battery drops into the body from above, and the neck bridge closes it.
+- The frame with the board and battery drops into the body from above, and the neck bridge closes it. Plug the two back leg servos into the board first; with those plugs fitted, about 1 mm is left at the tightest point on the way in.
+- Lead the head servo's wires towards the middle, away from the flipper servo.
 - The speaker (28 mm round, up to 6 mm deep) clips behind the beak, so the sound comes out of the mouth.
 - The belly hatch has a tab at the top and magnets at the bottom, so the battery can be replaced.
 
