@@ -4,7 +4,7 @@ import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
 P=dict(lim_roll=20, lim_pitch=(-75,30), lim_ankle=45, flip_range=(-100,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
   height=210, raised=6, # the body was drawn for 210 mm; the hip servos lift it by 6 mm. All sums below are in body coordinates, where the floor is at -6
-  wall=0.8, wall_head=0.8, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6,      # ankle axis is 18.5 above the floor
+  wall=1.2, wall_head=1.0, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6,      # ankle axis is 18.5 above the floor
   foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=78, flip_gap=58.3, flip_wall=99, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
   ear_mid=4.85, ear_t=1.6, hole=14.25, tip=15.7, # along the shaft from the case centre: ear plane, shaft tip; screw holes +-14.25 along the case
@@ -76,7 +76,7 @@ def disc_holes(q,up):             # four screws, room for the shaft end, and a g
     d=np.minimum(d,g_)
     for a,b in q4: d=np.minimum(d,cyl(q,0,(0,a,b),P['m2'],-40,40))
     return d
-def notch(q): return bb(q,(-15,-11),(-10.6,10.6),(2.5,14.5))          # the two servo plugs and their wires, on the inner side
+def notch(q): return bb(q,(-15,-11),(-9.2,9.2),(2.5,14.5))          # the two servo plugs and their wires, on the inner side
 def case_holes(q,k): return np.minimum.reduce([cyl(q,k,(0,t*P['hd_side'],P['hd_up']) if k==0 else (t*P['hd_side'],0,P['hd_up']),P['m2'],-40,40) for t in(-1,1)])
 def loc(p,s,z): return [s*(p[0]-s*HX),p[1],p[2]-z]
 def leg(p,s,holes=False):         # the shin: a sleeve over the ankle servo and two arms up to the hip pitch discs
@@ -184,6 +184,7 @@ shell=np.maximum(body,-inner); hs=np.clip((np.abs(G[0])-28)/14,0,1); hem=P['bott
 rep['shell_removed_pct']=round(100*float(((shell<0)&(keep>0)).sum()/(shell<0).sum()),1)
 rep['removed_top_z']=round(float((G[2]+0*shell)[(shell<0)&(keep>0)].max()),1)
 shell=np.maximum(shell,keep)
+shell=np.maximum(shell,-np.minimum.reduce([servo('flipper servo R',.3),servo('flipper servo L',.3)]+[box(G,parts[k][0],[v+.6 for v in parts[k][1]]) for k in('head board',)]))   # slightly thinner where a part sits close
 g=P['gap']; X,Y,Z=G; fr=(Y+.05*S); F=face(u[0],u[2])*S; BE=belly(u[0],u[2])*S
 hatch=np.maximum(BE,fr); mask=np.maximum(F,fr)
 eye=lambda s:np.sqrt((X-s*.245*S)**2+(Z-ez)**2)-.112*S
@@ -226,7 +227,8 @@ pil=None; BH=[(sx*33.5,11+sy*20.5) for sx in(-1,1) for sy in(-1,1)]; TG=[(sx*36.
 for bx,by in BH: fr_=np.minimum(fr_,cyl(G,2,(bx,by,0),3.3,86.7,92.2))
 for s in(-1,1):                   # each hip roll servo hangs from a plate behind it, tied to the deck by a wall and a shelf
     q=[s*G[0]-HX,G[1],G[2]-HZ]; yb=13.3+HF_+11.5+.2
-    pl=bb(q,(-11.7,10.6),(yb,yb+2.3),(-9.5,30.7)); wl=bb(q,(-11.7,-10.3),(17,yb+2.3),(8,30.7)); sh=bb(q,(-11.7,10.6),(16.6,yb+2.3),(24.8,26.2)); fr0=bb(q,(-11.7,10.6),(16.6,18),(24.8,30.7)); dk=bb(q,(-11.7,10.6),(34,yb+2.3),(29.1,30.7))
+    pl=bb(q,(-11.7,10.6),(yb,yb+2.3),(-9.5,30.7)); wl=bb(q,(-11.7,-10.3),(17,yb+2.3),(8,30.7)); sh=bb(q,(-11.7,10.6),(16.6,yb+2.3),(24.6,26.4))      # the servo pushes up against this shelf when a foot lands
+    fr0=bb(q,(-11.7,10.6),(16.6,18),(24.8,30.7)); dk=bb(q,(-11.7,10.6),(34,yb+2.3),(29.1,30.7))
     fr_=np.minimum.reduce(np.broadcast_arrays(fr_,pl,wl,sh,fr0,dk)); hl=np.minimum.reduce([cyl(q,1,(t*P['hd_side'],0,z),P['m2'],20,60) for t in(-1,1) for z in(P['hd_up'],P['hd_low'])]+[cyl(q,1,(0,0,0),8.6,20,60),bb(q,(-10.4,10.6),(30,60),(2.5,14.5))]); fr_=np.maximum(fr_,-hl)
 c,z=parts['battery']; q=box(G,c,[v+1 for v in z]); fr_=np.minimum(fr_,np.maximum(np.maximum(q-1.0,-q),Z-(c[2]+2)))
 for bx,by in BH: fr_=np.maximum(fr_,-cyl(G,2,(bx,by,0),P['insert'],88,99))

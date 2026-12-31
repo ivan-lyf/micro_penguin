@@ -11,8 +11,8 @@
 | Leg servos | Six Feetech HD-1910-C001. The hip pitch servo sits in the hip and points up |
 | Head and flipper servos | Three Feetech SCS0009 |
 | Height | about 216 mm with the tuft, 6 mm taller than before |
-| Printed parts | about 135 to 145 g in ABS, assuming 25% fill in the thick parts |
-| Whole robot | about 432 to 441 g, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
+| Printed parts | about 152 g in ABS, assuming 25% fill in the thick parts |
+| Whole robot | about 446 g, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
 | Collisions | None between parts at rest |
 
 ## Sizes and weights for simulation
@@ -30,9 +30,9 @@ Millimetres and grams. Heights are from the hip roll axis, up is plus. "Forward"
 
 | Part, standing straight | Weight | Balance point: height | Balance point: forward |
 | --- | --- | --- | --- |
-| Trunk, with hip roll and flipper servos, battery and boards | 198 | +28.4 | -3.1 |
+| Trunk, with hip roll and flipper servos, battery and boards | 206 | +28.6 | -3.3 |
 | Wires and screws, spread through the robot | 25 | | |
-| Head, with its servo, speaker and head board | 65 | +89.6 | 11.3 |
+| Head, with its servo, speaker and head board | 68 | +90 | 10 |
 | Each flipper | 9.4 | +22.6 | 0 |
 | Each hip bracket, with hip pitch servo | 25.3 | +8.0 | -1.1 |
 | Each shin, with ankle servo | 27.3 | -34.3 | 0 |
@@ -58,6 +58,19 @@ Degrees. The first column of numbers fits the model as drawn, with a gap of at l
 | Head, left and right | 45 | Seam shape | |
 
 The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 70 mm from the shoulder. The flippers are solid arms, and each hub turns inside a thick ring in the shell, so the small servo does not carry the load alone. That ring has not been load tested. The shoulder is 118 mm above the floor when standing.
+
+## Strength, on paper
+
+Simple beam sums on the model, for ABS. ABS prints break at roughly 30 to 40 MPa along the layers and clearly less across them, so how a part is laid down in the printer matters. **Nothing has been load tested.** Loads come from the simulated moves.
+
+| Part | Load used | Highest stress |
+| --- | --- | --- |
+| Flipper, bending | 13 N on the tip, three times the robot's weight | about 9 MPa. Print it lying flat |
+| Flipper hub, thin part around the servo disc | the same | about 10 MPa from bending, more with twist. Its cap must be glued in |
+| Hip bracket, back plate | 40 N on one foot, a guess at the short landing peak | about 20 MPa. The weakest leg part, so print it with its back plate flat on the bed, completely filled |
+| Shell | a hard knock on one point | Not reliable to calculate. Body thickened from 0.8 to 1.2 mm and head to 1.0 mm |
+
+A backflip landing has not been worked out. Falls from standing height can be harder than these loads. Test one hip bracket, one flipper and one shell piece before printing everything.
 
 ## The leg servo
 
@@ -88,7 +101,7 @@ The board's left edge, seen from above with its back edge at the top, is on the 
 - Ivan's choice of servo, and one real servo of each kind to measure.
 - The travel needed to stand up, sit and backflip.
 - Whether the camera's short cable reaches the eye. Each eye has a seat for a clear disc, 10 mm across and 1 mm thick. The camera looks through the right one.
-- Whether the 0.8 mm shell is strong enough. This body was not designed for jumping or falls.
+- Whether the body survives real falls. See the strength table below: only sums so far.
 - Where the leg wires run, with their splices.
 
 ## Rebuild it

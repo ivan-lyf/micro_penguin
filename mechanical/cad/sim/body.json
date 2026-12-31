@@ -3,19 +3,19 @@
  "pieces": [
   {
    "name": "torso",
-   "mass": 0.206611,
+   "mass": 0.215669,
    "centre": [
-    -0.003226,
+    -0.003295,
     9e-06,
-    0.028697
+    0.028579
    ],
    "inertia": [
-    0.00022446,
-    0.00022327,
-    0.0003026,
-    4.701e-08,
-    -1.1826e-05,
-    2.1601e-08
+    0.00024256,
+    0.00024028,
+    0.00033003,
+    9.5964e-08,
+    -1.3179e-05,
+    -5.4368e-08
    ],
    "meshes": [
     "torso.stl",
@@ -38,7 +38,7 @@
     "torso_17.stl"
    ],
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 47.2,
+    "printed, from the 3D model, not weighed": 56.3,
     "wires and screws, guess": 9,
     "battery: shop listing": 46,
     "main board: estimate": 31,
@@ -49,19 +49,19 @@
   },
   {
    "name": "head",
-   "mass": 0.067061,
+   "mass": 0.070863,
    "centre": [
-    0.010923,
-    -0.001987,
-    0.089331
+    0.010243,
+    -0.001836,
+    0.089957
    ],
    "inertia": [
-    5.2724e-05,
-    6.0186e-05,
-    7.1303e-05,
-    1.7183e-06,
-    2.1784e-06,
-    1.2117e-06
+    5.9677e-05,
+    6.651e-05,
+    8.0142e-05,
+    1.7902e-06,
+    2.6347e-06,
+    1.1487e-06
    ],
    "meshes": [
     "head.stl",
@@ -87,7 +87,7 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 31.9,
+    "printed, from the 3D model, not weighed": 35.7,
     "wires and screws, guess": 3,
     "servo: datasheet": 13.2,
     "speaker: estimate": 12,
@@ -97,19 +97,19 @@
   },
   {
    "name": "left_flipper",
-   "mass": 0.009462,
+   "mass": 0.009579,
    "centre": [
-    -0.0,
-    0.076407,
-    0.025469
+    0.0,
+    0.076488,
+    0.025319
    ],
    "inertia": [
-    5.1945e-06,
-    4.3262e-06,
-    1.7075e-06,
-    -1.1693e-09,
-    2.3936e-09,
-    2.0923e-06
+    5.2208e-06,
+    4.3622e-06,
+    1.7291e-06,
+    -7.245e-12,
+    1.2373e-11,
+    2.1033e-06
    ],
    "meshes": [
     "left_flipper.stl"
@@ -133,25 +133,25 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 9.0,
+    "printed, from the 3D model, not weighed": 9.1,
     "wires and screws, guess": 0.5
    }
   },
   {
    "name": "right_flipper",
-   "mass": 0.00952,
+   "mass": 0.00958,
    "centre": [
-    -2e-06,
-    -0.07628,
-    0.025666
+    -0.0,
+    -0.076488,
+    0.025319
    ],
    "inertia": [
-    5.2583e-06,
-    4.3711e-06,
-    1.7284e-06,
-    -7.5718e-11,
-    -2.6641e-10,
-    -2.1217e-06
+    5.2209e-06,
+    4.3622e-06,
+    1.7292e-06,
+    -1.5558e-11,
+    -9.0089e-12,
+    -2.1033e-06
    ],
    "meshes": [
     "right_flipper.stl"
@@ -175,25 +175,25 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 9.0,
+    "printed, from the 3D model, not weighed": 9.1,
     "wires and screws, guess": 0.5
    }
   },
   {
    "name": "left_hip",
-   "mass": 0.026754,
+   "mass": 0.026662,
    "centre": [
-    -0.000786,
-    0.022115,
-    0.007921
+    -0.000807,
+    0.022039,
+    0.007902
    ],
    "inertia": [
-    3.9745e-06,
-    3.6517e-06,
-    2.4559e-06,
-    4.2272e-10,
-    -1.5344e-08,
-    -2.3398e-08
+    3.9365e-06,
+    3.637e-06,
+    2.4345e-06,
+    -9.7991e-10,
+    -5.8091e-09,
+    -5.2958e-09
    ],
    "meshes": [
     "left_hip.stl"
@@ -217,26 +217,26 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 2.8,
+    "printed, from the 3D model, not weighed": 2.7,
     "wires and screws, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
   {
    "name": "left_shank",
-   "mass": 0.029194,
+   "mass": 0.028965,
    "centre": [
-    -5e-06,
-    0.02203,
-    -0.03412
+    -0.0,
+    0.022033,
+    -0.034273
    ],
    "inertia": [
-    6.3726e-06,
-    5.6351e-06,
-    3.0059e-06,
-    2.3106e-10,
-    2.0138e-09,
-    4.5361e-08
+    6.2115e-06,
+    5.5119e-06,
+    2.9495e-06,
+    -4.3353e-14,
+    -2.7938e-12,
+    -1.663e-09
    ],
    "meshes": [
     "left_shank.stl",
@@ -262,26 +262,26 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 5.2,
+    "printed, from the 3D model, not weighed": 5.0,
     "wires and screws, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
   {
    "name": "left_foot",
-   "mass": 0.014702,
+   "mass": 0.014463,
    "centre": [
-    0.007669,
-    0.021812,
-    -0.05337
+    0.007701,
+    0.022004,
+    -0.053388
    ],
    "inertia": [
-    2.4276e-06,
-    5.3698e-06,
-    6.7765e-06,
-    -2.2272e-08,
-    -1.3274e-08,
-    1.0875e-08
+    2.3757e-06,
+    5.355e-06,
+    6.739e-06,
+    2.0149e-10,
+    -1.8066e-08,
+    2.7277e-12
    ],
    "meshes": [
     "left_foot.stl",
@@ -307,25 +307,25 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 13.7,
+    "printed, from the 3D model, not weighed": 13.5,
     "wires and screws, guess": 1
    }
   },
   {
    "name": "right_hip",
-   "mass": 0.026731,
+   "mass": 0.026662,
    "centre": [
-    -0.000788,
-    -0.021971,
-    0.007916
+    -0.000807,
+    -0.022039,
+    0.007902
    ],
    "inertia": [
-    3.9711e-06,
-    3.6506e-06,
-    2.4526e-06,
-    6.7446e-09,
-    -1.5066e-08,
-    -9.7292e-09
+    3.9365e-06,
+    3.637e-06,
+    2.4345e-06,
+    9.7809e-10,
+    -5.8089e-09,
+    5.3026e-09
    ],
    "meshes": [
     "right_hip.stl"
@@ -356,19 +356,19 @@
   },
   {
    "name": "right_shank",
-   "mass": 0.02905,
+   "mass": 0.028965,
    "centre": [
-    -7e-06,
-    -0.022018,
-    -0.034241
+    -0.0,
+    -0.022033,
+    -0.034273
    ],
    "inertia": [
-    6.2314e-06,
-    5.5218e-06,
-    2.9678e-06,
-    1.8724e-11,
-    2.2303e-09,
-    -2.8855e-09
+    6.2115e-06,
+    5.5119e-06,
+    2.9495e-06,
+    1.8354e-13,
+    -2.8413e-12,
+    1.6042e-09
    ],
    "meshes": [
     "right_shank.stl",
@@ -394,26 +394,26 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 5.1,
+    "printed, from the 3D model, not weighed": 5.0,
     "wires and screws, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
   {
    "name": "right_foot",
-   "mass": 0.014519,
+   "mass": 0.014463,
    "centre": [
-    0.007771,
-    -0.022029,
-    -0.053418
+    0.007701,
+    -0.022005,
+    -0.053388
    ],
    "inertia": [
-    2.3772e-06,
-    5.3425e-06,
-    6.7128e-06,
-    -4.4033e-09,
-    -1.7977e-08,
-    -4.2638e-10
+    2.3757e-06,
+    5.355e-06,
+    6.739e-06,
+    -1.5298e-10,
+    -1.8066e-08,
+    -2.0505e-10
    ],
    "meshes": [
     "right_foot.stl",
