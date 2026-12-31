@@ -1,6 +1,6 @@
 # Parts list
 
-**Draft. Do not order yet.** The servo is a provisional choice until [one has been tested](../firmware/tools/servo_test/README.md). The circuit board and the printed body also still have to pass their fit checks against these parts.
+**Draft. Do not order yet.** **The leg servo may change:** the stronger Feetech HD-1910-C001 is proposed for the six leg joints, with the SCS0009 kept for the head and flippers. It is not confirmed, so the prices and tables below still describe nine SCS0009. The decision waits until [one HD-1910 has been tested](../firmware/tools/servo_test/README.md). The circuit board and the printed body also still have to pass their fit checks against these parts.
 
 The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. Bought in Canada, the planned total is now **511 CAD, over the limit**, because the finished board costs more than first planned. About 210 CAD of that is estimates rather than quoted prices. The biggest possible saving is the servos: Seeed Studio lists them about 49 CAD cheaper for ten, before delivery, which is not checked.
 

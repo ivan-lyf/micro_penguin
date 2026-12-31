@@ -1,15 +1,16 @@
-# Test one servo before buying nine
+# Test one leg servo before buying the rest
 
-One Feetech SCS0009 answers six questions that no web page could. Allow two to three hours.
+The Feetech HD-1910-C001 is the proposed leg servo. The head and flippers would keep the smaller SCS0009. Testing one HD-1910 answers seven questions that no web page could. Allow two to three hours.
 
 | Question | Why it matters |
 | --- | --- |
-| Which end of the plug is ground? | Connecting it backwards could damage the board |
-| How big is the horn? | Nine printed adapters are made to fit it |
-| Does it overheat? | The hips work close to the servo's limit |
-| How stiff is it? | The walking simulation uses a guess of 4 N·m per radian |
-| Can it be made softer or stiffer? | A better setting may stop the rocking without new parts |
+| Which wire is ground? | Power connected backwards destroys this servo |
+| What is in the box, and how big are the output discs? | The printed legs screw onto them |
+| How stiff is it, and at which setting? | The simulated walk works best near 4 N·m per radian. A stiffer servo works harder |
 | How late does it react? | Stiffness and delay together can make the penguin rock |
+| Does the torque limit reduce the current? | The board can supply 3 A per leg, less than three stalled servos want |
+| Does it overheat? | The load used here is above the average walking load in simulation |
+| Does it answer the way we expect? | The program relies on other builders' notes, not an official table |
 
 **This guide has not been tried on real hardware.** The program builds for the chip and passed a run against a pretend servo.
 
@@ -19,38 +20,40 @@ One Feetech SCS0009 answers six questions that no web page could. Allow two to t
 
 | Buy | Use | Reused in the penguin? |
 | --- | --- | --- |
-| 1 SCS0009 (SC-0090-C001), **with horns and screws** | The servo to test. Ask the shop to confirm the horns, because some listings leave them out | Yes |
+| 1 Feetech HD-1910-C001 | The servo to test. Ask the shop if **both output discs, their screws and a cable** are included | Yes |
 | 1 Seeed XIAO ESP32S3, the **pre-soldered** version | Runs the test | Yes |
 | Holder with switch for 4 AA cells, and 4 new **alkaline** cells (about 6 V) | Powers the servo | No |
-| Small breadboard and 10 male-to-male jumper wires | Connects it all. The jumper pins also push into the servo's plug | No |
-| 2 crocodile clip leads | Join the battery holder's loose wires to jumper wires | No |
+| Small breadboard and 10 male-to-male jumper wires | Connects it all | No |
+| 5 crocodile clip leads (usually sold as a pack of 10) | Join the servo's and battery's bare wires to jumper wires | No |
 | Resistors: 47 ohm, 1k, 4.7k, one of each (a mixed pack is easiest) | Protect the servo and the XIAO | No |
-| Multimeter with **diode mode** and a **continuity beeper** | Finds the ground wire. Needed again for the circuit board | Tool |
+| Multimeter with **diode mode**, a **continuity beeper** and a **10 A current range** | Finds the ground wire and measures current. Needed again for the circuit board | Tool |
 
 | From around the house | Use |
 | --- | --- |
 | USB-C cable that carries data, not only charging | Connects the XIAO to the computer |
-| Small Phillips screwdriver, size PH0 or PH00 | The horn screw |
+| Small Phillips screwdriver, size PH0 or PH00 | The disc screws |
+| Scissors or wire strippers | Baring the ends of the servo's wires |
 | Kitchen scale | Weighing the bag |
-| Ruler, or better, calipers | Measuring the horns |
-| Stiff stick about 7 cm long, small bag, string, tape, clamp | Arm and weight |
+| Ruler, or better, calipers | Measuring the discs |
+| Stiff stick about 7 cm long, small bag, string, tape, clamp, a solid block | Arm, weight and stop |
 
-Don't use the penguin's battery. It gives up to 8.7 V, and the servo allows 7.4 V.
+Don't use the penguin's battery. A fully charged one can go above the servo's 8.4 V limit.
 
-## 1. Measure the horn and the plug
+## 1. Measure the discs and the plug
 
 Do this before connecting anything.
 
-1. Photograph the plug from both flat sides, with the wire colours showing.
-2. For each horn, measure the total length and width, the plate thickness, the height and width of the round hub, and the size and spacing of the small holes. Use millimetres.
-3. Press one horn on the shaft. It should click over the teeth and not slip.
+1. Photograph everything in the box, and the plug from both flat sides with the wire colours showing.
+2. For each output disc, measure the width, how far it sticks out, and the size and spacing of its holes. Use millimetres. The maker's 3D file suggests a 16 mm disc on both sides.
+3. Measure the servo's body and the length of its cable.
+4. Cut the plug off **one** end of the cable, so the other end still fits the servo. Bare about 8 mm of each of the three wires and keep them apart.
 
 ## 2. Find the ground wire
 
-The middle wire is power. The datasheet says ground is on one side of it and signal on the other.
+The middle wire is power. One outer wire is signal and the other is ground. **Never put battery + on an outer wire.** Plug the cable into the servo, and leave everything else disconnected.
 
 1. Set the multimeter to diode mode (the arrow symbol).
-2. Touch **red** to one outer contact and **black** to the other. Write down the number, then swap the probes.
+2. Touch **red** to one outer wire and **black** to the other. Write down the number, then swap the probes.
 3. The lower number, often 0.4 to 0.7, should appear when **red is on ground**.
 
 This is a strong hint, not proof. Compare it with your photo, and ask for a second opinion if the two readings are similar.
@@ -61,7 +64,7 @@ Keep the battery holder switched off. With the multimeter on volts, first check 
 
 | From | To |
 | --- | --- |
-| Battery + | **47 ohm resistor**, then the servo's middle wire |
+| Battery + | **47 ohm resistor**, then the servo's middle wire, using a clip lead |
 | Battery - | Servo ground, **and** XIAO GND |
 | XIAO D8 | 1k resistor, then servo signal |
 | XIAO D9 | 4.7k resistor, then servo signal |
@@ -77,10 +80,11 @@ Don't connect the battery to any pin of the XIAO except GND. USB powers the XIAO
 ## 5. First contact
 
 1. Switch the battery on and type `scan`.
-2. It should answer with a number (usually 1), a voltage, a temperature, and its **gain** and damping. Write the gain down: this is the factory setting.
-3. If it doesn't, switch off at once and feel the servo. If it is warm, stop and ask. If it is cold, check the wires and your answer in step 2.
-4. When it answers, switch off and **replace the 47 ohm resistor with a plain wire**. The resistor only protects the first try.
-5. Switch on, type `scan`, then `swing`. The servo should turn about 29 degrees each way, smoothly and without grinding.
+2. It should answer with a number (usually 1), a voltage, a temperature, a torque limit, and its **gain** and damping. Write them down: these are the factory settings. Other builders report gain 32 and damping 40.
+3. If it reports unexpected settings, switch off and stop there. The notes we relied on are wrong for your servo.
+4. If it doesn't answer, switch off at once and feel the servo. If it is warm, stop and ask. If it is cold, check the wires and your answer in step 2.
+5. When it answers, switch off and **replace the 47 ohm resistor with a plain wire**. The resistor only protects the first try.
+6. Switch on, type `scan`, then `swing`. The servo should turn about 29 degrees each way, smoothly and without grinding. From here on, the program holds the torque limit at half.
 
 ## 6. Measure the delay
 
@@ -89,11 +93,11 @@ With no arm fitted, type `delay`. Copy the line that starts with RESULT.
 ## 7. Measure the stiffness
 
 1. Clamp the servo to a table edge, with the shaft sideways.
-2. Screw a horn on, and tape or screw the stick to it so it points **level**, out over the edge.
+2. Tape or screw the stick to the output disc so it points **level**, out over the edge.
 3. Mark the stick exactly **5 cm from the centre of the shaft**.
-4. Fill the bag until it weighs **150 g** with its string.
-5. Type `stiff 150 5` and follow the instructions.
-6. Repeat three times and copy each RESULT line. One reading step is 0.3 degrees and the arm only sags about 1 degree, so the results will vary. Use the middle one.
+4. Fill the bag until it weighs **300 g** with its string.
+5. Type `stiff 300 5` and follow the instructions.
+6. Repeat three times and copy each RESULT line. The arm should sag a degree or two. Use the middle result.
 
 ## 8. Try other gains
 
@@ -101,7 +105,7 @@ The gain sets how hard the servo pushes back when it is off target. Lower is sof
 
 1. Work out four gains: a quarter, a half and three quarters of the factory gain, and the factory gain itself.
 2. Type `gain` and the first number, for example `gain 8`.
-3. Type `stiff 150 5` and copy the RESULT line. Then take the arm off, type `delay`, and copy that too.
+3. Type `stiff 300 5` and copy the RESULT line. Then take the arm off, type `delay`, and copy that too.
 4. Repeat for the other gains. If the servo buzzes or shakes, type `x` or switch the battery off, and write that down.
 
 **Check that the servo forgets the change.** This is expected, but nobody has tested it on this servo.
@@ -110,13 +114,30 @@ The gain sets how hard the servo pushes back when it is off target. Lower is sof
 2. Switch the battery off, wait 10 seconds, switch it on, and type `scan`.
 3. It should show the factory gain again. If it shows your number, the change was stored: type `gain` with the factory number, repeat the check, and report it.
 
-Leave the servo at its factory gain for the next step.
+**The gain that gives about 4 N·m per radian is the one we want.** Write it down, and set it again each time you switch the battery back on.
 
-## 9. Measure the heat
+## 9. Check the current
 
-This load is about what the datasheet says the servo can hold for a long time.
+This shows whether the torque limit protects the board's power supply. It pushes hard for one second at a time, so keep your fingers away.
 
-1. Keep the same setup. Hang the bag **just above the table or floor**, because the motor lets go if it gets hot.
+1. Switch off. Move the multimeter's red probe to its **10 A socket** and select the 10 A DC range. Put it in the battery + line, so the current flows through it.
+2. Clamp the servo firmly, with the stick resting on a solid block about 3 cm from the shaft. The block must not slide away.
+3. Switch on, type `scan`, then `push`. Copy both RESULT lines, and write down the highest number on the multimeter for each push.
+4. If the arm moves away from the block, type `flip` and try again.
+5. **Move the red probe back to its normal socket.** Measuring a battery's voltage with it in the 10 A socket makes a short circuit.
+
+| Current at limit 500 | Meaning |
+| --- | --- |
+| About 1 A or less, and clearly lower at 250 | The board can power three of them per leg |
+| More than 1 A, or the same at both limits | Report it before ordering anything |
+
+A multimeter shows short peaks poorly, so treat this as a rough check.
+
+## 10. Measure the heat
+
+This load is 1.5 kg·cm, half of what the datasheet allows for long use, and more than the average walking load in simulation.
+
+1. Set the gain from step 8, then set up the arm and the 300 g weight again as in step 7. Hang the bag **just above the table or floor**, because the motor lets go if it gets hot.
 2. Type `heat 10` and follow the instructions. Stay beside it. Press Enter to stop early.
 3. Copy the whole table. The program switches the motor off at 62 °C.
 
@@ -124,23 +145,25 @@ This load is about what the datasheet says the servo can hold for a long time.
 | --- | --- |
 | Below 50 °C and hardly rising | Good sign for keeping this servo |
 | 50 to 61 °C, or still rising | Borderline. Expect short walks with rests |
-| Reached 62 °C | Don't order nine. The hips need a stronger servo or a lighter robot |
+| Reached 62 °C | Don't order the rest until we know why |
 
 These limits are our own judgement. Inside the penguin there is less air, and walking is not the same as holding still.
 
-## 10. Write it down
+## 11. Write it down
 
 | Measurement | Result |
 | --- | --- |
 | Wire colours, from the ground side | |
-| Horn: length, width, plate thickness, hub width, hub height, holes | |
+| What was in the box | |
+| Output discs: width, height, hole size and spacing, one or both sides | |
 | Delay: starts moving, 63% of the way | |
 | Stiffness, three tries | |
 | Friction, three tries | |
-| Factory gain and damping | |
+| Factory gain, damping and torque limit | |
 | Stiffness and delay at each of the four gains | |
 | Does it forget a new gain when switched off? | |
+| Current at limits 250 and 500: servo reading and multimeter | |
 | Temperature at the start and after 10 minutes | |
 | Lead length | |
 
-Where each result goes: the gain into `kLegGain` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction and delay into [penguin.toml](../../../training/rl/penguin.toml), horn size into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).
+Where each result goes: the gain into `kLegGain` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction and delay into [penguin.toml](../../../training/rl/penguin.toml), disc sizes into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).

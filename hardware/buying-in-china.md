@@ -2,7 +2,7 @@
 
 An alternative to the shops in [parts-list.md](parts-list.md), for anyone with a delivery address in mainland China. The parts are the same.
 
-**Draft. Do not order yet.** The servo is provisional until [one has been tested](../firmware/tools/servo_test/README.md), and the board and body have not passed their final checks.
+**Draft. Do not order yet.** The leg servos may change to the Feetech HD-1910-C001 once [one has been tested](../firmware/tools/servo_test/README.md), and the board and body have not passed their final checks.
 
 Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/tools/currency-converter/cny-cad), 1 USD = 1.4413 CAD. Taobao, Tmall and JD prices could not be read, so most prices here are estimates. Compare them with the live listing before paying.
 
