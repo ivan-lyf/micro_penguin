@@ -100,6 +100,23 @@ Servo figures come from the [Feetech SCS0009 datasheet](https://pages.switch-sci
 
 The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a sensor that does not wear by contact. It breaks the 500 CAD limit even without spares, adds about 47 g, and is larger. It is the natural upgrade for a second version. Stronger servos did not let the simulated robot carry more, because balance is the limit.
 
+## If the leg servos change to the HD-1910
+
+**Provisional.** This comes from the [body model with six HD-1910](../mechanical/cad/README.md), before spares. It may change again while standing up, sitting down and the backflip are simulated. It would replace the matching rows in the screws table.
+
+| Part | Quantity | For |
+| --- | --- | --- |
+| M2x6 self-tapping screw | 30 | 24 for the leg servo cases, 6 for the head and flipper servos |
+| M2x5 self-tapping screw | 46 | 40 for the leg servo discs, 6 for the small horn adapters. The 8 screws one seller packs with each servo may cover the discs |
+| M2x4 screw | 3 | Small servo horns |
+| M2.5x6 screw and heat-set insert | 14 of each | Unchanged |
+| Magnet | 4 | Unchanged |
+| Clear acrylic disc, 10 mm wide, 1 mm thick | 2, plus a few spare | Eye windows |
+
+- **No longer needed:** the leg bearings with their M3 screws and nuts, and the four M2x8 screws.
+- **Leg cable lengths, servo to board, rough:** hip roll 12 cm, hip pitch 15 cm, ankle 22 cm. Put the splices inside the body, not in the legs.
+- **Check on a real servo first:** screw lengths, because the hole depth comes only from the maker's 3D file, and whether both output discs are in the box. The legs need both.
+
 ## What is most likely to go wrong
 
 1. **Servos wear out.** The maker's life test is 50,000 cycles of 60 degrees at one fifth of full strength. Walking uses about 21 degrees per step at the hips but roughly 1.7 times the test load, so expect somewhere between 8 and 25 hours of walking. This is an estimate. Practise in simulation and save the real robot for testing.
