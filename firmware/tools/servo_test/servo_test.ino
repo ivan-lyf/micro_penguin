@@ -173,7 +173,7 @@ void stepTest() {
   int start = constrain(s.pos, 600, 3500), n = 0, g = 0, d = 0;
   go(start); delay(800);
   readGain(g, d);
-  uint32_t t = micros(), next = 0;
+  uint32_t t = micros(), next = 0;  // the command goes out right after this, in under 0.2 ms
   go(start + 57);
   while (n < 400 && micros() - t < 500000) {
     if (micros() - t < next || !readState(s)) continue;
@@ -183,7 +183,7 @@ void stepTest() {
   }
   go(start); delay(500); torque(false);
   if (n < 100) { Serial.println("Too few good readings. Try again."); return; }
-  Serial.printf("RESULT step at gain %d, damping %d, %.1f V\nms,degrees\n", g, d, s.volts);
+  Serial.printf("RESULT step at gain %d, damping %d, %.1f V (0 ms = command sent)\nms,degrees\n", g, d, s.volts);
   for (int i = 0; i < n; i++) Serial.printf("%.1f,%.2f\n", ms10[i] / 10.0f, (at[i] - start) * DEG_PER_STEP);
 }
 void stiff(float grams, float cm) {

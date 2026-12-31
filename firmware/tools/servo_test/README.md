@@ -36,7 +36,7 @@ The Feetech HD-1910-C001 is the proposed leg servo. The head and flippers would 
 | Scissors or wire strippers | Baring the ends of the servo's wires |
 | Kitchen scale | Weighing the bag |
 | Ruler, or better, calipers | Measuring the discs |
-| Stiff stick about 7 cm long, small bag, string, tape, clamp, a solid block | Arm, weight and stop |
+| Light, stiff stick about 12 cm long, small bag, string, tape, clamp, a solid block | Arm, weight and stop |
 
 Don't use the penguin's battery. A fully charged one can go above the servo's 8.4 V limit.
 
@@ -120,8 +120,8 @@ The gain sets how hard the servo pushes back when it is off target. Lower is sof
 **Record a quick move.** This lets the training work out how heavy the moving gears feel, which matters a lot for balance. Do it at the gain you chose.
 
 1. Clamp the servo with its shaft pointing **up**, so gravity doesn't push the arm round. Remove the arm.
-2. Type `step`. Copy everything it prints, about 400 lines. Do this three times.
-3. Fit the stick. Weigh about 200 g of coins in a small bag, and tape it tightly to the stick with its middle 5 cm from the shaft. It must not swing or slide. Write down its exact weight, and the stick's weight and length.
+2. Type `step`. Copy everything it prints, about 400 lines. Time 0 is the moment the command is sent, so the list also shows the reaction delay. Do this three times.
+3. Fit the stick. Weigh about 200 g of coins in a small bag, and tape it tightly to the stick with its middle **10 cm** from the shaft. It must not swing or slide. Write down its exact weight, and the stick's weight and length.
 4. Type `step` three more times and copy the results.
 
 ## 9. Check the current
