@@ -59,7 +59,7 @@ Counts come from the second body draft and may still change. Speaker and head bo
 | --- | --- | --- |
 | A1 | Six leg joints, one head joint, two flippers, one spare | SC-0090-C013 (dual shaft) only if the frame is changed to suit |
 | A2 | Head board with camera and microphone | Older version with OV2640 camera |
-| A3 | Main battery | Any 2S pack, 800 to 1100 mAh, XT30, no bigger than 17 x 25 x 60 mm |
+| A3 | Main battery | Any 2S pack, 800 to 1100 mAh, XT30, no bigger than 17 x 25 x 60 mm. The shop page also says 11.1 V, which looks like a mistake: it calls the pack 2S, and other shops list it at 7.6 V. Check that the label says **2S, 7.6 V** before connecting it, because a 3-cell pack would destroy the servos |
 | A4 | Charges the battery inside the robot from USB-C; one is a spare | Any IP2326 board with a cell-middle (BM) pad, set to 8.4 V and at most 1 A |
 | A5 | Voice replies | Any 28 mm, 8 ohm, 1 to 2 W speaker up to 6 mm deep |
 | A6 | Body brain, plugged into sockets on the circuit board | A2 fits the same sockets |
