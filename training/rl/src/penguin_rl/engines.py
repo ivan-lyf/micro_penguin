@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from mujoco import rollout
 
-from .model import RANDOM_FIELDS
+from .model import LEG_DOFS, RANDOM_FIELDS
 
 
 class CpuEngine:
@@ -19,6 +19,7 @@ class CpuEngine:
     def __init__(self, models, threads: int | None = None):
         m = models[0]
         self.models, self.n, self.nq, self.nv = models, len(models), m.nq, m.nv
+        self.leg_friction = [x.dof_frictionloss[LEG_DOFS] for x in models]  # live views into each model
         self.threads = threads or os.cpu_count()
         self.pool = rollout.Rollout(nthread=self.threads)
         self.data = [mujoco.MjData(m) for _ in range(self.threads)]
@@ -37,6 +38,13 @@ class CpuEngine:
         self.qpos.copy_(torch.from_numpy(last[:, 1:1 + nq]))
         self.qvel.copy_(torch.from_numpy(last[:, 1 + nq:1 + nq + nv]))
         self.sensors.copy_(torch.from_numpy(sensors[:, -1]))
+
+    def leg_friction_now(self):
+        return torch.tensor(np.array(self.leg_friction), dtype=torch.float32)
+
+    def set_leg_friction(self, friction: torch.Tensor):
+        for view, row in zip(self.leg_friction, friction.double().numpy()):
+            view[:] = row
 
     def close(self):
         self.pool.close()
@@ -82,6 +90,12 @@ class WarpEngine:
                     self.one_step()
                 else:
                     self.wp.capture_launch(self.graph)
+
+    def leg_friction_now(self):
+        return self.wp.to_torch(self.m.dof_frictionloss)[:, LEG_DOFS].clone()
+
+    def set_leg_friction(self, friction: torch.Tensor):
+        self.wp.to_torch(self.m.dof_frictionloss)[:, LEG_DOFS] = friction
 
     def close(self):
         pass

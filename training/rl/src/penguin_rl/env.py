@@ -82,6 +82,9 @@ class PenguinEnv:
         self.limits, self.extra_limits = T(pm.leg_limits(cfg)), T(pm.extra_limits(cfg))
         self.count = math.radians(cfg["servo"]["step"])
         self.motor_loss = cfg["servo"]["stall_torque"] / cfg["servo"]["no_load_speed"]
+        # Gears rub harder the more push goes through them. Each penguin's gears are a little different.
+        self.base_friction = engine.leg_friction_now().to(self.dev)
+        self.load_friction = cfg["servo"]["load_friction"] * self.uniform((self.n, 6), *cfg["randomize"]["load_friction_scale"])
         self.stand_height = pm.hip_height(cfg)
         self.weights = cfg["rewards"]
         n, z = self.n, lambda *s: torch.zeros(*s, device=self.dev)
@@ -188,6 +191,8 @@ class PenguinEnv:
             size, keep = math.radians(cfg["randomize"]["tilt_drift"]), self.dt / 1.0
             self.tilt_drift += -keep * self.tilt_drift + math.sqrt(2 * keep) * size * torch.randn(self.n, 3, generator=self.rng, device=self.dev)
 
+        if cfg["servo"]["load_friction"]:
+            e.set_leg_friction(self.base_friction + self.load_friction * self.push_now.abs())
         e.step(self.motor_targets())
         self.phase = torch.where(self.walk > 0, (self.phase + cfg["control"]["gait_hz"] * self.dt) % 1.0, 0.0)
         self.age += 1
@@ -218,6 +223,7 @@ class PenguinEnv:
         # Heat grows with the square, so pushing back and forth counts as much as pushing one way.
         # "effort" is the steady push that is left when back and forth cancel out.
         effort = torch.nan_to_num(s[:, 17:23]) - self.motor_loss * v[:, 9:15].clamp(-30, 30)
+        self.push_now = effort
         self.effort += (effort - self.effort) * (self.dt / 0.2)
         self.heat += ((effort / self.cfg["servo"]["rated_torque"]) ** 2 - self.heat) * (self.dt / 0.2)
         down = torch.tensor([0.0, 0.0, -1.0], device=self.dev).expand(self.n, 3)

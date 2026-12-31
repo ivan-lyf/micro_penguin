@@ -35,6 +35,11 @@ class Rehearsal:
         self.last_angles, self.phase, self.goal = None, 0.0, np.zeros(3)
         self.yaw_total, self._yaw, self.drift = 0.0, 0.0, np.zeros(3)
         self.torques, self.lifts, self.fell = [], [], False
+        servo = cfg["servo"]
+        self.loss = servo["stall_torque"] / servo["no_load_speed"]
+        self.lowest = 0.55 * pm.hip_height(cfg)  # hips below this means it has fallen
+        self.base_friction = self.m.dof_frictionloss[self.vadr].copy()
+        self.load_friction = servo["load_friction"] * (self.rng.uniform(*cfg["randomize"]["load_friction_scale"]) if model is not None else 1)
         mujoco.mj_forward(self.m, self.d)
 
     def observation(self, speed, turn):
@@ -61,6 +66,10 @@ class Rehearsal:
             self.phase = (self.phase + self.policy.gait_hz * self.dt) % 1.0
         return obs
 
+    def motor_push(self):
+        """Torque from each leg motor, before friction. This is what the current, and so the heat, follows."""
+        return self.d.actuator_force[self.act] - self.loss * self.d.qvel[self.vadr]
+
     def tick(self, speed, turn):
         self.last_action = self.policy(self.observation(speed, turn))
         want = np.clip(self.policy.default_pose + self.policy.action_scale * self.last_action, -self.limits, self.limits)
@@ -81,13 +90,14 @@ class Rehearsal:
         for k in range(self.sub):
             if k == min(self.delay, self.sub - 1):
                 self.d.ctrl[self.act] = np.round(self.target / self.count) * self.count
+            if self.load_friction:
+                self.m.dof_frictionloss[self.vadr] = self.base_friction + self.load_friction * np.abs(self.motor_push())
             mujoco.mj_step(self.m, self.d)
-        loss = self.cfg["servo"]["stall_torque"] / self.cfg["servo"]["no_load_speed"]
-        self.torques.append(self.d.actuator_force[self.act] - loss * self.d.qvel[self.vadr])
+        self.torques.append(self.motor_push())
         self.lifts.append(max(self.d.sensor(f"{side}_sole_pos").data[2] for side in ("left", "right")))
         w, x, y, z = self.d.qpos[3:7]
         yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
         self.yaw_total += (yaw - self._yaw + math.pi) % (2 * math.pi) - math.pi
         self._yaw = yaw
-        self.fell |= bool(1 - 2 * (x * x + y * y) < 0.6 or self.d.qpos[2] < 0.55 * pm.hip_height(self.cfg))
+        self.fell |= bool(1 - 2 * (x * x + y * y) < 0.6 or self.d.qpos[2] < self.lowest)
         return not self.fell

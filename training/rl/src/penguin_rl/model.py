@@ -12,6 +12,7 @@ from . import body_file
 from .config import ROOT
 
 LEG_JOINTS = ["left_hip_roll", "left_hip_pitch", "left_ankle", "right_hip_roll", "right_hip_pitch", "right_ankle"]
+LEG_DOFS = slice(9, 15)  # where the legs sit among the speeds: 6 for the body, 3 for head and flippers, then legs
 EXTRA_JOINTS = ["head_yaw", "left_flipper", "right_flipper"]
 
 
