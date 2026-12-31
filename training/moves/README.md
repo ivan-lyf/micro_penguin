@@ -4,18 +4,22 @@ A small neural network that gets the penguin up after a fall, sits it down and h
 
 ## What it can do
 
-[Watch the film](moves-v1.mp4): walking, sitting, rising and three falls in one take, then the backflip clips.
+[Watch the film](moves-v2.mp4): walking, sitting, rising and three falls in one take, then the backflip clips.
 
-| Move | Worked, out of 100 different simulated penguins | Usual time |
+| Move | Worked, out of 200 different simulated penguins | Usual time |
 | --- | --- | --- |
-| Up from face down | 99 | 1.4 s |
-| Up from its back | 96 | 2.7 s |
-| Up from its left / right side | 98 / 96 | 2.2 s |
-| Up from any random position | 93 | 2.0 s |
-| Sit down | 99 | 0.5 s |
-| Rise from sitting | 100 | 0.9 s |
+| Up from face down | 100% | 1.1 s |
+| Up from its back | 90% | 2.7 s |
+| Up from its left / right side | 94% / 94% | 2 s |
+| Up from any random position | 93% | 1.7 s |
+| Sit down | 100% | 0.5 s |
+| Rise from sitting | 99% | 1.0 s |
 
-It lies, sits or stands in a random spot, with random weight, grip, motor strength, gear inertia and sensor errors, and has 8 seconds. The legs are HD-1910 servos held to 40% of their torque. The flippers are the small SCS0009, counted at two thirds of their label.
+That is one try of 8 seconds. The robot may try three times, which brings its back to 95%, its left side to 97% and any random position to 98%.
+
+Every penguin has its own weight, balance, grip, motor strength, gear inertia, delay and sensor errors. The body is the 450 g one from the 3D design. The legs are HD-1910 servos held to 40% of their torque. The flippers are the small SCS0009, counted at two thirds of their label. After sitting down, it stays seated with the motors off (100 of 100).
+
+We checked it on two versions of the simulator, MuJoCo 3.11.0 and 4.2.0. The numbers agree to within 5 points.
 
 How it gets up: it rolls onto its belly, pushes itself up with its flippers like arms, folds its legs underneath and straightens. Rising from sitting works the same way.
 
@@ -26,21 +30,25 @@ How it gets up: it rolls onto its belly, pushes itself up with its flippers like
 | Flippers, shoulder to tip | 50 mm | 70 mm |
 | Hip, foot forward | 50 degrees | 75 degrees |
 | Ankle, each way | 35 degrees | 45 degrees |
+| Toes folding up towards the belly | about 40 degrees | 70 degrees, thanks to two hollows in the belly |
 | Knees, stronger motors | none | none needed |
 
 ## The backflip
 
-**Not possible with these motors.** In the best jump we found, the penguin turns 75 to 95 degrees before its body hits the floor, which is little more than falling over. Full power and battery voltage don't help. The motors turn too slowly for legs this short, and their own gears are hard to spin up.
+**Not possible with these motors.** In the best jump we found, the penguin turns about 85 to 95 of the 360 degrees before its body hits the floor, which is little more than falling over. Full power and battery voltage don't help. The motors turn too slowly for legs this short, and their own gears are hard to spin up.
 
-With an imaginary motor, 4 times as fast, twice as strong and with a tenth of the gear inertia, it turns all the way round and lands on its feet. That is 8 times the power. We found no such motor in this size.
+With an imaginary motor, 4 times as fast, twice as strong and with a tenth of the gear inertia, it turns all the way round and lands on its feet. That is 8 times the power. At 3 times the speed it still fails. We found no such motor in this size.
 
 ## Try it
 
 Set up [../rl](../rl/README.md) first, then run these from this folder with the same Python:
 
 ```
-python policy.py test policies/moves-v1.pt          # count how often each move works
-python video.py policies/moves-v1.pt film.mp4       # film everything in one take
+python policy.py test policies/moves-v2.pt          # count how often each move works
+python policy.py tries policies/moves-v2.pt         # allow three tries, with the motors off in between
+python policy.py limp policies/moves-v2.pt          # switch the motors off while seated, then rise
+python policy.py export policies/moves-v2.pt policies/moves.bin   # the file the robot reads
+python video.py policies/moves-v2.pt film.mp4       # film everything in one take
 python flip.py air 60 6 0.5 1 1 1                   # look for the best jump with the planned motors
 ```
 

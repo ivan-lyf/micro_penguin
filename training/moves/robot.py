@@ -53,6 +53,8 @@ class Design:
     flip: Servo = SCS0009
     grip: float = 0.8
     flipper_length: float = 0.070    # shoulder to tip
+    leg_extra: float = 0.0           # metres added between hip and ankle
+    toe_cut: float = 0.0             # metres taken off the front of the sole
     belly_cut: bool = False          # True: the feet may also pass the body, as if its lower edge were cut back
 
 
@@ -70,7 +72,7 @@ def build(d: Design, dt=0.004, face=False) -> mujoco.MjModel:
             y = 0.012 if side == "left" else -0.012
             spec.body(f"{side}_flipper").add_geom(
                 type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[0, y, -0.03, 0, y, -d.flipper_length + 0.006], size=[0.006, 0, 0],
-                mass=0, contype=1, conaffinity=1, rgba=[.55, .78, .95, 1])
+                mass=0.002, contype=1, conaffinity=1, rgba=[.55, .78, .95, 1])
     if face:    # eyes, beak and white front, for films only. They weigh nothing and touch nothing
         E, white, black = mujoco.mjtGeom.mjGEOM_ELLIPSOID, [1, 1, 1, 1], [.05, .05, .05, 1]
         paint = lambda body, pos, size, rgba: spec.body(body).add_geom(type=E, pos=pos, size=size, rgba=rgba, mass=0, contype=0, conaffinity=0)
@@ -92,6 +94,11 @@ def build(d: Design, dt=0.004, face=False) -> mujoco.MjModel:
         m.actuator_gainprm[act, 0], m.actuator_biasprm[act, 1] = s.stiffness, -s.stiffness
         # MuJoCo takes damping off the pushing torque, so at speed the limit is a little stricter than in the servo.
         m.actuator_forcerange[act] = -s.limit, s.limit
+    for side in ("left", "right"):
+        foot, sole = m.body(f"{side}_foot").id, m.geom(f"{side}_sole").id
+        m.body_pos[foot, 2] -= d.leg_extra
+        m.geom_size[sole, 0] -= d.toe_cut / 2
+        m.geom_pos[sole, 0] -= d.toe_cut / 2
     m.geom_friction[:, 0] = d.grip
     mujoco.mj_setConst(m, mujoco.MjData(m))
     return m

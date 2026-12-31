@@ -11,6 +11,7 @@ from mujoco import rollout
 
 from robot import JOINTS, Design, build, randomized
 
+FOOT_MIN = float(os.environ.get("FOOT_MIN", -68))    # degrees
 NJ = len(JOINTS)
 JROLL, JPITCH, JANK, FL = (0, 3), (1, 4), (2, 5), (7, 8)
 STAND = np.zeros(NJ)
@@ -55,7 +56,14 @@ class Bench:
         out = self.lo + (full + 1) / 2 * (self.hi - self.lo)
         if self.sym:
             out[..., 6] = 0
-        return out
+        return self.clear_of_body(out)
+
+    def clear_of_body(self, P):
+        """The robot's rule: hip pitch plus ankle stays between -68 and 50 degrees, so toes miss the belly and heels the back."""
+        for hip, ankle in zip(JPITCH, JANK):
+            total = P[..., hip] + P[..., ankle]
+            P[..., ankle] = np.clip(P[..., ankle] + np.clip(total, *np.radians([FOOT_MIN, 50])) - total, self.lo[ankle], self.hi[ankle])
+        return P
 
     def encode(self, p):
         x = 2 * (np.clip(p, self.lo, self.hi) - self.lo) / (self.hi - self.lo) - 1
@@ -93,7 +101,7 @@ class Bench:
             q = np.zeros(4)
             mujoco.mju_euler2Quat(q, np.array([yaw, pitch, roll]), "zyx")
             s[i, 4:8] = q
-            s[i, 3] = {"stand": .0655, "sit": .045}.get(how, .085)
+            s[i, 3] = {"stand": .0655 + self.d.leg_extra, "sit": .045}.get(how, .085)
             s[i, 1 + self.qadr] = np.clip(p, self.lo, self.hi)
         c = np.broadcast_to(p, (n, int(seconds / self.dt), NJ)).copy()
         out = self.run(s, c)[:, -1]
@@ -118,7 +126,7 @@ class Bench:
 
 def is_standing(b, S, seconds=.4):
     t = S[:, -int(seconds / b.dt):]
-    return (b.up(t).min(1) > .96) & (np.abs(t[..., 3] - .0635).max(1) < .008) & (b.speed(t).mean(1) < .25)
+    return (b.up(t).min(1) > .96) & (np.abs(t[..., 3] - .0635 - b.d.leg_extra).max(1) < .008) & (b.speed(t).mean(1) < .25)
 
 
 def is_sitting(b, S, seconds=.4):
@@ -134,7 +142,7 @@ def is_prone(b, S, seconds=.2):
 def standing(b, S):
     t = S[:, -int(.4 / b.dt):]
     up, z = b.up(t).mean(1), t[..., 3]
-    near = np.clip(1 - np.abs(z - .0635).mean(1) / .03, 0, 1) * (up > .8)
+    near = np.clip(1 - np.abs(z - .0635 - b.d.leg_extra).mean(1) / .03, 0, 1) * (up > .8)
     return 5 * (up + 1) / 2 + 2.5 * near + .5 * np.exp(-3 * b.speed(t).mean(1)) * (up > .8) + 2 * is_standing(b, S)
 
 

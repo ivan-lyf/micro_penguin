@@ -22,6 +22,8 @@ OBS_SIGN = [-1, 1, -1, 1, -1, 1] + SIGN * 3 + [1] + SIGN
 OBS = 39      # gyro 3, gravity 3, joint angles 8, joint speeds 8, last action 8, goal (0 stand, 1 sit), motor targets 8
 TICK = 0.02
 STAND_Z = 0.0635
+FOOT = np.radians([-68, 50])
+STEP = np.radians([.088] * 6 + [.293] * 2)    # smallest angle each servo can report, legs then flippers
 SMOOTH = 0.3      # each tick the motors go this share of the way to what the policy asks. Stops shaking
 
 
@@ -66,7 +68,9 @@ class World:
         self.bias = self.rng.uniform(-1, 1, (n, 3)) * .03 * on
         self.zero = self.rng.uniform(-1, 1, (n, 8)) * math.radians(1.5) * on
         self.tilt = self.rng.uniform(-1, 1, (n, 3)) * math.radians(2.5) * on
-        self.push = np.zeros((n, 9))
+        self.push, self.strain = np.zeros((n, 9)), np.zeros((n, 9))
+        self.read, self.read_speed = np.zeros((n, 8)), np.zeros((n, 8))
+        self.toe = FOOT[0]
         self.make_starts()
         self.reset(np.ones(n, bool))
         self.age = self.rng.integers(0, self.length, n).astype(float)
@@ -85,16 +89,25 @@ class World:
             mujoco.mju_euler2Quat(q, np.array([r.uniform(-np.pi, np.pi), rp[1], rp[0]]), "zyx")
             S[i, 4:8], S[i, 3] = q, .1
             if kind[i] == "stand": P[i], S[i, 3] = self.stand + r.uniform(-.05, .05, 9), .066
-            if kind[i] == "sit": P[i], S[i, 3] = self.sitting + r.uniform(-.1, .1, 9), .05
+            if kind[i] == "sit": P[i], S[i, 3] = self.sitting + r.uniform(-.1, .1, 9), .042
         P[:, 6] = 0
-        P = self.apart(np.clip(P, self.lo, self.hi))
+        P = self.clear_of_body(self.apart(np.clip(P, self.lo, self.hi)))
         S[:, 1 + self.qa] = P
-        ctrl = np.repeat(P[:, None], 200, 1)
-        out = []
+        ctrl, first = np.repeat(P[:, None], 250, 1), None
+        S[:, 1 + self.qa] = P
+        first, out = S.copy(), []
+        # The motors are off while it falls and lies still, as on the robot.
+        gains = [(m.actuator_gainprm.copy(), m.actuator_biasprm.copy()) for m in self.models[:min(k, self.n)]]
+        for m in self.models[:min(k, self.n)]: m.actuator_gainprm[:] = 0; m.actuator_biasprm[:] = 0
         for i in range(0, k, self.n):
             c = ctrl[i:i + self.n]
             out.append(np.nan_to_num(self.pool.rollout(self.models[:len(c)], self.data, S[i:i + self.n], c)[0][:, -1]))
+        for m, (g, h) in zip(self.models, gains): m.actuator_gainprm[:] = g; m.actuator_biasprm[:] = h
         S = np.concatenate(out)
+        up = np.isin(kind, ("stand", "sit"))      # these are in control already
+        S[up] = first[up]
+        P[~up] = np.clip(S[~up][:, 1 + self.qa], self.lo, self.hi)     # the last motor targets are where the joints are now
+        P[:, 6] = 0
         S[:, :3] = 0
         S[:, 1 + self.nq:1 + self.nq + self.nv] *= .5
         return S, P
@@ -119,6 +132,13 @@ class World:
         ok = np.abs(S[:, 1 + self.nq:]).max(1) < 60
         return S[ok], P[ok]
 
+    def clear_of_body(self, P):
+        """Toes must miss the belly and heels the back: hip pitch plus ankle stays between -68 and 50 degrees. Only the ankle gives way."""
+        for hip, ankle in ((1, 2), (4, 5)):
+            total = P[:, hip] + P[:, ankle]
+            P[:, ankle] = np.clip(P[:, ankle] + np.clip(total, self.toe, FOOT[1]) - total, self.lo[ankle], self.hi[ankle])
+        return P
+
     @staticmethod
     def apart(P):
         """The feet are 2 mm apart: both legs together may lean inward at most 1 degree. Same rule as the walk."""
@@ -132,9 +152,16 @@ class World:
         pick = self.rng.choice(len(self.starts), k, p=self.chance) if self.fixed is None else np.flatnonzero(mask)
         self.S[mask] = self.starts[pick]
         self.target[mask] = self.last_target[mask] = self.start_pose[pick]
-        self.act[mask], self.age[mask], self.push[mask] = 0, 0, 0
+        self.act[mask], self.age[mask], self.push[mask], self.strain[mask] = 0, 0, 0, 0
         self.goal[mask] = self.rng.random(k) < .3 if self.fixed is None else 0
         self.seen = self.look()
+        self.read[mask] = self.reading()[mask]
+        self.read_speed[mask] = 0
+
+    def reading(self):
+        """Joint angles as the servos report them: a little off, and in steps. The robot works out speed from two readings."""
+        j = self.S[:, 1 + self.qa][:, ACT] + self.zero
+        return np.round((j + self.rng.uniform(-.5, .5, j.shape) * STEP) / STEP) * STEP
 
     def look(self):
         q = self.S[:, 4:8]
@@ -150,8 +177,7 @@ class World:
             down = down + np.cross(self.tilt, down) + r.normal(0, .015, down.shape)
             down = down / np.linalg.norm(down, axis=1, keepdims=True)
             gyro = gyro + self.bias + r.normal(0, .04, gyro.shape)
-            j = j + self.zero + r.normal(0, .003, j.shape)
-            jv = jv + r.normal(0, .15, jv.shape)
+            j, jv = self.read, self.read_speed
         return np.concatenate([gyro / 4, down, (j - self.stand[ACT]) / .8, jv / 5, self.act, self.goal[:, None], (self.target[:, ACT] - self.stand[ACT]) / .8], 1).clip(-5, 5).astype(np.float32)
 
     def critic(self):
@@ -168,7 +194,7 @@ class World:
         return self.drive(self.smoothed(want), old)
 
     def smoothed(self, want):
-        want = self.apart(want)
+        want = self.clear_of_body(self.apart(want))
         return self.target + np.clip(SMOOTH * (want - self.target), -.2, .2)
 
     def drive(self, target, old=None):
@@ -187,6 +213,11 @@ class World:
         q, v = self.S[:, 1 + self.qa], self.S[:, 1 + self.nq:][:, self.va]
         # Before friction: this is what the motor current follows.
         self.push = np.clip(self.kp * (self.target - q), -self.lim, self.lim) - self.loss * v
+        # Seconds each motor has pushed above 80% of its limit without moving. The robot switches off after 1.5.
+        stuck = (np.abs(self.push) > .8 * self.lim) & (np.abs(v) < .3)
+        self.strain = np.where(stuck, self.strain + TICK, 0)
+        read = self.reading()
+        self.read, self.read_speed = read, (read - self.read) / TICK
         self.seen = self.look()
         r = self.reward(old, before)
         r[bad] = -5
@@ -216,13 +247,14 @@ class World:
         r -= (.02 + .10 * sit * (up > .85)) * np.square(self.push[:, ACT] / .294).sum(1)   # seated, the motors should rest
         r -= .02 * calm * np.square(gyro).sum(1).clip(max=60)
         hit = np.abs(self.S[:, 1 + self.nq:4 + self.nq] - before).max(1)
+        r -= 3.0 * np.clip(self.strain - .2, 0, .8).sum(1)
         self.hit = hit      # change of speed within one tick, m/s
         r -= .8 * np.clip(hit - .25, 0, 2)
         return r * TICK
 
     def standing(self):
         down, gyro, j, jv = self.seen
-        return (-down[:, 2] > .95) & (np.abs(self.S[:, 3] - STAND_Z) < .009) & (np.abs(gyro).max(1) < 1.0)
+        return (-down[:, 2] > .95) & (np.abs(self.S[:, 3] - STAND_Z) < .009) & (np.abs(gyro).max(1) < 1.0) & (np.abs(self.target[:, :6] - self.stand[:6]).max(1) < math.radians(18))
 
     def seated(self):
         down, gyro, j, jv = self.seen
@@ -246,6 +278,7 @@ class Actor(nn.Module):
 
 
 def train(a):
+    FOOT[0] = math.radians(-a.toe)
     torch.manual_seed(a.seed); torch.set_num_threads(4)
     d, out = design(a), HERE / "runs" / a.name
     out.mkdir(parents=True, exist_ok=True)
@@ -265,6 +298,8 @@ def train(a):
     T, gam, lam, t0, it, ticks = 24, .993, .95, time.time(), 0, 0
     while (gone := (time.time() - t0) / 60) < a.minutes:
         frac = gone / a.minutes
+        # Begin with the toe room it already knows, then tighten to the real one during the first 40%.
+        w.toe = math.radians(-max(a.toe, a.toe_from + (a.toe - a.toe_from) * frac / .4))
         O, C, A, L, R, V, D, M = [], [], [], [], [], [], [], []
         with torch.no_grad():
             std = pi.log_std.exp()
@@ -356,6 +391,7 @@ def load(name):
 def test(a):
     torch.set_num_threads(4)
     pi, args = load(a.name)
+    FOOT[0] = math.radians(-getattr(args, 'toe', 68))
     for k in ('flip', 'leg_limit'):
         if getattr(a, k): setattr(args, k, getattr(a, k))
     d, n = design(args), a.trials
@@ -366,25 +402,80 @@ def test(a):
     print(f"{n} penguins never seen in training, {a.seconds:.0f} s for each move, {1000 * build(d).body_subtreemass[1]:.0f} g")
     for kind, goal in (("front", 0), ("back", 0), ("left", 0), ("right", 0), ("any", 0), ("stand", 1), ("sit", 0)):
         w = World(d, n, 4242, fixed=kind); w.age[:] = 0; w.goal[:] = goal
+        worst = np.zeros(n)
         ok, peak, heat, amps, hits = [], np.zeros((n, 9)), np.zeros((n, 9)), [], []
         first = np.full(n, np.nan)
         for t in range(round(a.seconds / TICK)):
             drive(w); good = w.seated() if goal else w.standing()
             first = np.where(np.isnan(first) & good, t * TICK, first)
             ok.append(good); peak = np.maximum(peak, np.abs(w.push)); heat += w.push**2 * TICK / a.seconds
-            amps.append(np.abs(w.push) * per_push); hits.append(w.hit)
+            amps.append(np.abs(w.push) * per_push); hits.append(w.hit); worst = np.maximum(worst, w.strain.max(1))
         ok = np.array(ok)[-25:].mean(0) > .9
         amps = np.array(amps); side = np.stack([amps[..., [0, 1, 2, 7]].sum(-1), amps[..., [3, 4, 5, 8]].sum(-1)]).max(0)
         rms = np.sqrt(heat)
         print(f"{kind:6s} -> {'sit' if goal else 'stand'}: {ok.mean():4.0%}   typically {np.nanmedian(first):.1f} s, slowest tenth {np.nanpercentile(first, 90):.1f} s"
               f" | motor push peak: legs {peak[:, :6].max():.2f}, flippers {peak[:, 7:].max():.2f} N.m | average legs {np.median(rms[:, :6].max(1)):.2f}, flippers {np.median(rms[:, 7:].max(1)):.2f}"
-              f" | side current: peak {np.percentile(side.max(0), 95):.1f} A, over 2.5 A for {np.percentile((side > 2.5).sum(0), 95) * TICK:.2f} s | knock {np.percentile(np.max(hits, 0), 95):.1f} m/s")
+              f" | side current: peak {np.percentile(side.max(0), 95):.1f} A, over 2.5 A for {np.percentile((side > 2.5).sum(0), 95) * TICK:.2f} s | knock {np.percentile(np.max(hits, 0), 95):.1f} m/s | pushing hard without moving, longest: usual {np.median(worst):.1f} s, 95% under {np.percentile(worst, 95):.1f} s, over 1 s {np.mean(worst > 1):.0%}")
+
+
+def export(a):
+    """Writes the robot's file format, with the firmware's own tool, and checks the file against the network."""
+    import sys
+    sys.path.insert(0, str(HERE.parents[1] / "firmware" / "tools"))
+    import policy_file as pf
+    pi, args = load(a.name)
+    lin = [m for m in pi.net if isinstance(m, nn.Linear)]
+    pose = np.zeros(8); pose[[2, 5]] = np.radians(-5)
+    std = np.array([4.] * 3 + [1.] * 3 + [.8] * 8 + [5.] * 8 + [1.] * 9 + [.8] * 8)
+    data = pf.pack([(m.weight.detach().numpy(), m.bias.detach().numpy()) for m in lin], "elu", 0, np.ones(8), pose, np.zeros(39), std)
+    Path(a.out).write_bytes(data)
+    p, x = pf.unpack(Path(a.out).read_bytes()), np.random.default_rng(1).normal(0, 1, (300, 39)).astype(np.float32) * std.astype(np.float32)
+    with torch.no_grad(): want = pi(torch.tensor(x / std.astype(np.float32)).clamp(-5, 5)).clamp(-1, 1).numpy()
+    print(f"{a.out}: {len(data) / 1024:.0f} kB, largest difference from the network {max(np.abs(pf.run(p, i) - j).max() for i, j in zip(x, want)):.1e}")
+
+
+@torch.no_grad()
+def limp(a):
+    """Sits, switches the motors off, and checks that it stays seated and can rise afterwards."""
+    pi, args = load(a.name); FOOT[0] = math.radians(-getattr(args, "toe", 68))
+    n = 100; w = World(design(args), n, 99, fixed="stand"); w.goal[:] = 1
+    drive = lambda: w.step(pi(torch.from_numpy(w.obs())).numpy())
+    for _ in range(200): drive()
+    sat, keep = w.seated(), [(m.actuator_gainprm.copy(), m.actuator_biasprm.copy()) for m in w.models]
+    for m in w.models: m.actuator_gainprm[:] = 0; m.actuator_biasprm[:] = 0
+    for _ in range(150): w.push[:] = 0; w.drive(w.target.copy())
+    down = w.seen[0]; still = (-down[:, 2] > math.cos(math.radians(32)))
+    for m, (g, h) in zip(w.models, keep): m.actuator_gainprm[:] = g; m.actuator_biasprm[:] = h
+    w.target[:] = np.clip(w.S[:, 1 + w.qa], w.lo, w.hi); w.target[:, 6] = 0; w.act[:], w.push[:], w.goal[:] = 0, 0, 0
+    for _ in range(400): drive()
+    print(f"seated {sat.mean():.0%}, still upright after 3 s with motors off {still.mean():.0%}, then rose {w.standing().mean():.0%}")
+
+
+@torch.no_grad()
+def tries(a):
+    """As on the robot: up to three tries of 8 s, motors off in between."""
+    pi, args = load(a.name); FOOT[0] = math.radians(-getattr(args, "toe", 68))
+    for kind in ("back", "left", "any"):
+        n = 200; w = World(design(args), n, 777, fixed=kind); up, log = np.zeros(n, bool), []
+        for k in range(3):
+            for _ in range(400): w.step(pi(torch.from_numpy(w.obs())).numpy())
+            up = w.standing(); log.append(up.mean())
+            idle = np.flatnonzero(~up); keep = [(w.models[i].actuator_gainprm.copy(), w.models[i].actuator_biasprm.copy()) for i in idle]
+            for i in idle: w.models[i].actuator_gainprm[:] = 0; w.models[i].actuator_biasprm[:] = 0
+            for _ in range(75):      # those already up keep balancing
+                w.push[idle] = 0; act = pi(torch.from_numpy(w.obs())).numpy(); w.step(act)
+            for i, (g, h) in zip(idle, keep): w.models[i].actuator_gainprm[:] = g; w.models[i].actuator_biasprm[:] = h
+            w.target[idle] = np.clip(w.S[idle][:, 1 + w.qa], w.lo, w.hi); w.target[:, 6] = 0; w.act[idle] = 0
+        print(kind, "standing after 1, 2 and 3 tries:", " ".join(f"{x:.0%}" for x in log), flush=True)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); sub = p.add_subparsers(required=True)
     t = sub.add_parser("train"); t.set_defaults(func=train)
     for k, v in dict(minutes=20., robots=1024, seed=1, hip=75, ankle=45, flipper=70, leg_limit=.4, flip_limit=.5).items(): t.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
-    t.add_argument("--flip", default="scs"); t.add_argument("--start-from"); t.add_argument("--imitate", action="store_true"); t.add_argument("--remind", type=float, default=1.0); t.add_argument("name")
+    t.add_argument("--flip", default="scs"); t.add_argument("--start-from"); t.add_argument("--toe", type=float, default=68); t.add_argument("--toe-from", type=float, default=68); t.add_argument("--imitate", action="store_true"); t.add_argument("--remind", type=float, default=1.0); t.add_argument("name")
     t = sub.add_parser("test"); t.set_defaults(func=test); t.add_argument("name"); t.add_argument("--flip"); t.add_argument("--leg-limit", type=float); t.add_argument("--seconds", type=float, default=5.0); t.add_argument("--trials", type=int, default=200)
+    t = sub.add_parser("export"); t.set_defaults(func=export); t.add_argument("name"); t.add_argument("out")
+    t = sub.add_parser("tries"); t.set_defaults(func=tries); t.add_argument("name")
+    t = sub.add_parser("limp"); t.set_defaults(func=limp); t.add_argument("name")
     a = p.parse_args(); a.func(a)

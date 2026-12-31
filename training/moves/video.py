@@ -123,8 +123,17 @@ def main(name, path, out_seed=3):
     result = {"rise": bool(w.standing()[0])}
     for label, axis, spin in (("Pushed onto its front", 0, 7), ("Pushed onto its back", math.pi, 7), ("Pushed onto its side", math.pi / 2, 7)):
         shove(axis, .35, spin)
-        for _ in range(45):     # motors hold still while it falls
-            w.act[:] = 0; w.drive(w.target.copy()); show(label, real)
+        # As on the robot: motors off while it falls, until it has lain still for a second.
+        m = w.models[0]; g, h = m.actuator_gainprm.copy(), m.actuator_biasprm.copy()
+        m.actuator_gainprm[:] = 0; m.actuator_biasprm[:] = 0; calm = 0
+        for i in range(250):
+            w.push[:] = 0; w.drive(w.target.copy()); w.push[:] = 0
+            calm = calm + 1 if np.abs(w.seen[1]).max() < .3 and i > 25 else 0
+            show(label if i < 50 else "Motors off until it lies still", real)
+            if calm > 50: break
+        m.actuator_gainprm[:] = g; m.actuator_biasprm[:] = h
+        result[label + ", fell"] = bool(-w.seen[0][0, 2] < .6)
+        w.act[:] = 0; w.target[:] = np.clip(w.S[:, 1 + w.qa], w.lo, w.hi); w.target[:, 6] = 0
         moves(0, 5, "Getting up", real); result[label] = bool(w.standing()[0])
     walk.start(); go(0, 0, .6, "Walking on", real); go(.08, 0, 3, "Walking on", real)
     result["walks on"] = bool(w.standing()[0] or -w.seen[0][0, 2] > .9)
@@ -140,7 +149,7 @@ def flips(film):
     from search import STAND, Bench
     for f, volts, limit, sp, tq, ine, title, note in (
             ("flip-planned", 6, .5, 1, 1, 1, "Backflip attempt, planned motors", "Slowed 5x. Best jump found: it only topples over"),
-            ("flip-imaginary", 6.5, 1, 4, 2, .1, "Backflip, IMAGINARY motors", "Slowed 5x. 4x as fast, 2x as strong, 1/10 gear inertia. We found no such motor")):
+            ("flip-imaginary", 6.5, 1, 4, 2, .1, "Backflip, IMAGINARY motors", "Slowed 5x. 4x as fast, 2x as strong. No such motor found")):
         d = Design(leg=flip.stronger(volts, limit, sp, tq, ine))
         b, z = Bench(d, dt=.002), np.load(HERE / "seeds" / f"{f}.npz")
         s0 = b.settle("stand", seconds=.2)
