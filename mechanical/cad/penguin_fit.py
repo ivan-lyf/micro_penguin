@@ -2,7 +2,8 @@
 Change P and rerun: python penguin_fit.py VOXEL OUTDIR"""
 import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
-P=dict(height=210, raised=6, # the body was drawn for 210 mm; the hip servos lift it by 6 mm. All sums below are in body coordinates, where the floor is at -6
+P=dict(lim_roll=20, lim_pitch=(-50,30), lim_ankle=35, flip_range=(-60,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
+  height=210, raised=6, # the body was drawn for 210 mm; the hip servos lift it by 6 mm. All sums below are in body coordinates, where the floor is at -6
   wall=0.8, wall_head=0.8, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6,      # ankle axis is 18.5 above the floor
   foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=55, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S

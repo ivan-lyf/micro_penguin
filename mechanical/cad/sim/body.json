@@ -1,0 +1,447 @@
+{
+ "about": "Made by mechanical/cad/export_sim.py. Nothing has been weighed: every mass is a datasheet value, an estimate or comes from the 3D model.",
+ "pieces": [
+  {
+   "name": "torso",
+   "mass": 0.206096,
+   "centre": [
+    -0.002921,
+    6e-06,
+    0.028428
+   ],
+   "inertia": [
+    0.00022297,
+    0.00022561,
+    0.00030181,
+    5.0095e-08,
+    -9.7366e-06,
+    -3.9081e-08
+   ],
+   "meshes": [
+    "torso.stl",
+    "torso_1.stl",
+    "torso_2.stl",
+    "torso_3.stl",
+    "torso_4.stl",
+    "torso_5.stl",
+    "torso_6.stl",
+    "torso_7.stl",
+    "torso_8.stl",
+    "torso_9.stl",
+    "torso_10.stl",
+    "torso_11.stl",
+    "torso_12.stl",
+    "torso_13.stl",
+    "torso_14.stl",
+    "torso_15.stl",
+    "torso_16.stl",
+    "torso_17.stl"
+   ],
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 46.7,
+    "wires and screws, guess": 9,
+    "battery: shop listing": 46,
+    "main board: estimate": 31,
+    "USB-C charger: estimate": 3,
+    "leg servo: datasheet, 21 to 22.5 g": 44,
+    "servo: datasheet": 26.4
+   }
+  },
+  {
+   "name": "head",
+   "mass": 0.066243,
+   "centre": [
+    0.01101,
+    -0.001962,
+    0.089424
+   ],
+   "inertia": [
+    5.2025e-05,
+    5.9722e-05,
+    7.0354e-05,
+    1.6929e-06,
+    2.2161e-06,
+    1.2181e-06
+   ],
+   "meshes": [
+    "head.stl",
+    "head_1.stl",
+    "head_2.stl"
+   ],
+   "parent": "torso",
+   "joint": {
+    "name": "head_yaw",
+    "position": [
+     -0.0,
+     0.0,
+     0.062
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "range": [
+     -0.7854,
+     0.7854
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 31.0,
+    "wires and screws, guess": 3,
+    "servo: datasheet": 13.2,
+    "speaker: estimate": 12,
+    "camera: estimate": 1,
+    "head board: estimate": 6
+   }
+  },
+  {
+   "name": "left_flipper",
+   "mass": 0.004372,
+   "centre": [
+    0.0,
+    0.069148,
+    0.038615
+   ],
+   "inertia": [
+    1.5207e-06,
+    1.2935e-06,
+    6.1575e-07,
+    2.2342e-13,
+    -1.451e-13,
+    5.8834e-07
+   ],
+   "meshes": [
+    "left_flipper.stl"
+   ],
+   "parent": "torso",
+   "joint": {
+    "name": "left_flipper",
+    "position": [
+     -0.0,
+     0.0525,
+     0.0541
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "range": [
+     -1.0472,
+     3.1416
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 3.9,
+    "wires and screws, guess": 0.5
+   }
+  },
+  {
+   "name": "right_flipper",
+   "mass": 0.004372,
+   "centre": [
+    0.0,
+    -0.069148,
+    0.038615
+   ],
+   "inertia": [
+    1.5207e-06,
+    1.2935e-06,
+    6.1574e-07,
+    -2.2754e-13,
+    -1.5565e-13,
+    -5.8834e-07
+   ],
+   "meshes": [
+    "right_flipper.stl"
+   ],
+   "parent": "torso",
+   "joint": {
+    "name": "right_flipper",
+    "position": [
+     -0.0,
+     -0.0525,
+     0.0541
+    ],
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "range": [
+     -1.0472,
+     3.1416
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 3.9,
+    "wires and screws, guess": 0.5
+   }
+  },
+  {
+   "name": "left_hip",
+   "mass": 0.026822,
+   "centre": [
+    -0.000817,
+    0.022114,
+    0.007949
+   ],
+   "inertia": [
+    3.9784e-06,
+    3.6602e-06,
+    2.4668e-06,
+    1.4761e-09,
+    -6.8044e-09,
+    -2.1764e-08
+   ],
+   "meshes": [
+    "left_hip.stl"
+   ],
+   "parent": "torso",
+   "joint": {
+    "name": "left_hip_roll",
+    "position": [
+     -0.0,
+     0.022,
+     0.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "range": [
+     -0.3491,
+     0.3491
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 2.8,
+    "wires and screws, guess": 2,
+    "leg servo: datasheet, 21 to 22.5 g": 22
+   }
+  },
+  {
+   "name": "left_shank",
+   "mass": 0.029063,
+   "centre": [
+    -0.0,
+    0.022093,
+    -0.034233
+   ],
+   "inertia": [
+    6.2546e-06,
+    5.537e-06,
+    2.9755e-06,
+    -8.2381e-13,
+    -2.5422e-13,
+    -9.908e-09
+   ],
+   "meshes": [
+    "left_shank.stl",
+    "left_shank_1.stl",
+    "left_shank_2.stl"
+   ],
+   "parent": "left_hip",
+   "joint": {
+    "name": "left_hip_pitch",
+    "position": [
+     -0.0,
+     0.022,
+     0.0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "range": [
+     -0.8727,
+     0.5236
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 5.1,
+    "wires and screws, guess": 2,
+    "leg servo: datasheet, 21 to 22.5 g": 22
+   }
+  },
+  {
+   "name": "left_foot",
+   "mass": 0.014524,
+   "centre": [
+    0.007699,
+    0.022149,
+    -0.053339
+   ],
+   "inertia": [
+    2.3538e-06,
+    5.3793e-06,
+    6.7263e-06,
+    1.5897e-08,
+    -2.1685e-08,
+    -1.0088e-08
+   ],
+   "meshes": [
+    "left_foot.stl",
+    "left_foot_1.stl",
+    "left_foot_2.stl"
+   ],
+   "parent": "left_shank",
+   "joint": {
+    "name": "left_ankle",
+    "position": [
+     -0.0,
+     0.022,
+     -0.045
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "range": [
+     -0.6109,
+     0.6109
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 13.5,
+    "wires and screws, guess": 1
+   }
+  },
+  {
+   "name": "right_hip",
+   "mass": 0.026784,
+   "centre": [
+    -0.000815,
+    -0.021974,
+    0.007942
+   ],
+   "inertia": [
+    3.9712e-06,
+    3.6573e-06,
+    2.4589e-06,
+    6.9142e-09,
+    -6.8128e-09,
+    -8.1749e-09
+   ],
+   "meshes": [
+    "right_hip.stl"
+   ],
+   "parent": "torso",
+   "joint": {
+    "name": "right_hip_roll",
+    "position": [
+     -0.0,
+     -0.022,
+     0.0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "range": [
+     -0.3491,
+     0.3491
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 2.8,
+    "wires and screws, guess": 2,
+    "leg servo: datasheet, 21 to 22.5 g": 22
+   }
+  },
+  {
+   "name": "right_shank",
+   "mass": 0.029034,
+   "centre": [
+    -0.0,
+    -0.022017,
+    -0.034236
+   ],
+   "inertia": [
+    6.2495e-06,
+    5.5351e-06,
+    2.969e-06,
+    5.0096e-13,
+    -5.3415e-13,
+    -6.5079e-09
+   ],
+   "meshes": [
+    "right_shank.stl",
+    "right_shank_1.stl",
+    "right_shank_2.stl"
+   ],
+   "parent": "right_hip",
+   "joint": {
+    "name": "right_hip_pitch",
+    "position": [
+     -0.0,
+     -0.022,
+     0.0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "range": [
+     -0.8727,
+     0.5236
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 5.0,
+    "wires and screws, guess": 2,
+    "leg servo: datasheet, 21 to 22.5 g": 22
+   }
+  },
+  {
+   "name": "right_foot",
+   "mass": 0.014524,
+   "centre": [
+    0.007699,
+    -0.021861,
+    -0.053339
+   ],
+   "inertia": [
+    2.3538e-06,
+    5.3793e-06,
+    6.7263e-06,
+    1.5497e-08,
+    -2.1685e-08,
+    -1.033e-08
+   ],
+   "meshes": [
+    "right_foot.stl",
+    "right_foot_1.stl",
+    "right_foot_2.stl"
+   ],
+   "parent": "right_shank",
+   "joint": {
+    "name": "right_ankle",
+    "position": [
+     -0.0,
+     -0.022,
+     -0.045
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "range": [
+     -0.6109,
+     0.6109
+    ]
+   },
+   "mass_basis": {
+    "printed, from the 3D model, not weighed": 13.5,
+    "wires and screws, guess": 1
+   }
+  }
+ ]
+}

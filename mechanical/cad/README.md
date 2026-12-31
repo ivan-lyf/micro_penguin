@@ -38,7 +38,9 @@ Millimetres and grams. Heights are from the hip roll axis, up is plus. "Forward"
 | Each shin, with ankle servo | 27.1 | -34.4 | 0 |
 | Each foot | 13.9 | -54.2 | 10.1 |
 
-The whole robot balances about 85 mm above the floor and 1 mm forward of the ankles. `masses.json` has the same numbers; there, y minus is forward.
+The whole robot balances about 85 mm above the floor and 1 mm forward of the ankles. 
+
+**For the simulation, use [sim/body.json](sim/).** It has every moving part's shape, weight, balance point and inertia, with wires and screws shared out, in the [format the training reads](../../training/rl/docs/body-file.md). Contact shapes are simplified; the soles keep their curve. Nothing has been weighed: each part says whether its weight comes from a datasheet, a shop listing, a guess or the 3D model. Make it again after every design change.
 
 ## How far the joints can move
 
@@ -96,7 +98,8 @@ pip install numpy scikit-image trimesh scipy pillow bpy
 mkdir out
 python penguin_fit.py 0.8 out
 python limits.py 0.9 out
+python export_sim.py 0.8 out sim
 python fit_render.py out /full/path/picture.png front 0 900 1150 40
 ```
 
-The first number is the detail in mm. `penguin_fit.py` writes one STL per piece and `fit.json`. `limits.py` writes the travel, `masses.json` and the stand. In the render command, `front` can also be `cut` or `explode`.
+The first number is the detail in mm. `penguin_fit.py` writes one STL per piece and `fit.json`. `limits.py` writes the travel and the stand. `export_sim.py` writes the simulation files. In the render command, `front` can also be `cut` or `explode`.
