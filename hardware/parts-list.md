@@ -85,13 +85,13 @@ The screw lengths come from the maker's 3D file. Check them on a real servo befo
 | Check | Result |
 | --- | --- |
 | Servo voltage | The leg servos accept 4 to 8.4 V, the small ones 4 to 7.4 V. The board must feed them 6 V, never the battery directly |
-| Servo current | At 6 V, a stalled HD-1910 wants 1.6 A and a stalled SCS0009 1.0 A. Each side has a 3 A converter: right leg and flipper on one, left leg, flipper and head on the other. **The firmware must limit torque:** legs to 50%, and to 40% while the flippers push. In simulation the motor current per side then peaks at 3.2 to 3.4 A while getting up. We calculate that the converter supplies about 2 A of that. The one-servo test has to confirm it. As a repair in case the right side is weak, order one spare capacitor, Panasonic EEU-FR1C221, which can be soldered to the empty spot J7 **from underneath, lying flat**. Follow the [board guide](pcb/README.md) for which way round it goes |
+| Servo current | At 6 V, a stalled HD-1910 wants 1.6 A and a stalled SCS0009 1.0 A. Each side has a 3 A converter: right leg and flipper on one, left leg, flipper and head on the other. **The firmware must limit torque:** legs to 50%, and to 40% while the flippers push. In simulation each converter then supplies up to about 2.8 A while getting up from the back, close to its 3 A. Shorter spikes are not counted. The one-servo test has to confirm it. As a repair in case the right side is weak, order one spare capacitor, Panasonic EEU-FR1C221, which can be soldered to the empty spot J7 **from underneath, lying flat**. Follow the [board guide](pcb/README.md) for which way round it goes |
 | Leg servo plug | AMP 2.0 mm, 3 pins: signal, power, ground. **The board's plugs have the opposite order and another size,** so splice each cable to a 5264 lead. Power backwards destroys the servo. Rough lengths from servo to board: hip roll 12 cm, hip pitch 15 cm, ankle 22 cm. Keep the splices inside the body |
 | Small servo plug | 5264-3P. The datasheet gives pin 1 ground, pin 2 power, pin 3 signal. **Which end of a real plug is pin 1 is not confirmed.** Compare a real plug with the board before connecting it |
 | Leg servo discs | **Open.** The legs need an output disc on both sides. One seller lists only one, so ask before buying |
 | Module mounting | The balance sensor and the amplifier are soldered straight to the board, without sockets, or they hit the flipper servos |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
-| Weight | About 450 g with rubber soles, give or take 15 g, plus up to 15 g of balancing weights, with 70 mm flippers and a thicker shell for falls. The moves were simulated at about 434 g, so they need a recheck at this weight |
+| Weight | About 450 g with rubber soles, give or take 15 g, plus up to 15 g of balancing weights, with 70 mm flippers and a thicker shell for falls. The moves were simulated on this body at 450 g |
 | Running time | **Not recalculated for the new leg servos.** The target is 30 minutes |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
@@ -116,12 +116,17 @@ These loads are for one early walk with realistic gear inertia, and will shift w
 
 What the motors can do in simulation, with varied weight, grip and motor strength:
 
-| Move | Works |
-| --- | --- |
-| Sit down, and rise from sitting | 99% |
-| Get up from the front | 99% |
-| Get up from the back or a side | 81 to 87%, still being trained |
-| Backflip | **No.** The best try turned about 76 degrees. More voltage didn't help. It would need motors with about four times the speed, twice the strength and far lighter gears |
+| Move, on the 450 g body | Works in one 8 second try | Within three tries |
+| --- | --- | --- |
+| Sit down | 100% | |
+| Rise from sitting | 99% | |
+| Get up from the front | 100% | |
+| Get up from the back | 90% | 95% |
+| Get up from a side | 94% | 97% from the left |
+| Get up from any position | 93% | 98% |
+| Backflip | **No.** The best try turned 93 of 360 degrees, with full power and more voltage. Motors would need about four times the speed, twice the strength and far lighter gears | |
+
+These come from 200 varied simulated penguins, with the legs at 40% torque.
 
 ## What is most likely to go wrong
 
