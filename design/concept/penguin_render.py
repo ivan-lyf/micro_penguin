@@ -36,9 +36,9 @@ def mix(f,a,c):
         if isinstance(s,str): n.inputs[i].default_value=lin(s)
         else: L.new(s,n.inputs[i])
     return n.outputs[2]
-c=mix(below(attr('bel'),0,.004),'4A7396','FFF1DC')
+c=mix(below(attr('bel'),0,.004),'86C3EE','F6F6F4')
 geo=N.new('ShaderNodeNewGeometry'); sz=N.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Position'],sz.inputs[0])
-FEET=mix(below(sz.outputs[2],.6,.01),'F9A15A','8ED9BC')
+FEET=mix(below(sz.outputs[2],.6,.01),'F9A15A','D62F2B')
 c=mix(below(attr('spa'),0,.006),c,FEET)
 mm=mul(below(attr('mo'),.006,.006),below(attr('depth'),-.022,.006))
 c=mix(mm,c,'4A1420')
@@ -49,7 +49,7 @@ def sphere(name,c,r,mt,rot=(0,0,0)):
     bpy.ops.object.shade_smooth(); o.data.materials.append(mt); return o
 tong,_=mat('tongue','F0838A',.3,.4)
 sphere('tongue',(0,-.62,1.705),(.095,.13,.045),tong)
-em,_=mat('eye','2A1712',.06,1,0); hl=D.materials.new('hl'); hl.use_nodes=True; hb=hl.node_tree.nodes['Principled BSDF']
+em,_=mat('eye','060607',.06,1,0); hl=D.materials.new('hl'); hl.use_nodes=True; hb=hl.node_tree.nodes['Principled BSDF']
 hb.inputs['Emission Color'].default_value=(1,1,1,1); hb.inputs['Emission Strength'].default_value=1.1
 ch,_=mat('cheek','F79C8E',.4,.3)
 import bmesh
