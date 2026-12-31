@@ -63,7 +63,7 @@ The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The 
 
 Measured in the maker's file `HD-1910-C001-20260902.stp`: case 34 x 20 x 23 mm, shaft 9.5 from the near end, a 16 mm output disc on both sides, 29 across the discs, eight 1.6 mm holes on a 12 mm circle in each disc, and four 1.6 mm case holes 30 x 16 apart on each face.
 
-**The legs use both discs.** One seller lists only one, so a real servo has to confirm this before the leg parts are final.
+**The legs use both discs.** One seller lists only one, so a real servo has to confirm this before the leg parts are final. If the second disc is missing, the plan is to carry that side of the hip pitch and ankle joints on a small bearing, on a pin fixed in line with the shaft. That is an idea only, not modelled yet. The hip roll servos need just the front disc.
 
 ## The main board in the body
 
