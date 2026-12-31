@@ -31,6 +31,8 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 
 ## Where this stands
 
+> **Known gap:** the simulated servo gears are probably too easy to turn. With the gear inertia published for a similar small servo, walk-v3 falls in most trials and works its servos far beyond their limit. The numbers below are therefore too optimistic. A new training run that covers this is under way.
+
 It works in simulation. No real robot has used it yet. This is [policies/walk-v3.bin](policies/walk-v3.bin), from one full run of 90 million ticks with the settings in this folder. It was tested on 20 new penguins of different weight, grip, motor strength and reaction time:
 
 | Asked for | Stayed up for 15 s | What it did | Hardest-working servo, average and worst penguin |
