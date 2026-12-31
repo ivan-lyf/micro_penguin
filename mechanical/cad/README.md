@@ -97,7 +97,15 @@ Simple beam sums on the model, for ABS. ABS prints break at roughly 30 to 40 MPa
 | Hip bracket, back plate | 40 N on one foot, a guess at the short landing peak | about 20 MPa. The weakest leg part, so print it with its back plate flat on the bed, completely filled |
 | Shell | a hard knock on one point | Not reliable to calculate. Body thickened from 0.8 to 1.2 mm and head to 1.0 mm |
 
-A backflip landing has not been worked out. Falls from standing height can be harder than these loads. Test one hip bracket, one flipper and one shell piece before printing everything.
+**Falls.** Tipping over from standing with the motors off, the top of the head lands at about 1.5 m/s in simulation, like a drop from 11 cm. The simulated push on the body peaks at 26 N, but that floor is slightly soft. A rough worst case, a rigid floor touching the shell at one point, gives 150 to 300 N for a moment. That is more than the printed shell can take on paper, and a thicker wall hardly helps because it is also stiffer. Real shells flex and spread the load, so only a test can settle it. Until then:
+
+- Drop-test one shell piece first: load it to about 300 g and drop it from 11 cm onto a hard floor, on its roundest spot.
+- Practise falling and getting up on a foam mat about 10 mm thick.
+- If the test piece cracks, add soft bumpers where it lands rather than more plastic.
+
+The flipper at 26 N, twice the load in the table, reaches about 20 MPa on paper.
+
+A backflip landing has not been worked out. Test one hip bracket, one flipper and one shell piece before printing everything.
 
 ## The leg servo
 
@@ -128,7 +136,7 @@ The board's left edge, seen from above with its back edge at the top, is on the 
 - Ivan's choice of servo, and one real servo of each kind to measure.
 - The travel needed to stand up, sit and backflip.
 - Whether the camera's short cable reaches the eye. Each eye has a seat for a clear disc, 10 mm across and 1 mm thick. The camera looks through the right one.
-- Whether the body survives real falls. See the strength table below: only sums so far.
+- Whether the body survives real falls. See "Strength, on paper" above: only sums so far, and a hard floor looks risky.
 - Where the leg wires run, with their splices.
 
 ## Rebuild it
