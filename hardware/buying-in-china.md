@@ -29,7 +29,8 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 | 3D printing in ABS, about 152 g, 25% filled, the two hip brackets completely filled | 嘉立创 3D打印 | 1 set | about 170 | 37 | estimate |
 | Test pieces, printed first: one hip bracket, one flipper, one shell piece, about 40 g | 嘉立创 3D打印 | 1 set | about 45 | 10 | estimate |
 | Glue for ABS | ABS 塑料胶水 | 1 | about 10 | 2 | estimate |
-| **Total** | | | | **about 410 to 475** | |
+| Stick-on balancing weights, 5 g each, at most 26 x 16 x 3 mm | 汽车轮胎平衡块 粘贴式 5克 | 10 | about 1 | 2 | estimate |
+| **Total** | | | | **about 410 to 480** | |
 
 The limit is 500 CAD, and most prices are estimates, so check the leg servo price first. It decides whether the plan fits. The list includes two spare leg servos, one spare small servo and a spare head board.
 

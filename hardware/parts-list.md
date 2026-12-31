@@ -6,7 +6,7 @@ The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit bo
 
 | Where you buy | Planned total | Within the limit? |
 | --- | --- | --- |
-| Inside China, two spare leg servos | about 410 to 475 CAD, mostly estimates | Yes, but with little room at the high end |
+| Inside China, two spare leg servos | about 410 to 480 CAD, mostly estimates | Yes, but with little room at the high end |
 | Online from Canada, one spare leg servo | about 740 CAD | **No** |
 
 The strong servos make the difference. Shops that ship abroad ask 25 to 33 USD each, while Chinese build lists show 83 to 119 CNY, about 18 to 26 CAD. **The plan is therefore to buy inside China:** see [buying-in-china.md](buying-in-china.md). The table below is for anyone who can't.
@@ -30,17 +30,18 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 | A11 | Cable plugs: one JST XH 5-pin for the charger, two JST PH 8-pin for the head cable, with crimps, or a ready-made 8-wire cable | JST XHP-5, PHR-8 | 1 set | 6.00 | Any | allowance |
 | A9 | Screws, inserts, magnets, eye discs, wire, foam tape | sizes in [the table below](#screws-and-small-hardware) | 1 | 25.00 | Any | allowance |
 | A13 | Glue suited to ABS | Any | 1 | 5.00 | Any | allowance |
+| A14 | Stick-on wheel-balancing weights, 5 g each, at most 26 x 16 x 3 mm | Any | 10 | 0.50 | Any | allowance |
 
 | Cost | CAD |
 | --- | --- |
-| Items above | 476.83 |
-| Sales tax at 12% (British Columbia) | 57.22 |
+| Items above | 481.83 |
+| Sales tax at 12% (British Columbia) | 57.82 |
 | Delivery, allowance, with 20 for the servos from abroad | 60.00 |
 | 3D printing, about 152 g plus 40 g of test pieces, estimate | 57.00 |
 | Bare circuit boards and the parts soldered to them, estimate of 80 to 90 | 85.00 |
-| **Planned total** | **736.05** |
+| **Planned total** | **741.65** |
 
-Parts soldered to the circuit board are in [pcb/board-parts.csv](pcb/board-parts.csv). Tools are not included: soldering iron, multimeter, small screwdrivers.
+Parts soldered to the circuit board are in [pcb/board-parts.csv](pcb/board-parts.csv). Tools are not included: soldering iron, multimeter, small screwdrivers, and a kitchen scale that reads single grams.
 
 ## Screws and small hardware
 
@@ -75,6 +76,7 @@ The screw lengths come from the maker's 3D file. Check them on a real servo befo
 | A11 | Joins the charger and the head to the board | A ready-made cable with the same plugs. Check the wire order before use |
 | A9 | Assembly | Same sizes from any shop |
 | A13 | Flipper caps, eyes and clear eye discs | Any plastic glue that lists ABS |
+| A14 | Balancing the finished robot left and right. Uses up to six; the rest are spare | Any flat weights of the same size |
 
 ## Fit checks
 
@@ -87,7 +89,7 @@ The screw lengths come from the maker's 3D file. Check them on a real servo befo
 | Leg servo discs | **Open.** The legs need an output disc on both sides. One seller lists only one, so ask before buying |
 | Module mounting | The balance sensor and the amplifier are soldered straight to the board, without sockets, or they hit the flipper servos |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
-| Weight | About 446 g, give or take 15 g, with 70 mm flippers and a thicker shell for falls. The moves were simulated at about 434 g, so they need a recheck at this weight |
+| Weight | About 446 g, give or take 15 g, plus up to 15 g of balancing weights, with 70 mm flippers and a thicker shell for falls. The moves were simulated at about 434 g, so they need a recheck at this weight |
 | Running time | **Not recalculated for the new leg servos.** The target is 30 minutes |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
