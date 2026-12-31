@@ -30,7 +30,7 @@ R12,1.91k,1,Yageo,RC0805FR-071K91L,,R_0805_2012Metric,Any 1% 0805 resistor of th
 R13 R23 R33 R42 R50 R51 R61,1k,7,Yageo,RC0805FR-071KL,C95781,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R22 R32,1.54k,2,Yageo,RC0805FR-071K54L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R62,33R,1,Yageo,RC0805FR-0733RL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
-SW1,PCM12SMTR,1,C&K,PCM12SMTR,C221841,SW_SPDT_PCM12,"Approved substitute: SHOU HAN MSK12C02, LCSC C431540 or C431541. Same pads and positioning holes. Its lever may stick out by a different amount"
+SW1,PCM12SMTR,1,C&K,PCM12SMTR,C221841,SW_SPDT_PCM12,"Approved substitute: SHOU HAN MSK12C02, LCSC C431540 or C431541. Same pads and positioning holes, and its lever reaches equally far"
 U1 U2 U3,TPS54331DR,3,Texas Instruments,TPS54331DR,C9865,SOIC-8_3.9x4.9mm_P1.27mm,"Buy only from DigiKey, LCSC or another authorised seller"
 U7 U8,74LVC1G125,2,Texas Instruments,SN74LVC1G125DBVR,C23654,SOT-23-5ing,
 for U4,1x7 socket,2,Sullins,PPTC071LFBN-RC,C225504,1x7 2.54 mm,"Any 1x7 2.54 mm socket, 8.5 mm tall. LCSC has C225504"

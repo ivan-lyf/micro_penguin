@@ -23,6 +23,8 @@ These checks can't tell whether the design works. The tests below do that.
 | [fab/schematic.pdf](fab/schematic.pdf) | The circuit diagram, with notes |
 | [fab/penguin_body_revA_gerbers.zip](fab/penguin_body_revA_gerbers.zip) | Upload this to the board factory |
 | [fab/penguin_body_outline.step](fab/penguin_body_outline.step) | Bare board for the 3D body. Parts are not in it |
+| [part-checks.md](part-checks.md) | What was compared with the datasheets, and what still needs a real part |
+| [fab/paper_fit_check.pdf](fab/paper_fit_check.pdf) | Print at 100% and lay the real parts on it |
 | [board-parts.csv](board-parts.csv) | Everything you solder on, with exact part numbers |
 | `penguin_body.kicad_pro` | Open this in KiCad 9 to change the board |
 | `tools/` | Scripts that generated the board. **Running them overwrites changes made by hand in KiCad** |
@@ -97,10 +99,10 @@ Use a multimeter, and leave servos and brain unplugged. A bench supply set to 7.
 | Step | Do this | Expect |
 | --- | --- | --- |
 | 1 | Before any power, measure resistance from TP1, TP2 and TP3 to TP4 | No short circuit |
-| 2 | Check the battery plug: "+" on the battery meets "+" on the board | Match. Stop if not |
+| 2 | Leave the charger unplugged. Check the battery plug: "+" on the battery meets "+" on the board | Match. Stop if not. The board survives a reversed battery, but the charger may not |
 | 3 | Power on, switch on, measure TP1 | About the supply voltage |
-| 4 | Measure TP2 | 4.9 to 5.1 V, LED D7 lit |
-| 5 | With the brain still unplugged, join socket hole D0 to TP2 through a 1k resistor. This turns servo power on | 5.8 to 6.2 V on both 6 V pins of J7, LEDs D8 and D9 lit |
+| 4 | Measure TP2 | 4.8 to 5.2 V, LED D7 lit |
+| 5 | With the brain still unplugged, join socket hole D0 to TP2 through a 1k resistor. This turns servo power on | 5.75 to 6.25 V on both 6 V pins of J7, LEDs D8 and D9 lit |
 | 6 | Charger module, not yet connected: feed it USB-C | 8.4 V, **not** 12.6 V, and a current setting of 1 A or less |
 | 7 | One servo plug: compare its wires with the board. Ground must meet the pin marked GND | If it is reversed, lift the pins out of the plastic housing and swap the two outer ones |
 | 8 | One servo at a time, then the rest | Each one answers |
