@@ -1,6 +1,6 @@
 # Test one leg servo before buying the rest
 
-The Feetech HD-1910-C001 is the proposed leg servo. The head and flippers would keep the smaller SCS0009. Testing one HD-1910 answers seven questions that no web page could. Allow two to three hours.
+The Feetech HD-1910-C001 is the proposed leg servo. The head and flippers would keep the smaller SCS0009. Testing one HD-1910 answers eight questions that no web page could. Allow two to three hours.
 
 | Question | Why it matters |
 | --- | --- |
@@ -8,6 +8,7 @@ The Feetech HD-1910-C001 is the proposed leg servo. The head and flippers would 
 | What is in the box, and how big are the output discs? | The printed legs screw onto them |
 | How stiff is it, and at which setting? | The simulated walk works best near 4 N·m per radian. A stiffer servo works harder |
 | How late does it react? | Stiffness and delay together can make the penguin rock |
+| How heavy do its gears feel? | In simulation, heavier gears make the penguin fall unless it trains for them |
 | Does the torque limit reduce the current? | The board can supply 3 A per leg, less than three stalled servos want |
 | Does it overheat? | The load used here is above the average walking load in simulation |
 | Does it answer the way we expect? | The program relies on other builders' notes, not an official table |
@@ -116,6 +117,13 @@ The gain sets how hard the servo pushes back when it is off target. Lower is sof
 
 **The gain that gives about 4 N·m per radian is the one we want.** Write it down, and set it again each time you switch the battery back on.
 
+**Record a quick move.** This lets the training work out how heavy the moving gears feel, which matters a lot for balance. Do it at the gain you chose.
+
+1. Clamp the servo with its shaft pointing **up**, so gravity doesn't push the arm round. Remove the arm.
+2. Type `step`. Copy everything it prints, about 400 lines. Do this three times.
+3. Fit the stick. Weigh about 200 g of coins in a small bag, and tape it tightly to the stick with its middle 5 cm from the shaft. It must not swing or slide. Write down its exact weight, and the stick's weight and length.
+4. Type `step` three more times and copy the results.
+
 ## 9. Check the current
 
 This shows whether the torque limit protects the board's power supply. It pushes hard for one second at a time, so keep your fingers away.
@@ -159,6 +167,7 @@ These limits are our own judgement. Inside the penguin there is less air, and wa
 | Delay: starts moving, 63% of the way | |
 | Stiffness, three tries | |
 | Friction, three tries | |
+| Quick moves with and without the weight (six lists), weight and distance | |
 | Factory gain, damping and torque limit | |
 | Stiffness and delay at each of the four gains | |
 | Does it forget a new gain when switched off? | |
@@ -166,4 +175,4 @@ These limits are our own judgement. Inside the penguin there is less air, and wa
 | Temperature at the start and after 10 minutes | |
 | Lead length | |
 
-Where each result goes: the gain into `kLegGain` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction and delay into [penguin.toml](../../../training/rl/penguin.toml), disc sizes into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).
+Where each result goes: the gain into `kLegGain` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction, delay and gear inertia into [penguin.toml](../../../training/rl/penguin.toml), disc sizes into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).

@@ -165,6 +165,27 @@ void delayTest() {
   std::sort(first, first + n); std::sort(most, most + n);
   Serial.printf("RESULT delay: starts moving after %.1f ms, 63%% of the way after %.1f ms (middle of %d tries)\n", first[n / 2], most[n / 2], n);
 }
+// Records a quick 5 degree move, so the moving parts' inertia can be worked out later.
+void stepTest() {
+  static uint16_t ms10[400], at[400];  // time in tenths of a ms, position
+  State s;
+  if (!found() || !holdHere(s)) return;
+  int start = constrain(s.pos, 600, 3500), n = 0, g = 0, d = 0;
+  go(start); delay(800);
+  readGain(g, d);
+  uint32_t t = micros(), next = 0;
+  go(start + 57);
+  while (n < 400 && micros() - t < 500000) {
+    if (micros() - t < next || !readState(s)) continue;
+    uint32_t now = micros() - t;
+    ms10[n] = now / 100; at[n++] = s.pos;
+    next = now + 1000;
+  }
+  go(start); delay(500); torque(false);
+  if (n < 100) { Serial.println("Too few good readings. Try again."); return; }
+  Serial.printf("RESULT step at gain %d, damping %d, %.1f V\nms,degrees\n", g, d, s.volts);
+  for (int i = 0; i < n; i++) Serial.printf("%.1f,%.2f\n", ms10[i] / 10.0f, (at[i] - start) * DEG_PER_STEP);
+}
 void stiff(float grams, float cm) {
   State s;
   if (!found() || grams <= 0 || cm <= 0) { Serial.println("Use: stiff <grams> <cm>, for example stiff 300 5"); return; }
@@ -236,7 +257,7 @@ void setup() {
   Serial1.begin(1000000, SERIAL_8N1, RX_PIN, TX_PIN);
   Serial1.setRxFIFOFull(1);  // hand over each byte at once, for true timing
   delay(1500);
-  Serial.println("One-servo test. Type: scan, swing, delay, stiff 300 5, gain 16, push, flip, heat 10, off");
+  Serial.println("One-servo test. Type: scan, swing, delay, step, stiff 300 5, gain 16, push, flip, heat 10, off");
 }
 void loop() {
   String c = line();
@@ -245,11 +266,12 @@ void loop() {
   if (c == "scan") scan();
   else if (c == "swing") swing();
   else if (c == "delay") delayTest();
+  else if (c == "step") stepTest();
   else if (c.startsWith("stiff")) stiff(a, b);
   else if (c.startsWith("gain")) setGain(int(a));
   else if (c.startsWith("heat")) heat(int(a));
   else if (c == "push") push();
   else if (c == "flip") { pushWay = -pushWay; Serial.println("Push direction changed."); }
   else if (c == "off") { if (found()) torque(false); }
-  else if (c.length()) Serial.println("Type: scan, swing, delay, stiff 300 5, gain 16, push, flip, heat 10, off");
+  else if (c.length()) Serial.println("Type: scan, swing, delay, step, stiff 300 5, gain 16, push, flip, heat 10, off");
 }
