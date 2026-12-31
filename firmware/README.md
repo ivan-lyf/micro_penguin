@@ -98,7 +98,7 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 **A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. It has to stay up and stay calm at five different delays, cover at least 50 cm in 20 s, and make at least half of the turn it is told to, both ways.
 
-No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It passed at all five delays, but on a simulated foot with flat facets. **With the smooth sole of the real design it falls often**, so a replacement is being trained. The older `walk-v1` to `walk-v3` are for nine SCS0009 and were trained with gears that turn too easily, so their results are too good. **A walk only fits the motors and body it was trained for.**
+No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. Its first version passed the test below, but on a simulated foot with flat facets, and it fell often on the smooth sole of the real design. The file has been replaced since, and **the newest version has not been through this test yet**. The older `walk-v1` to `walk-v3` are for nine SCS0009 and were trained with gears that turn too easily, so their results are too good. **A walk only fits the motors and body it was trained for.**
 
 Once a cleared walk is loaded, `status` says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
@@ -141,7 +141,7 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
-| The trained walk | Not ready. `walk-hd1910.bin` passed every check in simulation, but with a wrongly shaped sole. With the smooth sole of the real design it falls often. A replacement is being trained. How fast it will turn also depends on how easily a foot spins on the spot, which nobody has measured |
+| The trained walk | Not ready. The first `walk-hd1910.bin` passed every check here, but with a wrongly shaped sole, and it fell often on the right one. The newest version still has to be tested with this program. How fast it turns also depends on how easily a foot spins on the spot, which nobody has measured |
 | Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |
 | Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |
 | Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |
