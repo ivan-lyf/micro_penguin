@@ -19,6 +19,22 @@ Figures in the first two tables come from datasheets and shop pages read on 2026
 | Price seen | about 9 USD in a ten-pack | 37 to 40 USD | 50 USD | 40 USD | 25 to 33 USD abroad, 83 to 119 CNY in Chinese build lists |
 | Source | [datasheet](https://pages.switch-science.com/comparison/files/feetech/serial-scs/SCS0009_datasheet.pdf) | [shop](https://aifitlab.com/products/feetech-sts3032-servo-motor) | [shop](https://shop.babsco.com/feetech-hls3606m-6kg-constant-force-double-shaft-servo) | [shop](https://aifitlab.com/products/feetech-sts3045-servo-motor) | [datasheet](https://akizukidenshi.com/goodsaffix/HD-1910-C001.pdf), [shop table](https://www.zennixtek.com/products/feetech-hd1910-servo-motor) |
 
+## Stronger candidates for the flippers
+
+Getting up from the back works more often in simulation with flippers at least 25% stronger. These are label figures from Feetech's own pages, read on 2026-12-31. None is measured, and we found no price in China for any of the three.
+
+| | SCS0009 (now) | STS3032 | SCS2304 | SCS0017 |
+| --- | --- | --- | --- | --- |
+| Stall torque, kg·cm | 2.3 at 6 V | 4.5 at 6 V | 3.2 at 6 V | 6.2 at 7.4 V |
+| Weight, g | 13.2 | 20.6 | 17 | 17.7 |
+| Size, mm | 23.2 x 12.1 x 25.25 | 23.2 x 12.1 x 28.5 | 23.5 x 8 x 23.4 | 12 x 29.8 x 29.6 |
+| Turning range it can report | 300° | 360° | 270° | 210° |
+| Enough for the flippers, which swing 285° | Yes | Yes | Just short | No |
+| Stall current at 6 V, A | 1.0 | 1.2 | 1.2 | not given |
+| Source | [datasheet](https://pages.switch-science.com/comparison/files/feetech/serial-scs/SCS0009_datasheet.pdf) | [shop](https://aifitlab.com/products/feetech-sts3032-servo-motor) | [maker](https://www.feetechrc.com/580399) | [maker](https://www.feetechrc.com/533183) |
+
+The STS3032 is the only one with enough range and the same plug. Two cost about 110 CAD from shops that ship abroad.
+
 ## The HD-1910 at other voltages
 
 | | 4.8 V | 6 V | 7.4 V |

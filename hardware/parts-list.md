@@ -92,7 +92,7 @@ The screw lengths come from the maker's 3D file. Check them on a real servo befo
 | Module mounting | The balance sensor and the amplifier are soldered straight to the board, without sockets, or they hit the flipper servos |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
 | Weight | About 450 g with rubber soles, give or take 15 g, plus up to 15 g of balancing weights, with 70 mm flippers and a thicker shell for falls. The moves were simulated on this body at 450 g |
-| Running time | **Not recalculated for the new leg servos.** The target is 30 minutes |
+| Running time | About 75 minutes of slow walking, or 45 on a cautious estimate, against a target of 30. This uses simulated leg power of 1.2 to 2.5 W, plus our guess of 3.4 to 4.7 W for the boards, camera, Wi-Fi, sound and the other servos. Nothing is measured |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
 | Battery plug | XT30 on the pack, XT30 on the board |
@@ -130,13 +130,14 @@ These come from 200 varied simulated penguins, with the legs at 40% torque.
 
 ## What is most likely to go wrong
 
-1. **The real leg servo differs from the simulated one.** Its strength comes from other people's measurements, which differ by about a third. **The full order waits for [the one-servo test](../firmware/tools/servo_test/README.md).**
-2. **The leg servos overheat.** Walking stays under their rating in simulation. Sitting still doesn't yet: it holds slightly more than the rating, so the motors should go limp once seated. Firmware watches the temperature and stops before a servo gets too hot. A stalled servo on full power can burn, which is one more reason for the torque limit.
-3. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
-4. **Printed parts don't fit.** Print one hip bracket, one flipper and one shell piece first, and try real servos in them. Use ABS, 25% filled, with the two hip brackets completely filled.
-5. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
-6. **The charger module is the wrong version.** Boards sold under this name differ. Before connecting a battery, check that the output is set to 8.4 V, not 12.6 V, and that the current resistor gives 1 A or less. Never leave it charging unattended.
-7. **More than one leg servo fails.** Small servos can't stand in for leg servos, so buy at least one spare leg servo.
+1. **The flipper servos are weaker than their label.** Getting up from the back depends on them, and nobody has published a measured strength. [A 30 minute test](../firmware/tools/small_servo_test/README.md) checks one. The fallback is the stronger STS3032 at the two shoulders.
+2. **The real leg servo differs from the simulated one.** Its strength comes from other people's measurements, which differ by about a third. **The full order waits for [the one-servo test](../firmware/tools/servo_test/README.md).**
+3. **The leg servos overheat.** Walking stays under their rating in simulation. Sitting still doesn't yet: it holds slightly more than the rating, so the motors should go limp once seated. Firmware watches the temperature and stops before a servo gets too hot. A stalled servo on full power can burn, which is one more reason for the torque limit.
+4. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
+5. **Printed parts don't fit.** Print one hip bracket, one flipper and one shell piece first, and try real servos in them. Use ABS, 25% filled, with the two hip brackets completely filled.
+6. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
+7. **The charger module is the wrong version.** Boards sold under this name differ. Before connecting a battery, check that the output is set to 8.4 V, not 12.6 V, and that the current resistor gives 1 A or less. Never leave it charging unattended.
+8. **More than one leg servo fails.** Small servos can't stand in for leg servos, so buy at least one spare leg servo.
 
 ## What the firmware must support
 

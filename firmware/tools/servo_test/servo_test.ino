@@ -207,22 +207,22 @@ void stiff(float grams, float cm) {
   readGain(g, d);
   Serial.printf("RESULT stiffness at gain %d: %.1f N.m/rad (sagged %.2f deg under %.3f N.m), friction about %.4f N.m\n", g, k, sag, nm, k * stick * DEG_TO_RAD);
 }
-// Pushes against a stop for one second at two torque limits, to see if the current falls with the limit.
+// Pushes against a stop for two seconds at three torque limits, to see if the current falls with the limit.
 void push() {
   State s;
-  if (!found() || !waitEnter("Rest the arm on top of the fixed block, fingers away")) return;
+  if (!found() || !waitEnter("Rest the arm on the scale, set it to zero, fingers away")) return;
   for (int lim : {250, 400, 500}) {
     if (!holdHere(s)) return;
     if (!setLimit(lim)) { torque(false); Serial.println("The torque limit was not accepted."); return; }
     int start = s.pos, most = 0, n = 0;
     float volts = 99, load = 0;
-    go(constrain(start + pushWay * 230, 0, 4095));  // about 20 degrees into the block
+    go(constrain(start + pushWay * 230, 0, 4095));  // about 20 degrees into the scale
     uint32_t t = millis();
-    while (millis() - t < 1000) if (readState(s)) { n++; most = max(most, s.amps); volts = min(volts, s.volts); load = max(load, fabsf(s.load)); }
+    while (millis() - t < 2000) if (readState(s)) { n++; most = max(most, s.amps); volts = min(volts, s.volts); load = max(load, fabsf(s.load)); }
     bool moved = abs(s.pos - start) > 115;
     go(start); delay(200); torque(false);
     if (n < 50) { Serial.println("Too few good readings. Try again."); return; }
-    if (moved) { Serial.println("The arm moved instead of pushing. If it went away from the block, type flip and try again."); return; }
+    if (moved) { Serial.println("The arm moved instead of pushing. If it lifted off the scale, type flip and try again."); return; }
     Serial.printf("RESULT push at limit %d: current reading %d, drive %.0f%%, lowest %.1f V\n", lim, most, load * 100, volts);
     delay(3000);
   }

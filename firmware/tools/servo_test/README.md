@@ -34,9 +34,9 @@ The Feetech HD-1910-C001 is the proposed leg servo. The head and flippers would 
 | USB-C cable that carries data, not only charging | Connects the XIAO to the computer |
 | Small Phillips screwdriver, size PH0 or PH00 | The disc screws |
 | Scissors or wire strippers | Baring the ends of the servo's wires |
-| Kitchen scale | Weighing the bag |
+| Kitchen scale that reads up to 3 kg or more | Weighing the bag, and measuring how hard the servo pushes |
 | Ruler, or better, calipers | Measuring the discs |
-| Light, stiff stick about 12 cm long, small bag, string, tape, clamp, a solid block | Arm, weight and stop |
+| Light, stiff stick about 12 cm long, small bag, string, tape, clamp | Arm, weight and stop |
 
 Don't use the penguin's battery. A fully charged one can go above the servo's 8.4 V limit.
 
@@ -124,14 +124,14 @@ The gain sets how hard the servo pushes back when it is off target. Lower is sof
 3. Fit the stick. Weigh about 200 g of coins in a small bag, and tape it tightly to the stick with its middle **10 cm** from the shaft. It must not swing or slide. Write down its exact weight, and the stick's weight and length.
 4. Type `step` three more times and copy the results.
 
-## 9. Check the current
+## 9. Check the current and the strength
 
-This shows whether the torque limit protects the board's power supply. It pushes hard for one second at a time, so keep your fingers away.
+This shows whether the torque limit protects the board's power supply, and how strong the servo really is. It pushes hard for two seconds at a time, so keep your fingers away.
 
 1. Switch off. Move the multimeter's red probe to its **10 A socket** and select the 10 A DC range. Put it in the battery + line, so the current flows through it.
-2. Clamp the servo firmly, with the stick resting on a solid block about 3 cm from the shaft. The block must not slide away.
-3. Switch on, type `scan`, then `push`. It pushes three times, at limits 250, 400 and 500. Copy the RESULT lines, and write down the highest number on the multimeter for each push.
-4. If the arm moves away from the block, type `flip` and try again.
+2. Clamp the servo firmly, so the stick rests level on a **kitchen scale**, touching it exactly 5 cm from the shaft. Use a screw head or a small coin as the touching point. Set the scale to zero.
+3. Switch on, type `scan`, then `push`. It pushes three times, at limits 250, 400 and 500. Copy the RESULT lines, and write down the highest number on the multimeter and the grams on the scale for each push. Grams times 5, divided by 1000, gives kg·cm. We expect about 700 g at limit 500.
+4. If the arm lifts off the scale, type `flip` and try again.
 5. Take the arm off and type `move`. It swings back and forth for five seconds at each of the three limits. Copy the RESULT lines and the steady number on the multimeter for each.
 6. **Move the red probe back to its normal socket.** Measuring a battery's voltage with it in the 10 A socket makes a short circuit.
 
@@ -173,6 +173,7 @@ These limits are our own judgement. Inside the penguin there is less air, and wa
 | Stiffness and delay at each of the four gains | |
 | Does it forget a new gain when switched off? | |
 | Current at limits 250, 400 and 500, pushing and moving: servo reading and multimeter | |
+| Grams on the scale at each limit, and the lowest voltage | |
 | Temperature at the start and after 10 minutes | |
 | Lead length | |
 
