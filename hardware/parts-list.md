@@ -109,18 +109,18 @@ The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a se
 
 ## What the firmware must support
 
-Pin numbers will be filled in from the finished circuit diagram.
+This is what the parts need from the software. For what is built so far, and what is untested, see the [firmware guide](../firmware/README.md). Pin numbers are kept in [penguin_config.h](../firmware/shared/include/penguin_config.h). They are guesses until the circuit board is finished.
 
 | Part | Connection | How often | Firmware must | Existing code |
 | --- | --- | --- | --- | --- |
 | Nine servos (A1): legs, head, flippers | One shared serial line, 1 Mbps, one wire for both directions | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, avoid driving the head hard while a leg is overloaded, discard the echo of its own messages, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
 | Balance sensor (A7) | I2C | At least 200 times a second | Measure its resting offset at start-up while still, and combine its readings into a tilt angle | Common open MPU-6050 drivers |
 | Walking policy | Runs on the body chip | 50 times a second, highest priority | Read sensors, run the network, send joint targets. Stop safely if a cycle is missed repeatedly | ESP-DL or a small hand-written network |
-| Battery voltage | Analog input through a resistor divider | About 10 times a second, averaged | Warn at 7.0 V, sit down and switch the servos off at 6.6 V | ESP-IDF ADC driver |
+| Battery voltage | Analog input through a resistor divider | About 10 times a second, averaged | Warn at 7.0 V. At 6.6 V, stand still and chirp for 20 seconds, then switch the servos off. At 6.2 V, switch them off at once. The penguin can't sit down and will tip over, so hold it when it chirps | ESP-IDF ADC driver |
 | Link between head and body | Serial | Requests about 10 times a second | Accept only speed and turn requests, and stop walking if messages stop for half a second | Simple custom messages with a checksum |
-| Camera on A2 | Built into the head board | 5 to 10 pictures a second | Send pictures over Wi-Fi and drop old ones instead of queueing | Espressif esp32-camera |
+| Camera on A2 | Built into the head board | 5 to 10 pictures a second | Find a person or a red ball on the robot. Send pictures to a PC when asked, and drop old ones instead of queueing | Espressif esp32-camera |
 | Microphone on A2 | Built into the head board | Continuous, 16 kHz | Listen for the wake word, then match set phrases. Ignore sound while the speaker plays | Espressif ESP-SR |
-| Speaker (A5) and amplifier (A10) | I2S digital audio | When talking | Stay muted at start-up and between replies | ESP-IDF I2S driver |
+| Speaker (A5) and amplifier (A10) | I2S digital audio | When answering | Chirp in reply, and stay muted at start-up and between sounds. **Still to do:** spoken replies | ESP-IDF I2S driver |
 | Wi-Fi to the PC | Built into the head board | Continuous when available | Reconnect by itself, and keep set phrases working without it | ESP-IDF |
 | Charger (A4) | None | | No firmware needed. Plugging in USB-C switches the robot off | |
 | Battery, converters, screws | None | | No firmware needed | |
@@ -131,8 +131,8 @@ Pin numbers will be filled in from the finished circuit diagram.
 
 | Ability | On the robot | Needs a PC on the same Wi-Fi |
 | --- | --- | --- |
-| Speech | A wake word and a fixed list of phrases, using [ESP-SR](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/benchmark/README.html). Together the two models take about 14 ms of every 32 ms, before sound clean-up | Free sentences and conversation |
-| Sight | Finding a face, about 17 to 56 ms per picture in [Espressif's tests](https://docs.espressif.com/projects/esp-dl/en/release-v1.1/esp32s3/performance.html), or following one bright colour | Describing a scene or finding any named object |
-| Talking back | Recorded phrases | New sentences |
+| Speech | A wake word and a fixed list of phrases, using [ESP-SR](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/benchmark/README.html). Together the two models take about 14 ms of every 32 ms, before sound clean-up | Free sentences and conversation, **still to do** |
+| Sight | Finding and following a person or a red ball | Describing a scene or finding any named object |
+| Talking back | Chirps today. Spoken replies are wanted but **still to do** | New sentences, **still to do** |
 
-Running speech, sight and Wi-Fi together on one head board has not been tested.
+None of this has run on a real chip yet, including speech, sight and Wi-Fi together on one head board.
