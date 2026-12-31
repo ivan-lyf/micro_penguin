@@ -13,3 +13,4 @@ A9,"Screws, inserts, magnets, eye discs, wire, foam tape",sizes in parts-list.md
 A11,"Cable plugs: JST XH 5-pin x1, JST PH 8-pin x2, crimps","JST XHP-5, PHR-8",1,6.0,Any,,allowance,Joins the charger and the head to the board,A ready-made cable with the same plugs
 A13,Glue suited to ABS,Any,1,5.0,Any,,allowance,"Flipper caps, eyes and clear eye discs",Any plastic glue that lists ABS
 A14,"Stick-on wheel-balancing weights, 5 g each, at most 26 x 16 x 3 mm",Any,10,0.5,Any,,allowance,Balancing the finished robot left and right; up to six used,Any flat weights of the same size
+A15,"Optional: thin rubber sheet, 1 mm thick, at least 100 x 80 mm, with rubber-to-ABS glue or a sticky back",Any,1,5.0,Any,,allowance,Soles,"Any rubber, exactly 1 mm thick including a sticky back"
