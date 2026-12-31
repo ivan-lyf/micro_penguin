@@ -41,7 +41,7 @@ def hip_height(cfg) -> float:
 def build_xml(cfg) -> str:
     pieces = design_file(cfg)
     if pieces:
-        meshes, body = body_file.body_xml(pieces, cfg["body"].get("full_contact", False))
+        meshes, body = body_file.body_xml(pieces, cfg["body"].get("full_contact", False), cfg["body"].get("flat_facets", False))
         return wrap(cfg, meshes, body, body_file.hip_height(pieces))
     return wrap(cfg, "", simple_body(cfg), hip_height(cfg))
 
@@ -163,6 +163,7 @@ def random_models(cfg, n: int, rng: np.random.Generator) -> list[mujoco.MjModel]
     for _ in range(n):
         m = copy.copy(base)
         m.geom_friction[:, 0] = rng.uniform(*r["floor_grip"])
+        m.geom_friction[:, 1] = np.exp(rng.uniform(*np.log(r["floor_twist"])))
         for body in (torso, head):
             scale = rng.uniform(*r["mass_scale"])
             m.body_mass[body] *= scale

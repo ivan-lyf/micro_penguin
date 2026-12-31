@@ -1,5 +1,6 @@
 import copy
 
+import mujoco
 import numpy as np
 import pytest
 import torch
@@ -21,6 +22,7 @@ def quiet(cfg):
     cfg = copy.deepcopy(cfg)
     for k, v in cfg["randomize"].items():
         cfg["randomize"][k] = [1.0, 1.0] if k.endswith("scale") else [0.8, 0.8] if k == "floor_grip" else 0.0
+    cfg["randomize"]["floor_twist"] = [0.005, 0.005]
     cfg["randomize"]["push_every"] = 1e9
     return cfg
 
@@ -245,3 +247,17 @@ def test_saved_walk_works_on_the_exported_design(design):
     for _ in range(300):
         assert sim.tick(0.08, 0)
     assert sim.d.qpos[0] > 0.2
+
+
+def test_sole_is_smooth_and_matches_the_design():
+    cfg = config.load("hd1910")
+    m = pm.build_model(cfg)
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    for side in ("left", "right"):
+        sole = m.geom(f"{side}_sole")
+        assert sole.type[0] == mujoco.mjtGeom.mjGEOM_ELLIPSOID
+        a, b, c = sole.size
+        # The design's curve: height = x^2 / 258 + y^2 / 88, in millimetres.
+        assert a * a / c == pytest.approx(0.129, rel=0.03) and b * b / c == pytest.approx(0.044, rel=0.03)
+        assert abs(d.geom(f"{side}_sole").xpos[2] - c) < 2e-4

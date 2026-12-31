@@ -62,6 +62,7 @@ seconds_per_command = 4.0
 
 [randomize]              # every simulated penguin is slightly different
 floor_grip = [0.5, 1.1]
+floor_twist = [0.0003, 0.005]  # metres. Resistance to a foot spinning on the spot: small for hard plastic on a hard floor, larger for soft or flattened soles
 mass_scale = [0.92, 1.10]
 centre_of_mass_shift = 0.004
 stiffness_scale = [0.5, 2.0]  # wide, because stiff servos with late commands make it rock
