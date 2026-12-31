@@ -33,7 +33,7 @@ The goal is to spend no more than 500 Canadian dollars on parts, circuit board a
 
 | Folder | What is inside |
 | --- | --- |
-| [docs/](docs/) | [Why the penguin is designed this way](docs/concept-design.md) |
+| [docs/](docs/) | [Why the penguin is designed this way](docs/concept-design.md), and [how the circuit board works](docs/how-the-circuit-board-works.md) |
 | [hardware/](hardware/) | [What to buy, with prices and substitutes](hardware/parts-list.md). [The circuit board](hardware/pcb/), with factory files and soldering steps. |
 | [mechanical/](mechanical/) | How it looks, and later the body to print |
 | [firmware/](firmware/) | The software that runs on the penguin: how it works, how to load it, and what is untested |
