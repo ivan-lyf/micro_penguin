@@ -24,21 +24,30 @@ static void servo_messages() {
   // Worked example: ping servo 1 is FF FF 01 02 01 FB.
   const uint8_t want[] = {0xFF, 0xFF, 1, 2, 1, 0xFB};
   CHECK(scs::ping(1, p) == 6 && !memcmp(p, want, 6));
-  const int steps[2] = {0x0123, 1023};
-  const uint8_t ids[2] = {1, 2};
-  size_t n = scs::sync_goals(ids, steps, 2, p);
-  CHECK(n == 22 && p[2] == 0xFE && p[4] == 0x83 && p[5] == 42 && p[6] == 6);
-  CHECK(p[7] == 1 && p[8] == 0x01 && p[9] == 0x23);  // high byte first
+  const int joints[2] = {kLAnkle, kHead}, steps[2] = {0x0123, 0x02FF};
+  size_t n = scs::sync_goals(joints, steps, 2, p);
+  CHECK(n == 14 && p[2] == 0xFE && p[4] == 0x83 && p[5] == 42 && p[6] == 2);
+  // Each servo gets its bytes in its own order, in the same message.
+  const bool low = kLegServo.low_byte_first;
+  CHECK(p[7] == kJoints[kLAnkle].id && p[8] == (low ? 0x23 : 0x01) && p[9] == (low ? 0x01 : 0x23));
+  CHECK(p[10] == kJoints[kHead].id && p[11] == 0x02 && p[12] == 0xFF);
   uint8_t sum = 0;
   for (size_t i = 2; i < n; ++i) sum = uint8_t(sum + p[i]);
   CHECK(sum == 0xFF);
-  CHECK(scs::sync_goals(ids, steps, 40, p) == 0);
+  CHECK(scs::sync_goals(joints, steps, 60, p) == 0);
+  const uint8_t ids[2] = {1, 2};
   const bool on[2] = {true, false};
   n = scs::sync_torque(ids, on, 2, p);
   CHECK(n == 12 && p[2] == 0xFE && p[3] == 8 && p[4] == 0x83 && p[5] == 40 && p[6] == 1 &&
         p[7] == ids[0] && p[8] == 1 && p[9] == ids[1] && p[10] == 0);
-  const uint8_t nine[9] = {}; const int mid[9] = {};
-  CHECK(scs::sync_goals(nine, mid, 9, p) == 71);  // all nine fit in one message
+  const int nine[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8}, mid[9] = {};
+  CHECK(scs::sync_goals(nine, mid, 9, p) == 35);  // all nine fit in one message
+  CHECK(&scs::type_of(kJoints[kHead].id) == &kScs0009 && &scs::type_of(1) == &kLegServo);
+  for (const auto* t : {&kScs0009, &kHd1910}) {
+    uint8_t b[2];
+    scs::put16(*t, 500, b);
+    CHECK(scs::get16(*t, b) == 500 && b[t->low_byte_first ? 1 : 0] == 1);
+  }
 
   // position 511, speed 0, load -500/1000 (bit 10 is the sign), 6.1 V, 41 C
   uint8_t r[14] = {0xFF, 0xFF, 3, 10, 0, 0x01, 0xFF, 0, 0, 0x05, 0xF4, 61, 41, 0};
@@ -46,15 +55,22 @@ static void servo_messages() {
   for (int i = 2; i < 13; ++i) sum = uint8_t(sum + r[i]);
   r[13] = uint8_t(~sum);
   scs::Feedback f;
-  CHECK(scs::parse_feedback(r, 14, 3, &f));
+  CHECK(scs::parse_feedback(r, 14, 3, kScs0009, &f));
   CHECK(f.position == 511 && near(f.load, -0.5f, 1e-4f) && near(f.volts, 6.1f, 1e-4f) && f.celsius == 41);
-  CHECK(!scs::parse_feedback(r, 14, 4, &f));
-  CHECK(!scs::parse_feedback(r, 13, 3, &f));
+  CHECK(!scs::parse_feedback(r, 14, 4, kScs0009, &f));
+  CHECK(!scs::parse_feedback(r, 13, 3, kScs0009, &f));
   for (int i = 0; i < 14 * 8; ++i) {  // every single-bit error is caught
     r[i / 8] ^= uint8_t(1 << i % 8);
-    CHECK(!scs::parse_feedback(r, 14, 3, &f));
+    CHECK(!scs::parse_feedback(r, 14, 3, kScs0009, &f));
     r[i / 8] ^= uint8_t(1 << i % 8);
   }
+  // The same reading from an HD-1910, low byte first: step 3000, load -500/1000.
+  uint8_t h[14] = {0xFF, 0xFF, 3, 10, 0, 0xB8, 0x0B, 0, 0, 0xF4, 0x05, 61, 41, 0};
+  sum = 0;
+  for (int i = 2; i < 13; ++i) sum = uint8_t(sum + h[i]);
+  h[13] = uint8_t(~sum);
+  CHECK(scs::parse_feedback(h, 14, 3, kHd1910, &f) && f.position == 3000 && near(f.load, -0.5f, 1e-4f));
+  CHECK(!scs::parse_feedback(h, 14, 3, kScs0009, &f));  // the wrong kind is noticed
   for (int j = 0; j < kNumLegs; ++j) {
     CHECK(near(scs::to_rad(j, scs::to_steps(j, 0.3f)), 0.3f, 0.003f));
     CHECK(near(scs::to_rad(j, scs::to_steps(j, 9.f)), kJoints[j].max, 0.003f));
@@ -267,7 +283,7 @@ static void body_start() {
   };
   refuses([](Robot& q) { q.in.imu_ok = false; });
   refuses([](Robot& q) { q.in.tilt_checked = false; });
-  refuses([](Robot& q) { q.in.gains_set = false; });
+  refuses([](Robot& q) { q.in.servos_set = false; });
   Robot unchecked;
   unchecked.in.tilt_checked = false;
   unchecked.run(2); CHECK(unchecked.body.faults() == 0);
@@ -308,6 +324,17 @@ static void body_stops() {
     int i = 0;
     r.run(10, [&] { r.in.servo[1].load = ++i % 30 < 8 ? 0.95f : 0.4f; });
     CHECK(r.body.state() == State::kWalking); }
+  { Robot r; r.walk();  // hard drive while swinging fast is not strain, but the same drive while blocked is
+    int i = 0;
+    const float drive = kLegServo.strain * 1.1f, swing = 0.25f * kLegServo.top_speed * kTickS;
+    r.run(5, [&] {
+      ++i;
+      r.in.servo[1].load = drive;
+      r.in.servo[1].angle = r.out.target[1] + (i / 4 % 2 ? 1 : -1) * swing * (float(i % 4) - 1.5f);
+    });
+    CHECK(r.body.state() == State::kWalking);
+    r.run(2, [&] { r.in.servo[1].angle = 0.1f; });
+    CHECK(r.body.faults() & kFaultOverload); }
   { Robot r; r.walk();
     r.in.servo[5].ok = false; r.run(0.06f); CHECK(r.body.state() == State::kWalking);
     r.run(0.1f); CHECK(!r.out.torque && r.body.faults() & kFaultServoLost); }
@@ -325,9 +352,10 @@ static void body_stops() {
     r.in.servo[0].celsius = 40; r.mode = Mode::kRelax; r.run(1); r.mode = Mode::kStand; r.run(4);
     CHECK(r.body.state() == State::kStanding && r.body.faults() == 0); }
   { Robot r; r.walk();  // the effort expected from simulation is allowed
-    r.in.servo[1].load = 1.4f * kRatedLoad; r.run(300);
-    CHECK(r.body.state() == State::kWalking && r.body.faults() == 0 && near(r.body.effort(1), 1.4f, 0.01f)); }
-  { Robot r; r.walk();  // harder work ends in a rest, long before the parts get hot
+    const float work = kLegServo.limit ? 1.1f : 1.4f;
+    r.in.servo[1].load = work * kLegServo.rated; r.run(300);
+    CHECK(r.body.state() == State::kWalking && r.body.faults() == 0 && near(r.body.effort(1), work, 0.01f)); }
+  if (!kLegServo.limit) { Robot r; r.walk();  // harder work ends in a rest, long before the parts get hot
     r.in.servo[1].load = 0.7f; r.run(20); CHECK(r.body.state() == State::kWalking && r.body.faults() == 0);
     r.run(6); CHECK(r.body.state() == State::kWalking && r.body.faults() == kFaultWarm);
     r.run(20); CHECK(r.body.state() == State::kResting);

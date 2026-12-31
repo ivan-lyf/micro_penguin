@@ -81,8 +81,14 @@ void do_job(const Job& j) {
     for (int id = 1; id <= 20; ++id) {
       esp_task_wdt_reset();
       scs::Feedback f;
+      const cfg::ServoType* kind = hw::servo_ping(uint8_t(id)) ? hw::servo_kind(uint8_t(id)) : nullptr;
+      if (kind && kind != &scs::type_of(uint8_t(id))) {
+        printf("  servo %d is the %s, but the config file expects the %s there\n", id, kind->name,
+               scs::type_of(uint8_t(id)).name);
+        continue;
+      }
       if (hw::servo_read(uint8_t(id), &f))
-        printf("  servo %d: step %d, %.1f V, %.0f C", id, f.position, double(f.volts), double(f.celsius));
+        printf("  servo %d, %s: step %d, %.1f V, %.0f C", id, kind ? kind->name : "unknown kind", f.position, double(f.volts), double(f.celsius));
       else continue;
       uint8_t gain, damping;
       if (hw::servo_gains(uint8_t(id), &gain, &damping)) printf(", gain %d, damping %d", gain, damping);
@@ -112,8 +118,8 @@ void control_task(void*) {
   TickType_t wake = xTaskGetTickCount();
   bool held[cfg::kNumServos] = {}, late = false;
   Reading joint[cfg::kNumServos] = {};
-  int turn = 0, next_gain = 0;
-  bool gain_set[cfg::kNumLegs] = {}, held_any = false;
+  int turn = 0, next_set = 0;
+  bool servo_set[cfg::kNumLegs] = {}, held_any = false;
   int64_t began = us();
   for (;;) {
     if (xTaskDelayUntil(&wake, pdMS_TO_TICKS(cfg::kTickMs)) == pdFALSE) {
@@ -139,13 +145,13 @@ void control_task(void*) {
         joint[i] = {in.servo[i], f.volts, in.now_ms, 0};
       }
     }
-    // While the motors are off, give the leg servos their gain, one each cycle.
+    // While the motors are off, give the leg servos their settings, one each cycle.
     if (!held_any) {
-      next_gain = (next_gain + 1) % cfg::kNumLegs;
-      if (cfg::kLegGain && !gain_set[next_gain] && in.servo[next_gain].ok)
-        gain_set[next_gain] = hw::servo_set_gain(cfg::kJoints[next_gain].id, uint8_t(cfg::kLegGain));
+      next_set = (next_set + 1) % cfg::kNumLegs;
+      if (!servo_set[next_set] && in.servo[next_set].ok)
+        servo_set[next_set] = hw::servo_prepare(cfg::kJoints[next_set].id);
     }
-    for (bool set : gain_set) in.gains_set &= set || !cfg::kLegGain;
+    for (bool set : servo_set) in.servos_set &= set;
     in.volts = hw::battery_volts();
     taskENTER_CRITICAL(&lock);
     in.imu_ok = imu_now.ready && now - imu_now.at < 15000;
@@ -160,7 +166,7 @@ void control_task(void*) {
     const BodyOutput& out = body.tick(in);
 
     hw::servo_power(out.power);
-    if (!out.power) memset(gain_set, 0, sizeof gain_set);  // servos forget it
+    if (!out.power) memset(servo_set, 0, sizeof servo_set);  // servos forget it
     held_any = out.torque;
     if (out.torque) {
       int steps[cfg::kNumServos];

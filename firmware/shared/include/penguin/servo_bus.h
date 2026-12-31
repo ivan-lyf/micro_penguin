@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Messages for Feetech SCS servos. Written from the published register table and
+// Messages for Feetech bus servos. The kinds differ in byte order and addresses, see
+// ServoType in penguin_config.h. Written from the published register table and
 // packet layout. No GPL library code is used.
 //
 // All servos share one wire. Each message is
@@ -9,17 +10,19 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "penguin_config.h"
+
 namespace penguin {
 namespace scs {
 
 constexpr uint8_t kBroadcast = 0xFE;
 enum Reg : uint8_t {
-  kRegId = 5, kRegGain = 21, kRegDamping = 22, kRegTorque = 40, kRegGoal = 42, kRegLock = 48, kRegPosition = 56,
+  kRegModel = 3, kRegId = 5, kRegTorque = 40, kRegGoal = 42, kRegPosition = 56,  // the same for all
 };
 constexpr int kFeedbackLen = 8;  // position, speed, load, voltage, temperature
 
 struct Feedback {
-  int position;       // steps, 0 to 1023
+  int position;       // steps
   float load;         // -1 to 1, share of full drive (not a true torque)
   float volts;
   float celsius;
@@ -31,7 +34,7 @@ size_t ping(uint8_t id, uint8_t* out);
 size_t read(uint8_t id, uint8_t reg, uint8_t count, uint8_t* out);
 size_t write(uint8_t id, uint8_t reg, const uint8_t* data, uint8_t count, uint8_t* out);
 // One message that moves every servo at the same moment. No servo answers it.
-size_t sync_goals(const uint8_t* ids, const int* steps, int n, uint8_t* out);
+size_t sync_goals(const int* joints, const int* steps, int n, uint8_t* out);
 size_t sync_torque(const uint8_t* ids, const bool* on, int n, uint8_t* out);
 constexpr size_t kMaxPacket = 128;
 
@@ -42,7 +45,13 @@ constexpr size_t reply_size(size_t count) { return count + 6; }
 // request looks like a valid answer.
 bool parse_reply(const uint8_t* buf, size_t len, uint8_t id, uint8_t* data,
                  size_t count, uint8_t* error);
-bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, Feedback* out);
+bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, const cfg::ServoType& type,
+                    Feedback* out);
+// Two-byte numbers, in the order this kind of servo uses.
+void put16(const cfg::ServoType& type, int value, uint8_t* out);
+int get16(const cfg::ServoType& type, const uint8_t* p);
+// The kind of servo that should have this address. Unknown addresses count as a leg.
+const cfg::ServoType& type_of(uint8_t id);
 
 int to_steps(int joint, float rad);
 float to_rad(int joint, int steps);

@@ -5,9 +5,12 @@
     uv run --no-project --python 3.13 --with mujoco,numpy firmware/shared/test/sim_test.py build
 
 The code under test is the same C++ that goes on the chip. Only the motors, the
-sensors and the floor are simulated, with the model from training/rl, whose head
-and flippers move. Add "simple" to use the older model from training/waddle,
-which has none. That one also runs on older versions of Python.
+sensors and the floor are simulated, with the model from training/rl. It has the
+body from the 3D design and HD-1910 servos in the legs.
+
+Add "small" for the earlier plan, with nine SCS0009 servos and a body of simple
+shapes. Add "simple" for the same servos on the older model from training/waddle,
+which has no head or flippers and also runs on older versions of Python.
 """
 import ctypes as C
 import multiprocessing
@@ -19,16 +22,30 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SIMPLE = "simple" in sys.argv
+SMALL = SIMPLE or "small" in sys.argv
 # The trained walk to test. Name another .bin file on the command line to test that instead.
 WALK_FILE = pathlib.Path(next((a for a in sys.argv[2:] if a.endswith(".bin")),
-                              ROOT / "training/rl/policies/walk-v3.bin"))
+                              ROOT / f"training/rl/policies/{'walk-v3' if SMALL else 'walk-hd1910'}.bin"))
 sys.path += [str(ROOT / p) for p in ("training/waddle", "training/rl/src", "firmware/tools")]
 import policy_file
 
 LEGS = [f"{side}_{j}" for side in ("left", "right") for j in ("hip_roll", "hip_pitch", "ankle")]
 EXTRAS = ["head_yaw", "left_flipper", "right_flipper"]
-# In the model a positive flipper angle swings back. In the firmware it lifts forward.
-SIGN = np.array([1, 1, 1, 1, 1, 1, 1, -1, -1.0])
+# In the small model a positive flipper angle swings back. In the firmware it lifts forward.
+SIGN = np.array([1, 1, 1, 1, 1, 1, 1, -1, -1.0]) if SMALL else np.ones(9)
+# What the penguin weighs in kg: lightest, expected, heaviest.
+MASSES = (0.38, 0.415, 0.45) if SMALL else (0.41, 0.435, 0.46)
+MASS = MASSES[1]
+if SIMPLE:
+    SERVO = dict(stall_torque=0.226, torque_limit=0.226, stiffness=4.0, no_load_speed=10.5, load_friction=0.0)
+else:
+    from penguin_rl import config
+    CFG = config.load(None if SMALL else "hd1910")
+    SERVO = CFG["servo"]
+    if SMALL:
+        CFG["body"]["total_mass"] = MASS
+HIPS = 0.0635  # above the floor, in every model
+EXTRA_STALL, EXTRA_SPEED = 0.226, 10.5  # the head and flippers keep the SCS0009
 
 
 def model_xml(mass, grip):
@@ -37,10 +54,10 @@ def model_xml(mass, grip):
         text = xml(mass=mass, mu=grip).replace('<freejoint/>', '<freejoint/><site name="imu" pos="0 0 .04"/>')
         return text.replace('</mujoco>', '<sensor><gyro name="gyro" site="imu"/><accelerometer name="accel" '
                             'site="imu"/></sensor></mujoco>')
-    import tomllib
+    import copy
     from penguin_rl.model import build_xml
-    cfg = tomllib.loads((ROOT / "training/rl/penguin.toml").read_text())
-    cfg["body"]["total_mass"] = mass
+    cfg = copy.deepcopy(CFG)
+    cfg["body"]["total_mass"] = mass  # used by the simple shapes only
     text = build_xml(cfg).replace('friction=".8 ', f'friction="{grip} ')
     return text.replace('<gyro name="gyro" site="imu"/>',
                         '<gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/>')
@@ -50,9 +67,8 @@ STATES = "starting relaxed standing-up standing walking resting stopped".split()
 RELAX, STAND, WALK, REST = range(4)
 FELL, OVERLOAD, LOST, IMU, HOT, BATTERY = 1, 2, 4, 8, 16, 32
 FLAP = 1
-STALL = 0.226
 
-lib = C.CDLL(str(next(pathlib.Path(sys.argv[1]).glob("libpenguin_sim.*"))))
+lib = C.CDLL(str(next(pathlib.Path(sys.argv[1]).glob(f"libpenguin_sim{'_small' if SMALL else ''}.*"))))
 lib.pg_begin.restype = C.c_char_p
 lib.pg_begin.argtypes = [C.c_char_p, C.c_size_t]
 fp = C.POINTER(C.c_float)
@@ -66,15 +82,30 @@ vec = lambda a: np.asarray(a, np.float32).ctypes.data_as(fp)
 
 
 class Sim:
-    def __init__(self, policy=None, mass=0.40, grip=0.8, noise=True, seed=0, delay_ms=6):
+    def __init__(self, policy=None, mass=MASS, grip=0.8, noise=True, seed=0, delay_ms=6, stiffness=None):
         self.m = mujoco.MjModel.from_xml_string(model_xml(mass, grip))
         self.m.opt.timestep = 0.002
         self.d = mujoco.MjData(self.m)
+        if not SMALL:
+            scale = mass / self.m.body_mass.sum()
+            self.m.body_mass[:] *= scale
+            self.m.body_inertia[:] *= scale
+            for j in EXTRAS:
+                self.m.actuator_forcerange[self.m.actuator(j).id] = -EXTRA_STALL, EXTRA_STALL
+                self.m.dof_damping[self.m.joint(j).dofadr[0]] = EXTRA_STALL / EXTRA_SPEED
+            mujoco.mj_setConst(self.m, self.d)
+        self.stiff = stiffness or SERVO["stiffness"]
+        self.strength, self.load_friction = 1.0, SERVO["load_friction"]
         mujoco.mj_forward(self.m, self.d)
         names = [] if SIMPLE else LEGS + EXTRAS
         self.n = len(names) or 6
         self.q = [self.m.joint(j).qposadr[0] for j in names] or list(range(7, 13))
         self.act = [self.m.actuator(j).id for j in names] or list(range(6))
+        for j in self.act[:6]:
+            self.m.actuator_gainprm[j, 0], self.m.actuator_biasprm[j, 1] = self.stiff, -self.stiff
+        self.v = [self.m.joint(j).dofadr[0] for j in names[:6]]
+        self.friction = self.m.dof_frictionloss[self.v].copy()
+        self.pushes, self.steps = np.zeros(6), 0  # of the leg motors, squared, for the real heat
         self.gain = self.m.actuator_gainprm.copy(), self.m.actuator_biasprm.copy()
         self.policy = policy  # the C++ side reads from these bytes, so they must stay alive
         self.delay = delay_ms // 2  # physics steps from reading the sensors to moving the servos
@@ -102,7 +133,11 @@ class Sim:
             q = np.zeros(9)
             q[:n] = self.d.qpos[self.q] * SIGN[:n]
             self.reached = np.maximum(self.reached, np.abs(q))
-            load = np.clip(4 * (self.pending - q) / STALL, -1, 1) if self.torque else np.zeros(9)
+            load = np.zeros(9)  # a servo reports its drive, which follows how far off target it is
+            if self.torque:
+                most = SERVO["torque_limit"] / SERVO["stall_torque"]
+                load[:6] = np.clip(self.stiff * (self.pending - q)[:6] / (self.strength * SERVO["stall_torque"]), -most, most)
+                load[6:] = np.clip(4 * (self.pending - q)[6:] / EXTRA_STALL, -1, 1)
             # All legs answer every time, head and flippers take turns.
             answering = 63 | (64 << self.ticks % 3 if n == 9 else 0)
             self.ticks += 1
@@ -127,6 +162,13 @@ class Sim:
                     gyro, accel = np.zeros(3), np.array([0, 0, 9.81])
                     self.d.qpos[self.q] = (self.pending * SIGN)[:n]
                 else:
+                    if self.v:  # gears rub harder the harder they are pushed. As in training/rl deploy.py
+                        push = np.abs(self.d.actuator_force[self.act[:6]]
+                                      - self.strength * SERVO["stall_torque"] / SERVO["no_load_speed"]
+                                      * self.d.qvel[self.v])
+                        self.m.dof_frictionloss[self.v] = self.friction + self.load_friction * push
+                        self.pushes += push ** 2
+                        self.steps += 1
                     mujoco.mj_step(self.m, self.d)
                     gyro, accel = self.d.sensor("gyro").data, self.d.sensor("accel").data
                 yaw += gyro[2] * 0.002
@@ -143,6 +185,12 @@ class Sim:
         q = self.d.qpos
         return 1 - 2 * (q[4] ** 2 + q[5] ** 2) > 0.8
 
+    def heat(self):
+        """The hardest-working leg motor's average push since the last call, 1 = what it can keep up."""
+        worst = (self.pushes.max() / max(self.steps, 1)) ** 0.5 / SERVO["rated_torque"]
+        self.pushes[:], self.steps = 0, 0
+        return worst
+
     def x(self):
         return self.d.qpos[0] * 100
 
@@ -155,11 +203,14 @@ def report(name, ok, note):
 
 
 def stand(**k):
-    s = Sim(**k)
+    return set_down(Sim(**k))
+
+
+def set_down(s):
     # A person holds it upright until it chirps that it is standing.
     s.run(2, RELAX, held=True)
     s.run(4, STAND, held=True)
-    s.d.qpos[2] = 0.0645  # set down on the floor
+    s.d.qpos[2] = HIPS + 0.001  # set down on the floor
     s.run(2, STAND)
     return s
 
@@ -294,10 +345,8 @@ def effort():
 
 
 def same_as_training():  # the same inputs must give the same targets as training's own rehearsal
-    import tomllib
     from penguin_rl.deploy import Rehearsal
     from penguin_rl.policy_file import Policy
-    cfg = tomllib.loads((ROOT / "training/rl/penguin.toml").read_text())
     policy = Policy.load(WALK_FILE)
     data, out, ms = trained(), np.zeros(6, np.float32), 0
     assert lib.pg_begin(data, len(data)) is None
@@ -311,7 +360,7 @@ def same_as_training():  # the same inputs must give the same targets as trainin
         step([0] * 3, [0, 0, 1], policy.default_pose, RELAX)
     while step([0] * 3, [0, 0, 1], policy.default_pose, STAND) != "standing":
         pass
-    sim, seen, worst = Rehearsal(cfg, policy), [], 0
+    sim, seen, worst = Rehearsal(CFG, policy), [], 0
     look = sim.observation
     sim.observation = lambda *a: seen.append(look(*a)) or seen[-1]
     orders = [(0, 0), (0.05, 0), (0.1, 0.3), (0, 0), (0, -0.5), (-0.05, 0), (0, 0.5), (0, 0)]
@@ -326,7 +375,7 @@ def same_as_training():  # the same inputs must give the same targets as trainin
 
 
 def straight(delay):
-    s = stand(policy=trained(), mass=0.415, delay_ms=delay)
+    s = stand(policy=trained(), delay_ms=delay)
     yaw = np.degrees(s.run(20, WALK, forward=0.05))
     report(f"trained walk told to go straight, {delay} ms delay", s.state == "walking" and abs(yaw) < 25,
            f"{s.state}, ends {yaw:.0f} degrees off course after 20 s")
@@ -338,10 +387,12 @@ def readiness():
     do at least half of what it is told, because a walk that only shuffles is calm too."""
     fit = True
     for ms in (2, 6, 10, 14, 18):
-        s, effort_standing = stand(policy=trained(), mass=0.415, delay_ms=ms), 0.0
+        s, effort_standing = stand(policy=trained(), delay_ms=ms), 0.0
+        heat = []
         if s.state == "standing":
+            s.heat()
             s.run(30, STAND)
-            effort_standing = effort()
+            effort_standing, heat = effort(), [s.heat()]
         cm = left = right = effort_walking = 0.0
         if s.state == "standing":
             x, y = s.d.qpos[:2]
@@ -350,23 +401,26 @@ def readiness():
             s.run(20, WALK, forward=0.05)  # asked for 100 cm
             cm = 100 * float(ahead @ (s.d.qpos[0] - x, s.d.qpos[1] - y)) / np.hypot(*ahead)
             effort_walking = effort()
+            heat.append(s.heat())
         if s.state == "walking":
             left = np.degrees(s.run(10, WALK, turn=0.5))  # asked for 286 degrees
         if s.state == "walking":
             right = -np.degrees(s.run(10, WALK, turn=-0.5))
+            heat.append(s.heat())
         ok = (s.state == "walking" and effort_standing < 0.5 and max(effort_walking, effort()) < 1.2
               and cm >= 50 and min(left, right) >= 143)
         fit &= ok
         results.append((None, f"{ms:2} ms delay", f"{'good' if ok else 'NOT GOOD ENOUGH'}: {s.state}, {cm:.0f} cm ahead in 20 s, "
                         f"turns {left:.0f} left and {right:.0f} right in 10 s, effort {effort_standing:.1f} standing, "
-                        f"{effort_walking:.1f} walking, {effort():.1f} after turning"))
+                        f"{effort_walking:.1f} walking, {effort():.1f} after turning, true motor push "
+                        + " ".join(f"{h:.2f}" for h in heat)))
     marked = policy_file.unpack(trained())["cleared"]
     report("the trained walk is only marked for a real robot if it is fit", fit or not marked,
            f"{'fit' if fit else 'not fit'}, {'marked as cleared' if marked else 'marked as simulation only'}")
 
 
 def built_in_delays(ms):
-    s = stand(mass=0.415, delay_ms=ms)
+    s = stand(delay_ms=ms)
     s.run(20, STAND)
     calm = effort()
     s.run(20, WALK, forward=0.05)
@@ -385,7 +439,7 @@ def trained_walk(mass, grip, forward, turn):
 
 
 def trained_drift(drift):
-    s = stand(policy=trained(), mass=0.415)
+    s = stand(policy=trained())
     s.drift = drift
     s.run(30, WALK, forward=0.05)
     s.run(10, STAND)
@@ -397,6 +451,35 @@ def trained_standing():
     s.run(60, STAND)
     report("trained walk, standing for a minute", s.state == "standing" and s.upright() and not s.faults,
            f"{s.state}, effort {effort():.1f}")
+
+
+def varied(group):
+    """Eight penguins that each differ from the plan, because no real part has been measured."""
+    fine, hardest, why = 0, 0.0, []
+    for seed in range(8 * group, 8 * group + 8):
+        rng = np.random.default_rng(1000 + seed)
+        s = Sim(policy=trained(), mass=rng.uniform(MASSES[0], MASSES[2]), grip=rng.uniform(0.35, 1.1), seed=seed,
+                delay_ms=int(rng.choice([2, 6, 10, 14, 18])), stiffness=rng.uniform(2, 8))
+        s.strength = rng.uniform(0.75, 1.2)
+        s.load_friction *= rng.uniform(0.6, 1.4)
+        s.m.actuator_forcerange[s.act[:6]] *= s.strength
+        s.m.dof_damping[s.v] *= s.strength
+        s.m.dof_armature[s.v] *= rng.uniform(0.5, 2)  # how heavy the turning gears feel
+        s.m.body_ipos[1] += rng.uniform(-0.004, 0.004, 3)
+        mujoco.mj_setConst(s.m, mujoco.MjData(s.m))
+        s.drift = rng.uniform(-0.01, 0.01)
+        set_down(s)
+        for go in ((0, 0), (0.05, 0), (0.1, 0), (-0.05, 0), (0, 0.5), (0, -0.5), (0.05, 0.3), (0, 0)):
+            s.heat()
+            s.run(8, WALK if any(go) else STAND, *go)
+            hardest = max(hardest, s.heat())
+            if s.state != ("walking" if any(go) else "standing"):
+                why.append(f"{s.state} after {go}")
+                break
+        else:
+            fine += 1
+    report(f"trained walk, 8 varied penguins, group {group}", fine == 8,
+           f"{fine} did everything they were told, hardest motor push {hardest:.2f} " + "; ".join(why))
 
 
 def trained_switching(seed):
@@ -455,12 +538,13 @@ def heating():
 
 JOBS = [] if SIMPLE else [(same_as_training,), (trained_standing,), (heating,), (readiness,), (trained_pushes, True),
                           (trained_pushes, False)] + [(trained_switching, k) for k in range(6)]
+JOBS += [] if SMALL else [(varied, k) for k in range(6)]
 JOBS += [] if SIMPLE else [(trained_drift, 0.01), (trained_drift, -0.01)]
-JOBS += [] if SIMPLE else [(trained_walk, m, g, 0.05, 0.0) for m in (0.38, 0.415, 0.45) for g in (0.5, 0.8, 1.1)]
-JOBS += [] if SIMPLE else [(trained_walk, 0.415, 0.8, f, t) for f, t in
+JOBS += [] if SIMPLE else [(trained_walk, m, g, 0.05, 0.0) for m in MASSES for g in (0.5, 0.8, 1.1)]
+JOBS += [] if SIMPLE else [(trained_walk, MASS, 0.8, f, t) for f, t in
                            ((0.1, 0.0), (-0.05, 0.0), (0.0, 0.5), (0.0, -0.5), (0.05, 0.3))]
 JOBS += [] if SIMPLE else [(straight, ms) for ms in (2, 6, 14)] + [(built_in_delays, ms) for ms in (2, 6, 10, 14)]
-JOBS += [(walks, m, g) for m in (0.36, 0.42, 0.46) for g in (0.5, 0.8, 1.1)]
+JOBS += [(walks, m, g) for m in (MASSES if not SMALL else (0.36, 0.42, 0.46)) for g in (0.5, 0.8, 1.1)]
 JOBS += [(turns, 0.5), (turns, -0.5), (curve,)]
 JOBS += [] if SIMPLE else [(busy_head, True), (busy_head, False)]
 JOBS += [(f,) for f in (nudge, stop_and_sit, fall, battery, silent_head, lost_leg, balancing_policy, same_sums)]

@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
 
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
@@ -110,7 +111,18 @@ void init() {
 bool servo_read(uint8_t id, scs::Feedback* out) {
   uint8_t p[16], r[scs::reply_size(scs::kFeedbackLen)];
   return transact(p, scs::read(id, scs::kRegPosition, scs::kFeedbackLen, p), r, sizeof r) &&
-         scs::parse_feedback(r, sizeof r, id, out);
+         scs::parse_feedback(r, sizeof r, id, scs::type_of(id), out);
+}
+
+static bool get(uint8_t id, uint8_t reg, uint8_t* data, uint8_t n) {
+  uint8_t p[16], r[scs::reply_size(4)];
+  return n <= 4 && transact(p, scs::read(id, reg, n, p), r, scs::reply_size(n)) &&
+         scs::parse_reply(r, scs::reply_size(n), id, data, n, nullptr);
+}
+// A servo may say yes to something it ignores, so callers read the value back.
+static void put(uint8_t id, uint8_t reg, const uint8_t* data, uint8_t n) {
+  uint8_t p[16], r[scs::reply_size(0)];
+  transact(p, scs::write(id, reg, data, n, p), r, sizeof r);
 }
 
 bool servo_ping(uint8_t id) {
@@ -120,11 +132,11 @@ bool servo_ping(uint8_t id) {
 }
 
 void servo_goals(const int* steps, const bool* hold) {
-  uint8_t ids[cfg::kNumServos], p[scs::kMaxPacket];
-  int goal[cfg::kNumServos], n = 0;
+  uint8_t p[scs::kMaxPacket];
+  int joint[cfg::kNumServos], goal[cfg::kNumServos], n = 0;
   for (int i = 0; i < cfg::kNumServos; ++i)
-    if (hold[i]) { ids[n] = cfg::kJoints[i].id; goal[n++] = steps[i]; }
-  if (n) send(p, scs::sync_goals(ids, goal, n, p));
+    if (hold[i]) { joint[n] = i; goal[n++] = steps[i]; }
+  if (n) send(p, scs::sync_goals(joint, goal, n, p));
 }
 
 void servo_torque(const bool* on) {
@@ -139,36 +151,59 @@ void servo_all_limp() {
   send(p, scs::write(scs::kBroadcast, scs::kRegTorque, &v, 1, p));
 }
 
+const cfg::ServoType* servo_kind(uint8_t id) {
+  uint8_t d[2];
+  if (get(id, scs::kRegModel, d, 2))
+    for (const auto* t : {&cfg::kScs0009, &cfg::kHd1910})
+      if (d[0] == t->model[0] && d[1] == t->model[1]) return t;
+  return nullptr;
+}
+
 bool servo_set_id(uint8_t from, uint8_t to) {
   if (to < 1 || to > 250 || !servo_ping(from) || (from != to && servo_ping(to))) return false;
-  uint8_t p[16], r[scs::reply_size(0)], v = 0;
-  transact(p, scs::write(from, scs::kRegLock, &v, 1, p), r, sizeof r);
-  v = to;
-  transact(p, scs::write(from, scs::kRegId, &v, 1, p), r, sizeof r);
+  const cfg::ServoType& want = scs::type_of(to);  // the lock is somewhere else in each kind
+  const cfg::ServoType* kind = servo_kind(from);
+  if (kind && kind != &want) {
+    printf("Number %d is meant for the %s, but this is the %s.\n", to, want.name, kind->name);
+    return false;
+  }
+  uint8_t v = 0;
+  put(from, want.reg_lock, &v, 1);
+  put(from, scs::kRegId, &to, 1);
   vTaskDelay(pdMS_TO_TICKS(20));  // time to store it
   v = 1;
-  transact(p, scs::write(to, scs::kRegLock, &v, 1, p), r, sizeof r);
+  put(to, want.reg_lock, &v, 1);
   vTaskDelay(pdMS_TO_TICKS(20));
   return servo_ping(to);
 }
 
 bool servo_gains(uint8_t id, uint8_t* gain, uint8_t* damping) {
-  uint8_t p[16], r[scs::reply_size(2)], d[2];
-  if (!transact(p, scs::read(id, scs::kRegGain, 2, p), r, sizeof r) ||
-      !scs::parse_reply(r, sizeof r, id, d, 2, nullptr))
-    return false;
+  uint8_t d[2];
+  if (!get(id, scs::type_of(id).reg_gain, d, 2)) return false;
   *gain = d[0];
   *damping = d[1];
   return true;
 }
 
-// The gain is a stored setting. With the lock on, a change should only last until the
-// power goes off, which spares the servo's memory. Not yet tried on a real servo.
+// Not yet tried on a real servo.
 bool servo_set_gain(uint8_t id, uint8_t gain) {
-  uint8_t p[16], r[scs::reply_size(0)], v = 1, now, damping;
-  transact(p, scs::write(id, scs::kRegLock, &v, 1, p), r, sizeof r);
-  transact(p, scs::write(id, scs::kRegGain, &gain, 1, p), r, sizeof r);
+  const cfg::ServoType& t = scs::type_of(id);
+  const uint8_t locked = 1;
+  uint8_t now, damping;
+  if (t.gain_is_stored) put(id, t.reg_lock, &locked, 1);
+  put(id, t.reg_gain, &gain, 1);
   return servo_gains(id, &now, &damping) && now == gain;
+}
+
+bool servo_prepare(uint8_t id) {
+  const cfg::ServoType& t = scs::type_of(id);
+  if (t.limit) {
+    uint8_t d[2];
+    scs::put16(t, t.limit, d);
+    put(id, t.reg_limit, d, 2);
+    if (!get(id, t.reg_limit, d, 2) || scs::get16(t, d) != t.limit) return false;
+  }
+  return !t.gain || servo_set_gain(id, t.gain);
 }
 
 // ---------------------------------------------------------------- balance sensor, MPU-6050

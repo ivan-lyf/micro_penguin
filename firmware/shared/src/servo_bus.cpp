@@ -26,9 +26,21 @@ size_t frame(uint8_t id, uint8_t inst, const uint8_t* data, size_t n, uint8_t* o
   out[5 + n] = checksum(out + 2, n + 3);
   return n + 6;
 }
-// This servo family sends the high byte first.
-int be16(const uint8_t* p) { return p[0] << 8 | p[1]; }
 }  // namespace
+
+void put16(const cfg::ServoType& type, int value, uint8_t* out) {
+  out[type.low_byte_first ? 0 : 1] = uint8_t(value);
+  out[type.low_byte_first ? 1 : 0] = uint8_t(value >> 8);
+}
+int get16(const cfg::ServoType& type, const uint8_t* p) {
+  return type.low_byte_first ? p[1] << 8 | p[0] : p[0] << 8 | p[1];
+}
+
+const cfg::ServoType& type_of(uint8_t id) {
+  for (const auto& j : cfg::kJoints)
+    if (j.id == id) return j.type;
+  return cfg::kLegServo;
+}
 
 size_t ping(uint8_t id, uint8_t* out) { return frame(id, kPing, nullptr, 0, out); }
 
@@ -45,19 +57,20 @@ size_t write(uint8_t id, uint8_t reg, const uint8_t* data, uint8_t count, uint8_
   return frame(id, kWrite, d, count + 1u, out);
 }
 
-size_t sync_goals(const uint8_t* ids, const int* steps, int n, uint8_t* out) {
+// Only the position is sent, not a time or speed: on some servos speed 0 means "as fast
+// as possible" and on others it means "stop". Each servo picks out its own two bytes, so
+// both byte orders fit in one message.
+size_t sync_goals(const int* joints, const int* steps, int n, uint8_t* out) {
   uint8_t d[kMaxPacket - 6];
-  if (n < 1 || size_t(2 + 7 * n) > sizeof d) return 0;
+  if (n < 1 || size_t(2 + 3 * n) > sizeof d) return 0;
   d[0] = kRegGoal;
-  d[1] = 6;  // position, time, speed: two bytes each
+  d[1] = 2;
   for (int i = 0; i < n; ++i) {
-    uint8_t* p = d + 2 + 7 * i;
-    p[0] = ids[i];
-    p[1] = uint8_t(steps[i] >> 8);
-    p[2] = uint8_t(steps[i]);
-    p[3] = p[4] = p[5] = p[6] = 0;  // time 0, speed 0: as fast as possible
+    const auto& j = cfg::kJoints[joints[i]];
+    d[2 + 3 * i] = j.id;
+    put16(j.type, steps[i], d + 3 + 3 * i);
   }
-  return frame(kBroadcast, kSyncWrite, d, 2u + 7u * n, out);
+  return frame(kBroadcast, kSyncWrite, d, 2u + 3u * n, out);
 }
 
 size_t sync_torque(const uint8_t* ids, const bool* on, int n, uint8_t* out) {
@@ -82,11 +95,12 @@ bool parse_reply(const uint8_t* b, size_t len, uint8_t id, uint8_t* data, size_t
   return true;
 }
 
-bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, Feedback* out) {
+bool parse_feedback(const uint8_t* buf, size_t len, uint8_t id, const cfg::ServoType& type,
+                    Feedback* out) {
   uint8_t d[kFeedbackLen], err;
   if (!parse_reply(buf, len, id, d, kFeedbackLen, &err)) return false;
-  const int pos = be16(d), load = be16(d + 4);
-  if (pos > 1023) return false;
+  const int pos = get16(type, d), load = get16(type, d + 4);
+  if (pos > type.last_step) return false;
   out->position = pos;
   out->load = float(load & 0x3FF) / 1000.f * (load & 0x400 ? -1.f : 1.f);
   out->volts = d[6] * 0.1f;
@@ -99,14 +113,14 @@ int to_steps(int j, float rad) {
   const auto& s = cfg::kJoints[j];
   if (!(rad > s.min)) rad = s.min;  // written this way so NaN is caught too
   if (rad > s.max) rad = s.max;
-  const float v = cfg::kServoCentre + s.dir * (rad + s.trim) * cfg::kServoStepsPerRad;
+  const float v = s.type.centre + s.dir * (rad + s.trim) * s.type.steps_per_rad;
   const int steps = int(lroundf(v));
-  return steps < 0 ? 0 : steps > 1023 ? 1023 : steps;
+  return steps < 0 ? 0 : steps > s.type.last_step ? s.type.last_step : steps;
 }
 
 float to_rad(int j, int steps) {
   const auto& s = cfg::kJoints[j];
-  return s.dir * float(steps - cfg::kServoCentre) / cfg::kServoStepsPerRad - s.trim;
+  return s.dir * float(steps - s.type.centre) / s.type.steps_per_rad - s.trim;
 }
 
 }  // namespace scs

@@ -20,9 +20,11 @@ bool servo_ping(uint8_t id);
 void servo_goals(const int* steps, const bool* hold);  // those that hold, at once
 void servo_torque(const bool* on);         // each servo: hold or limp
 void servo_all_limp();
+const cfg::ServoType* servo_kind(uint8_t id);  // asks the servo. Null if it isn't one we know
 bool servo_set_id(uint8_t from, uint8_t to);
 bool servo_gains(uint8_t id, uint8_t* gain, uint8_t* damping);
 bool servo_set_gain(uint8_t id, uint8_t gain);  // until its power goes off. True if confirmed
+bool servo_prepare(uint8_t id);  // the gain and drive limit for its kind. True if confirmed
 
 // ---- balance sensor
 bool imu_start();                          // true if the sensor answered

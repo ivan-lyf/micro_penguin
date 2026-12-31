@@ -56,7 +56,7 @@ bool Body::can_walk() const { return (policy_ && policy_->ok()) || kAllowBuiltIn
 bool Body::may_stand(const BodyInput& in) const {
   for (int i = 0; i < kNumLegs; ++i)
     if (!in.servo[i].ok) return false;
-  return in.imu_ok && in.tilt_checked && in.gains_set && tilt_ < kStandUpTilt && now_ - still_since_ >= 1000 &&
+  return in.imu_ok && in.tilt_checked && in.servos_set && tilt_ < kStandUpTilt && now_ - still_since_ >= 1000 &&
          hottest_ < kCoolEnough && !(faults_ & kFaultHot) && !battery_low_ && volts_ > kBattWarn;
 }
 
@@ -94,12 +94,13 @@ void Body::check(const BodyInput& in) {
     if (!s.ok) continue;
     any = true;
     if (s.celsius > hot) hot = s.celsius;
-    const float work = std::isfinite(s.load) ? s.load / kRatedLoad : 0;
+    const float work = std::isfinite(s.load) ? s.load / kJoints[i].type.rated : 0;
     effort_[i] += (work * work - effort_[i]) * (kTickS / kEffortSeconds);
     if (effort_[i] > hardest) hardest = effort_[i];
     // Count up while straining and down while not, so brief pushes are forgiven.
-    strain_[i] = std::fabs(s.load) > kOverloadShare ? strain_[i] + 1
-                                                    : (strain_[i] > 0 ? strain_[i] - 1 : 0);
+    const auto& type = kJoints[i].type;
+    const float unexplained = std::fabs(s.load) - std::fabs(speed_[i]) / type.top_speed;
+    strain_[i] = unexplained > type.strain ? strain_[i] + 1 : (strain_[i] > 0 ? strain_[i] - 1 : 0);
     if (active && strain_[i] >= kOverloadLimpTicks) return stop_now(kFaultOverload);
     if (state_ == State::kWalking && strain_[i] >= kOverloadStopTicks) {
       faults_ |= kFaultOverload;
@@ -312,7 +313,7 @@ void Body::move_extras(const BodyInput& in) {
   for (int i = kNumLegs; i < kNumServos; ++i) {
     const auto& s = in.servo[i];
     if (s.ok) {
-      strain_[i] = std::fabs(s.load) > kOverloadShare ? strain_[i] + 1 : 0;
+      strain_[i] = std::fabs(s.load) > kJoints[i].type.strain ? strain_[i] + 1 : 0;
       if (strain_[i] >= kExtraStrainReads || s.celsius >= kHotStop) {
         strain_[i] = 0;
         limp_until_[i] = now_ + kExtraOffMs;

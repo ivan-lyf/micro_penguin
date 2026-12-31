@@ -10,8 +10,46 @@ namespace cfg {
 
 constexpr float kDeg = 3.14159265f / 180.0f;
 
+// ---------------------------------------------------------------- servo types
+// Everything the program has to know about a kind of servo. Both kinds below use the same
+// kind of message at the same speed, so they can share one wire.
+struct ServoType {
+  const char* name;
+  uint8_t model[2];      // what it answers at addresses 3 and 4
+  bool low_byte_first;
+  int centre, last_step;
+  float steps_per_rad;
+  uint8_t reg_lock;      // protects the stored settings
+  // How hard it pushes back when off target, 1 to 254. Lower is softer. 0 leaves it alone.
+  uint8_t reg_gain, gain;
+  bool gain_is_stored;   // lock first, so the change only lasts until power goes off
+  // Highest drive it may use, in thousandths. 0: this kind has no such setting.
+  uint8_t reg_limit;
+  uint16_t limit;
+  float strain;          // counts as straining, as a share of full drive, when not moving
+  float top_speed;       // rad/s at full drive with no load
+  float rated;           // drive at the most torque it can keep up for long
+};
+// 1024 steps over 300 degrees, from the datasheet. Rated 0.7 of 2.3 kg.cm. Sources for the
+// addresses are in README.md. The stiffness is unknown, so the gain is left alone.
+inline constexpr ServoType kScs0009 = {"SCS0009", {5, 4}, false, 511, 1023, 1024 / (300 * kDeg),
+                                48, 21, 0, true, 0, 0, 0.80f, 10.5f, 0.30f};
+// 4096 steps in a full turn. PROVISIONAL, see hardware/servo-data.md: gain 24 should give about
+// 4 N.m per rad, which is what the walk was trained for. Half drive, so that three stalled leg
+// servos don't ask too much of their 6 V supply. It strains at 80 % of that limit. Rated
+// 0.294 of the 0.85 N.m it probably pushes at standstill.
+inline constexpr ServoType kHd1910 = {"HD-1910", {10, 31}, true, 2048, 4095, 4096 / (360 * kDeg),
+                               55, 50, 24, false, 48, 500, 0.40f, 9.6f, 0.35f};
+
+// The leg servo is NOT decided for good. Change this one line to go back to kScs0009.
+#ifndef PENGUIN_LEG_SERVO  // the tests build the program both ways
+#define PENGUIN_LEG_SERVO kHd1910
+#endif
+inline constexpr const ServoType& kLegServo = PENGUIN_LEG_SERVO;
+inline constexpr const ServoType& kSmallServo = kScs0009;
+
 // ---------------------------------------------------------------- joints
-// Nine Feetech SCS0009 servos on one wire. x forward, y left, z up. A positive roll
+// Nine Feetech servos on one wire. x forward, y left, z up. A positive roll
 // turns about x, a positive pitch about y, as in training/rl/penguin.toml.
 // The legs come first, because the walking policy uses joints 0 to 5.
 enum Joint { kLRoll, kLPitch, kLAnkle, kRRoll, kRPitch, kRAnkle,
@@ -23,19 +61,20 @@ struct JointServo {
   int8_t dir;      // +1 or -1: which way the servo turns compared with the joint
   float trim;      // rad, added so that joint angle 0 really is straight
   float min, max;  // rad, joint limits
+  const ServoType& type;
 };
 // Limits are what the body has been checked for, see mechanical/cad/README.md.
 // `dir` depends on how the body holds each servo, so it is unknown until then.
-constexpr JointServo kJoints[kNumServos] = {
-    {1, +1, 0.f, -20 * kDeg, 20 * kDeg},  // left hip roll
-    {2, +1, 0.f, -30 * kDeg, 30 * kDeg},  // left hip pitch
-    {3, +1, 0.f, -30 * kDeg, 30 * kDeg},  // left ankle pitch
-    {4, +1, 0.f, -20 * kDeg, 20 * kDeg},  // right hip roll
-    {5, +1, 0.f, -30 * kDeg, 30 * kDeg},  // right hip pitch
-    {6, +1, 0.f, -30 * kDeg, 30 * kDeg},  // right ankle pitch
-    {7, +1, 0.f, -45 * kDeg, 45 * kDeg},  // head, left positive
-    {8, +1, 0.f, 0.f, 60 * kDeg},         // left flipper: 0 hangs down, + lifts forward
-    {9, -1, 0.f, 0.f, 60 * kDeg},         // right flipper, the same
+inline constexpr JointServo kJoints[kNumServos] = {
+    {1, +1, 0.f, -20 * kDeg, 20 * kDeg, kLegServo},  // left hip roll
+    {2, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // left hip pitch
+    {3, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // left ankle pitch
+    {4, +1, 0.f, -20 * kDeg, 20 * kDeg, kLegServo},  // right hip roll
+    {5, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // right hip pitch
+    {6, +1, 0.f, -30 * kDeg, 30 * kDeg, kLegServo},  // right ankle pitch
+    {7, +1, 0.f, -45 * kDeg, 45 * kDeg, kSmallServo},  // head, left positive
+    {8, +1, 0.f, 0.f, 60 * kDeg, kSmallServo},         // left flipper: 0 hangs down, + lifts forward
+    {9, -1, 0.f, 0.f, 60 * kDeg, kSmallServo},         // right flipper, the same
 };
 // Two rules for joints together, applied in keep_legs_clear().
 constexpr float kMaxPitchPlusAnkle = 30 * kDeg;  // or the foot hits the body
@@ -43,16 +82,8 @@ constexpr float kMaxInwardRoll = 1 * kDeg;       // both legs added, or the feet
 // Kept slow enough that waving doesn't throw the penguin off balance.
 constexpr float kHeadSpeed = 1.5f, kFlipperSpeed = 5.0f;  // rad/s
 
-// From the SCS0009 datasheet: 1024 steps over 300 degrees, middle 511.
-constexpr float kServoStepsPerRad = 1024.0f / (300.0f * kDeg);
-constexpr int kServoCentre = 511;
 constexpr int kServoBaud = 1000000;
 constexpr bool kServoBusEcho = true;  // one-wire bus: the chip hears itself
-
-// How hard a leg servo pushes back when it is off target ("position gain"). Lower is
-// softer. 1 to 254, or 0 to leave the servo as it came from the factory. What the factory
-// uses, and what each value means in N.m per rad, must be measured on a real servo.
-constexpr int kLegGain = 0;
 
 // ---------------------------------------------------------------- walking
 constexpr int kTickMs = 20;  // 50 Hz
@@ -75,7 +106,8 @@ constexpr float kFallTilt = 50 * kDeg;       // counted as fallen
 constexpr int kFallTicks = 5;                // 0.1 s
 constexpr float kStandUpTilt = 25 * kDeg;    // must be this upright to stand up
 constexpr float kStillGyro = 0.35f;          // rad/s
-constexpr float kOverloadShare = 0.80f;      // of full drive
+// Moving fast needs drive too, so a leg strains when the part of its drive that motion
+// doesn't explain is above ServoType::strain. A blocked leg isn't moving, so it always counts.
 constexpr int kOverloadStopTicks = 25;       // 0.5 s: stop walking
 constexpr int kOverloadLimpTicks = 75;       // 1.5 s: motors off (servo cuts at 2 s)
 // Heat. In simulation the hips work at 1.1 to 1.4 times what the servo can keep up
@@ -86,9 +118,8 @@ constexpr float kHotStop = 55.f;     // stop walking
 constexpr float kHotRest = 60.f;     // ask to be held, then motors off
 constexpr float kHotLimp = 68.f;     // motors off at once
 constexpr float kCoolEnough = 45.f;  // may stand up or walk again
-// Average effort, 1 = the most a servo can keep up for long. It notices hard work
+// Average effort, 1 = ServoType::rated, the most a servo can keep up for long. It notices hard work
 // before the temperature does. PROVISIONAL until measured on a real servo.
-constexpr float kRatedLoad = 0.3f;     // 0.7 of 2.3 kg.cm
 constexpr float kEffortSeconds = 30.f; // averaged over about this long
 constexpr float kEffortWarn = 1.7f, kEffortRest = 2.0f;
 constexpr int kStrainHoldTicks = 5;          // 0.1 s: a leg strains, so hold head and flippers still

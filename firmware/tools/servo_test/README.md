@@ -175,4 +175,4 @@ These limits are our own judgement. Inside the penguin there is less air, and wa
 | Temperature at the start and after 10 minutes | |
 | Lead length | |
 
-Where each result goes: the gain into `kLegGain` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction, delay and gear inertia into [penguin.toml](../../../training/rl/penguin.toml), disc sizes into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).
+Where each result goes: the gain into `kHd1910` in [penguin_config.h](../../shared/include/penguin_config.h), but only once training has picked a value. Stiffness, friction, delay and gear inertia into [penguin.toml](../../../training/rl/penguin.toml), disc sizes into the [body design](../../../mechanical/cad/README.md), and the plug direction into the [board guide](../../../hardware/pcb/README.md).

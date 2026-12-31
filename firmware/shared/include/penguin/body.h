@@ -20,7 +20,7 @@ struct ServoReading {
 struct BodyInput {
   uint32_t now_ms = 0;
   bool imu_ok = false;    // fresh reading, and the resting offset is measured
-  bool gains_set = true;      // every leg servo confirmed kLegGain since power came on
+  bool servos_set = true;     // every leg servo confirmed its settings since power came on
   bool tilt_checked = false;  // someone has done the direction check, see tilt_check.h
   Vec3 up{0, 0, 1}, gyro{0, 0, 0};
   // Legs are read every time. Head and flippers take turns, so ok is often false.

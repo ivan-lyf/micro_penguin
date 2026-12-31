@@ -75,7 +75,16 @@ The pins in the config file come from the circuit board's schematic, but no boar
 5. **Check the leg range.** The software stops at 20° for hip roll and 30° for hip pitch and ankles, which is as far as the body has been checked on the computer. It also keeps the feet from touching each other or the body. Move each leg by hand and lower the limits in the config file if anything touches.
 6. **Test with the legs in the air**, then on the floor with a hand around it. Type `stand`, then `walk 0.05 0 5`. Type `rest` to finish.
 
-**Softer or stiffer legs.** The motor has a gain setting from 0 to 254: how hard it pushes back when it is off target. In simulation, softer legs rock less. `scan` shows the factory value, `gain 1 10` tries a value on motor 1 until its power goes off, and `kLegGain` in the config file sets it for all six legs. It stays at the factory setting until a real motor has been measured. The setting's address comes from [Pollen Robotics' driver for this motor](https://github.com/pollen-robotics/rustypot/blob/develop/src/servo/feetech/scs0009.rs) and the [maker's table for its family](https://docs.waveshare.com/Memory_Map_Explanation/SC_Servo_Memory_Map_Explanation).
+**Which motors?** The program is set for six Feetech HD-1910 in the legs and three small SCS0009 for the head and flippers, all on one wire. This is not decided for good. To go back to nine SCS0009, change the one line `#define PENGUIN_LEG_SERVO` in the config file. `scan` names each motor it finds, and warns if a number belongs to the wrong kind. The penguin refuses to stand until every leg motor has confirmed its settings.
+
+**Settings of the leg motors.** Both are provisional until [one motor has been tested](tools/servo_test/README.md). They sit in `kHd1910` in the config file, and are sent again each time the motors get power:
+
+| Setting | Now | Why |
+| --- | --- | --- |
+| Gain, 1 to 254 | 24, factory 32 | How hard it pushes back when off target. 24 should give the stiffness the walk was trained for. `gain 1 20` tries a value on motor 1 until its power goes off |
+| Drive limit | half | Three stalled leg motors at full drive would ask for more than the board's 6 V supply can give |
+
+The motors' addresses come from [Pollen Robotics' SCS0009 driver](https://github.com/pollen-robotics/rustypot/blob/develop/src/servo/feetech/scs0009.rs), the [table for the SCS0009's family](https://docs.waveshare.com/Memory_Map_Explanation/SC_Servo_Memory_Map_Explanation), and for the HD-1910 [a tool with a table read from a real one](https://github.com/Juxi-Technology/FT-ServoController-web) and [builders' notes](../hardware/servo-data.md). The two kinds send two-byte numbers in opposite orders.
 
 On the head chip, `say walk forward` acts as if it had heard the phrase.
 
@@ -89,7 +98,7 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 **A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. It has to stay up and stay calm at five different delays, cover at least 50 cm in 20 s, and make at least half of the turn it is told to, both ways.
 
-No walk is cleared yet, because no real motor has been measured. `walk-v3.bin` is the one to use in simulation. It passes at delays up to 10 ms, is right at the effort limit at 14 ms, and fails at 18 ms. `walk-v2.bin` turns more strongly and takes slightly harder shoves, but works the motors harder. `walk-v1.bin` rocks or falls at some delays.
+No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It passes at all five delays in simulation. The older `walk-v1` to `walk-v3` are for nine SCS0009 and were trained with gears that turn too easily, so their results are too good. **A walk only fits the motors and body it was trained for.**
 
 Once a cleared walk is loaded, `status` says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
@@ -121,9 +130,9 @@ cmake -S firmware/shared -B build && cmake --build build && ./build/unit_tests
 uv run --no-project --python 3.13 --with mujoco,numpy firmware/shared/test/sim_test.py build
 ```
 
-To test another trained walk, add the path of its `.bin` file to the end of that command.
+To test another trained walk, add the path of its `.bin` file to the end of that command. Add `small` to test the earlier plan with nine SCS0009. There, 65 of 66 pass: `walk-v3` can fall when it gets many quick changes of order.
 
-The second one runs the robot's own code on the simulated penguin: walking, turning, a push, a fall, a flat battery and a lost motor.
+The second one runs the robot's own code on the simulated penguin: walking, turning, a push, a fall, a flat battery and a lost motor. It includes 48 penguins that each differ in weight, grip, delay, and motor strength, stiffness and friction.
 
 ## What is untested
 
@@ -131,8 +140,9 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | --- | --- |
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
-| Built-in waddle | Stays up in simulation, but is slow (4 to 40 cm in 20 s) and drifts to one side, by up to 90°. It is a stand-in for the trained walk |
-| The trained walk | `walk-v3.bin` runs in the robot's own code in simulation: it stands calmly, walks, turns, stays within about 15° of straight ahead over 20 s, and takes small shoves. It stays up at every delay tested, from 2 to 18 ms. Three things to know: at 14 ms it is right at the limit of what the motors can keep up, and at 18 ms well over it. On a slippery floor it makes less than half of the turn it is told to. No real motor has been measured, so it is simulation only |
+| Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
+| The trained walk | `walk-hd1910.bin` runs in the robot's own code in simulation. It stands calmly, walks 5 cm/s forward or backward, stays up in 200 of 200 varied trials, and pushes the hardest-working motor to at most about 0.8 of what it can keep up. Turning is its weak side: about two thirds of what it is told on a normal floor, less than half on a slippery one. No real motor has been measured, so it is simulation only |
+| Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |
 | Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |
 | Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |
 | Motor messages | Match the published format. The register list is for this motor family, not this exact motor, so try one motor first |
