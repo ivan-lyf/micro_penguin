@@ -33,7 +33,7 @@ class Actor(nn.Module):
         self.net = network([OBS_DIM, *hidden, ACT_DIM])
         with torch.no_grad():
             self.net[-1].weight *= 0.01  # begin by barely moving
-        self.noise_limits = (0.2, start_noise)
+        self.noise_limits = (0.12, 1.0)
         self.log_std = nn.Parameter(torch.full((ACT_DIM,), start_noise).log())
 
     def forward(self, obs):
@@ -75,7 +75,7 @@ class Trainer:
         begin, full = self.p["heat_matters"]
         env.heat_strictness = min(1.0, max(0.05, (self.steps - begin) / (full - begin)))
         end = self.p["final_noise"]
-        self.actor.noise_limits = tuple(x + self.polish * (y - x) for x, y in ((self.p["least_noise"], end), (self.p["start_noise"], 2 * end)))
+        self.actor.noise_limits = tuple(x + self.polish * (y - x) for x, y in ((self.p["least_noise"], end), (self.p["most_noise"], 2 * end)))
         self.actor.limit_noise()
         for _ in range(T):
             obs, cobs = env.obs(), env.critic_obs()

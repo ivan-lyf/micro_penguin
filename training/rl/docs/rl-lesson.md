@@ -99,12 +99,12 @@ uv run penguin video runs/first/policy.bin runs/no-stepping/policy.bin
 open runs/compare.mp4
 ```
 
-The first command takes about a fifth as long as a full run. In the video, the normal penguin is on the left.
+The first command practises for 12 million ticks from nothing. In the video, the normal penguin is on the left.
 
 <details>
 <summary>What happened when we tried it</summary>
 
-It still walked and turned, and it did what it was asked at least as well. But it skimmed over the floor. Turning on the spot, its feet rose about 1 mm, against 3 to 4 mm for a normal penguin after the same practice, and about 10 mm after a full run.
+This was with an earlier version of the rewards, so yours may differ. It still walked and turned, and it did what it was asked at least as well. But it skimmed over the floor. Turning on the spot, its feet rose about 1 mm, against 3 to 4 mm for a normal penguin after the same practice, and about 10 mm after a full run.
 
 On the simulator's perfectly flat floor, skimming costs nothing, so the penguin never learns that it is a bad idea. On a real floor, a rug edge would trip it. That is why we pay for lifting the feet: the reward has to say what the simulation can't show.
 

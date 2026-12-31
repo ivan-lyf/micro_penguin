@@ -55,8 +55,14 @@ def train(args):
             sys.exit(f"Nothing to resume: {resume} does not exist.")
         trainer.load(resume)
         print(f"Continuing from {trainer.steps / 1e6:.1f}M ticks")
+    total = int(args.steps or cfg["ppo"]["total_steps"])
+    if args.start_from and not args.resume:
+        # Begin with a walk that already works, and do only the last sixth of a full run.
+        trainer.load(args.start_from)
+        trainer.steps = total * 5 // 6
+        print(f"Starting from {args.start_from}, with {(total - trainer.steps) / 1e6:.0f}M ticks to go")
     try:
-        trainer.train(int(args.steps or cfg["ppo"]["total_steps"]))
+        trainer.train(total)
     except KeyboardInterrupt:
         trainer.save(resume)
         print(f"\nStopped and saved. Continue with: uv run penguin train --name {out.name} --resume")
@@ -200,6 +206,7 @@ def main():
             s.add_argument("--name", help="folder name under runs/")
             s.add_argument("--steps", type=float, help="ticks to train for, for example 2e6 for a quick try")
             s.add_argument("--resume", action="store_true")
+            s.add_argument("--start-from", help="begin with a saved walk, such as policies/walk-v2.pt, instead of from nothing")
     s = sub.add_parser("export", help="turn a checkpoint into policy.bin")
     s.add_argument("checkpoint", type=Path)
     s.add_argument("--out", type=Path)

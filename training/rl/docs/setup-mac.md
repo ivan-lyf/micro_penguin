@@ -25,11 +25,13 @@ uv run penguin benchmark
 
 The last line says roughly how long a full training run would take on your Mac. Plug it in and close heavy apps first.
 
-**4. Train:**
+**4. Train.** Begin with the walk that already works and practise a little more. This is about a sixth of a full run, so 5 to 10 minutes on an M1 Pro:
 
 ```sh
-caffeinate -i uv run penguin train --name first
+caffeinate -i uv run penguin train --name first --start-from policies/walk-v2.pt
 ```
+
+Use the same command after you change a size, a weight or a reward in `penguin.toml`. To begin from nothing instead, leave out `--start-from`. That takes six times as long.
 
 `caffeinate` stops the Mac from falling asleep; keep the lid open. Press Control-C to stop; it saves first. To carry on later:
 

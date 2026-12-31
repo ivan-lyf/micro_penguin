@@ -172,6 +172,6 @@ def test_noise_can_always_shrink_again():
     with torch.no_grad():
         actor.log_std.fill_(1.0)
     actor.limit_noise()
-    assert torch.allclose(actor.noise(), torch.full((6,), 0.6))
+    assert torch.allclose(actor.noise(), torch.full((6,), actor.noise_limits[1]))
     actor.noise().sum().backward()
     assert (actor.log_std.grad > 0).all()
