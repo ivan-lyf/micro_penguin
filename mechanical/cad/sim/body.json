@@ -3,19 +3,19 @@
  "pieces": [
   {
    "name": "torso",
-   "mass": 0.215936,
+   "mass": 0.216059,
    "centre": [
-    -0.003298,
+    -0.003283,
     9e-06,
-    0.028556
+    0.028547
    ],
    "inertia": [
-    0.00024353,
-    0.00024041,
-    0.00033093,
-    9.5965e-08,
-    -1.3189e-05,
-    -5.4429e-08
+    0.00024357,
+    0.00024044,
+    0.00033094,
+    9.7022e-08,
+    -1.3158e-05,
+    -5.4912e-08
    ],
    "meshes": [
     "torso.stl",
@@ -35,11 +35,52 @@
     "torso_14.stl",
     "torso_15.stl",
     "torso_16.stl",
-    "torso_17.stl"
+    "torso_17.stl",
+    "torso_18.stl",
+    "torso_19.stl",
+    "torso_20.stl",
+    "torso_21.stl",
+    "torso_22.stl",
+    "torso_23.stl",
+    "torso_24.stl",
+    "torso_25.stl",
+    "torso_26.stl",
+    "torso_27.stl",
+    "torso_28.stl",
+    "torso_29.stl",
+    "torso_30.stl",
+    "torso_31.stl",
+    "torso_32.stl",
+    "torso_33.stl",
+    "torso_34.stl",
+    "torso_35.stl",
+    "torso_36.stl",
+    "torso_37.stl",
+    "torso_38.stl",
+    "torso_39.stl",
+    "torso_40.stl",
+    "torso_41.stl",
+    "torso_42.stl",
+    "torso_43.stl",
+    "torso_44.stl",
+    "torso_45.stl",
+    "torso_46.stl",
+    "torso_47.stl",
+    "torso_48.stl",
+    "torso_49.stl",
+    "torso_50.stl",
+    "torso_51.stl",
+    "torso_52.stl",
+    "torso_53.stl",
+    "torso_54.stl",
+    "torso_55.stl",
+    "torso_56.stl",
+    "torso_57.stl",
+    "torso_58.stl"
    ],
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 56.5,
-    "wires and screws, guess": 9,
+    "printed, from the 3D model, not weighed": 56.7,
+    "wires, screws and rubber soles, guess": 9,
     "battery: shop listing": 46,
     "main board: estimate": 31,
     "USB-C charger: estimate": 3,
@@ -88,7 +129,7 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 35.7,
-    "wires and screws, guess": 3,
+    "wires, screws and rubber soles, guess": 3,
     "servo: datasheet": 13.2,
     "speaker: estimate": 12,
     "camera: estimate": 1,
@@ -134,7 +175,7 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 9.1,
-    "wires and screws, guess": 0.5
+    "wires, screws and rubber soles, guess": 0.5
    }
   },
   {
@@ -176,7 +217,7 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 9.1,
-    "wires and screws, guess": 0.5
+    "wires, screws and rubber soles, guess": 0.5
    }
   },
   {
@@ -218,7 +259,7 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 2.7,
-    "wires and screws, guess": 2,
+    "wires, screws and rubber soles, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
@@ -263,25 +304,25 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 5.0,
-    "wires and screws, guess": 2,
+    "wires, screws and rubber soles, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
   {
    "name": "left_foot",
-   "mass": 0.014463,
+   "mass": 0.016353,
    "centre": [
-    0.007701,
-    0.022004,
-    -0.053388
+    0.007404,
+    0.022005,
+    -0.054176
    ],
    "inertia": [
-    2.3757e-06,
-    5.355e-06,
-    6.739e-06,
-    2.0149e-10,
-    -1.8066e-08,
-    2.7277e-12
+    2.615e-06,
+    5.9524e-06,
+    7.4129e-06,
+    -1.8993e-10,
+    -4.3973e-08,
+    -7.7874e-12
    ],
    "meshes": [
     "left_foot.stl",
@@ -307,8 +348,8 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 13.5,
-    "wires and screws, guess": 1
+    "printed, from the 3D model, not weighed": 12.8,
+    "wires, screws and rubber soles, guess": 3.6
    }
   },
   {
@@ -350,7 +391,7 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 2.7,
-    "wires and screws, guess": 2,
+    "wires, screws and rubber soles, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
@@ -395,25 +436,25 @@
    },
    "mass_basis": {
     "printed, from the 3D model, not weighed": 5.0,
-    "wires and screws, guess": 2,
+    "wires, screws and rubber soles, guess": 2,
     "leg servo: datasheet, 21 to 22.5 g": 22
    }
   },
   {
    "name": "right_foot",
-   "mass": 0.014463,
+   "mass": 0.016353,
    "centre": [
-    0.007701,
-    -0.022005,
-    -0.053388
+    0.007404,
+    -0.022003,
+    -0.054176
    ],
    "inertia": [
-    2.3757e-06,
-    5.355e-06,
-    6.739e-06,
-    -1.5298e-10,
-    -1.8066e-08,
-    -2.0505e-10
+    2.615e-06,
+    5.9524e-06,
+    7.4129e-06,
+    -5.013e-10,
+    -4.3973e-08,
+    -1.128e-10
    ],
    "meshes": [
     "right_foot.stl",
@@ -439,8 +480,8 @@
     ]
    },
    "mass_basis": {
-    "printed, from the 3D model, not weighed": 13.5,
-    "wires and screws, guess": 1
+    "printed, from the 3D model, not weighed": 12.8,
+    "wires, screws and rubber soles, guess": 3.6
    }
   }
  ]

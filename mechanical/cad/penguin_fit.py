@@ -2,9 +2,10 @@
 Change P and rerun: python penguin_fit.py VOXEL OUTDIR"""
 import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
-P=dict(lim_roll=20, lim_pitch=(-75,30), lim_ankle=45, flip_range=(-100,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
+P=dict(lim_roll=20, lim_pitch=(-75,30), lim_ankle=45, fold=70, toe_gap=1.5, flip_range=(-100,180),   # joint limits in degrees for the simulation; hip pitch minus is foot forward
   height=210, raised=6, # the body was drawn for 210 mm; the hip servos lift it by 6 mm. All sums below are in body coordinates, where the floor is at -6
-  wall=1.2, wall_head=1.0, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6,      # ankle axis is 18.5 above the floor
+  wall=1.2, wall_head=1.0, wall_leg=1.0, hip_half=22, ankle_z=12.5, leg=45, floor=-6, pad=1.0,   # pad: rubber sheet glued under each foot; the printed sole is that much higher
+       # ankle axis is 18.5 above the floor
   foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=78, flip_gap=58.3, flip_mid=40, flat=5.0,   # servo's middle position is with the flipper 40 degrees forward; flat side of the adapter, from its centre
   flip_wall=99, shoulder_x=52.5, bottom_z=42, side_z=51, gap=0.25,
   servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
@@ -93,18 +94,18 @@ def leg(p,s,holes=False):         # the shin: a sleeve over the ankle servo and 
         up=loc(p,s,HZ); d=np.maximum(d,-np.minimum(disc_holes(up,-1),np.minimum(case_holes(q,0),notch(q))))
     return d
 def inshoe(q):                    # everything of the shin and its servo that turns inside the foot
-    return np.minimum(np.minimum(bb(q,(-12.3,12.3),(-10.8,10.8),(-10.2,40)),bb(q,(-14.6,14.6),(-12.1,12.1),(-4.6,40))),cyl(q,0,(0,0,0),8.5,-14.6,14.6))
+    return np.minimum(np.minimum(bb(q,(-12.1,12.1),(-10.4,10.4),(-9.9,40)),bb(q,(-14.6,14.6),(-12.15,12.15),(-4.6,40))),cyl(q,0,(0,0,0),8.5,-14.6,14.6))
 def leg_hole(p,s):
     d=None; q=loc(p,s,AZ)
-    for a in np.radians(np.arange(-P['lim_ankle']-3,P['lim_ankle']+4,6)):
+    for a in np.radians(np.arange(-P['lim_ankle']-3,P['lim_ankle']+4,3)):
         y,z=q[1],q[2]; e=inshoe([q[0],y*np.cos(a)-z*np.sin(a),y*np.sin(a)+z*np.cos(a)]); d=e if d is None else np.minimum(d,e)
     return d
-def footsolid(p,s):
+def footsolid(p,s,pad=0):
     c=s*HX; hw=P['foot_w']/2; L=P['foot_len']; z0=FZ; f=ell(p,(c,-4,z0+9),(hw,L/2-2,11))
     for k in(-1,0,1):
         f=smin(f,cone(p,(c+k*5,-12,z0+10),(c+k*12.5,-6-L/2+6.5+2.5*abs(k),z0+9.5),8.5,7.5),4)
     f=smin(f,smax(cap(p,AZ,AZ,10.5,18.6,c,1),p[2]-AZ-10.5,3),5)
-    return np.maximum(smax(f,sole(p,s)-p[2],1.5),1.0-s*p[0])
+    return np.maximum(smax(f,sole(p,s)+pad-p[2],1.5),1.0-s*p[0])
 def foot(p,s): return footsolid(p,s)
 def hornseat(q,k,c,floor,sgn,deep=30):  # recess for the disc, hole for its hub, two screw holes; disc goes in from the +sgn side
     lo,hi=(floor,floor+deep) if sgn>0 else (floor-deep,floor); d=cyl(q,k,c,P['horn_r'],lo,hi); d=np.minimum(d,cyl(q,k,c,P['hub_r'],floor-9,floor+9))
@@ -179,7 +180,18 @@ for s in(-1,1):
         for t in np.arange(-P['lim_pitch'][1],-P['lim_pitch'][0]+1,7.5):       # here plus is foot forward
             d=np.minimum(posed(leg,s,r,t),posed(foot,s,r,t,True,max(0,t-P['lim_ankle']))); sw=d if sw is None else np.minimum(sw,d)
         sw=np.minimum(sw,posed(carrier,s,r,0))
-G=Gf; cf=sw; tx=[np.arange(g.size,dtype=np.float32)/st_ for g in G]
+ts=None                           # where the toes go when they fold towards the belly, for getting up
+for s in(-1,1):
+    for r in(-10,0,10):
+        for t in np.arange(30,-P['lim_pitch'][0]+1,7.5):
+            for f_ in(50,60,P['fold']):
+                if abs(f_-t)<=P['lim_ankle']: d=posed(foot,s,r,t,True,f_); ts=d if ts is None else np.minimum(ts,d)
+def finer(cf):
+    tx=[np.arange(g.size,dtype=np.float32)/st_ for g in Gf]
+    for k in range(3):
+        i0=np.minimum(tx[k].astype(int),cf.shape[k]-2); w1=(tx[k]-i0).reshape([-1 if m==k else 1 for m in range(3)]); cf=cf.take(i0,k)*(1-w1)+cf.take(i0+1,k)*w1
+    return cf.astype(np.float32)
+ts=finer(ts); G=Gf; cf=sw; tx=[np.arange(g.size,dtype=np.float32)/st_ for g in G]
 for k in range(3):                       # linear interpolation, one axis at a time
     i0=np.minimum(tx[k].astype(int),cf.shape[k]-2); w1=(tx[k]-i0).reshape([-1 if m==k else 1 for m in range(3)]); cf=cf.take(i0,k)*(1-w1)+cf.take(i0+1,k)*w1
 sw=cf.astype(np.float32)
@@ -190,6 +202,10 @@ shell=np.maximum(body,-inner); hs=np.clip((np.abs(G[0])-28)/14,0,1); hem=P['bott
 rep['shell_removed_pct']=round(100*float(((shell<0)&(keep>0)).sum()/(shell<0).sum()),1)
 rep['removed_top_z']=round(float((G[2]+0*shell)[(shell<0)&(keep>0)].max()),1)
 shell=np.maximum(shell,keep)
+# toe pockets: hollows in the belly, lined with the same wall
+front=np.maximum(G[1]+20,G[2]-100); liner=np.maximum(np.maximum(rng(ts,P['toe_gap'],P['toe_gap']+P['wall']),body+.2),np.maximum(np.maximum(P['clear']-sw,hem-G[2]),front))
+rep['toe_pocket_to']={k:round(float(samp(ts,pts(*parts[k])).min()),1) for k in('battery','main board')}
+shell=np.minimum(np.maximum(shell,np.minimum(P['toe_gap']-ts,-front)),liner)
 shell=np.maximum(shell,-np.minimum.reduce([servo('flipper servo R',.3),servo('flipper servo L',.3)]+[box(G,parts[k][0],[v+.6 for v in parts[k][1]]) for k in('head board',)]))   # slightly thinner where a part sits close
 g=P['gap']; X,Y,Z=G; fr=(Y+.05*S); F=face(u[0],u[2])*S; BE=belly(u[0],u[2])*S
 hatch=np.maximum(BE,fr); mask=np.maximum(F,fr)
@@ -217,8 +233,10 @@ for s,n in((-1,'R'),(1,'L')):
     ff=P['shoulder_x']-1.0+.3+P['hub_len']+.3; q=[s*X,Y,Z]; c=(0,0,P['shoulder_z']); fs=np.maximum(f,np.minimum(-(f+P['flip_wall']),np.sqrt(Y**2+(Z-c[2])**2)-7.5)); seat=np.maximum(flipseat(q,c,ff),40-q[0])
     P1['flipper '+n]=(np.maximum(fs,-seat),'86C3EE'); P1['flipper cap '+n]=(np.maximum(np.maximum(f,-(f+1.6)),np.maximum(cyl(q,0,c,P['horn_r']-.15,ff+P['horn_t']+1.5,99),-99)),'86C3EE')
     P1['shin '+n]=(leg(G,s,True),'86C3EE'); P1['hip bracket '+n]=(carrier(G,s,True),'8A8F98')
-    q=loc(G,s,AZ); ft=np.maximum(norm(footsolid(G,s)),-norm(leg_hole(G,s))); ft=np.maximum(ft,-np.maximum(disc_holes(q,1),2.5-np.abs(q[0])))
-    ft=np.maximum(ft,-np.maximum(np.maximum(np.sqrt(q[1]**2+q[2]**2)-10.6,17.2-np.abs(q[0])),-99-q[2])); P1['foot '+n]=(ft,'D62F2B')      # flat seat for the screw heads
+    q=loc(G,s,AZ); ft=np.maximum(norm(footsolid(G,s,P['pad'])),-norm(leg_hole(G,s))); ft=np.maximum(ft,-np.maximum(disc_holes(q,1),2.5-np.abs(q[0])))
+    ft=np.maximum(ft,-np.maximum(np.maximum(np.sqrt(q[1]**2+q[2]**2)-10.6,17.2-np.abs(q[0])),-99-q[2])); P1['foot '+n]=(ft,'D62F2B')
+    pad_=np.maximum(np.maximum(norm(footsolid(G,s)),G[2]-sole(G,s)-P['pad']),-99)      # the rubber, for its weight
+    lh_=-leg_hole(G,s); th_=[(float(z_[0]),float(z_[-1])) for z_ in [np.asarray(ax[2])[(ft[i,j]<0)&(ax[2]<P['ankle_z'])] for i in range(0,len(ax[0]),3) if abs(s*ax[0][i]-HX)<12 for j in range(0,len(ax[1]),3) if abs(ax[1][j])<12] if len(z_)>0]; rep['foot_floor_thinnest '+n]=round(min(b-a+vox for a,b in th_),1); rep['pad_cm3 '+n]=round(float(np.clip(.5-pad_/vox,0,1).sum())*vox**3/1000,2)      # flat seat for the screw heads
     # eyes: thin dome with a seat for a clear 10 x 1 mm disc. The camera (66 degrees wide) looks out of the right eye; the left one is closed behind its disc
     e_=ell(u,(s*.245,-.535,2.03),(.112,.075,.112))*S+.15; cy=lambda R,lo,hi:cyl(G,1,(s*.245*S,0,ez),R,lo,hi); ys_=-43.9
     ey=np.maximum(np.minimum(np.maximum(e_,-(e_+1.0)),np.maximum(cy(6.4,ys_,ys_+1.2),e_)),-cy(5.1,-60,ys_))

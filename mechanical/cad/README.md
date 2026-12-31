@@ -12,7 +12,7 @@
 | Head and flipper servos | Three Feetech SCS0009 |
 | Height | about 216 mm with the tuft, 6 mm taller than before |
 | Printed parts | about 152 g in ABS, assuming 25% fill in the thick parts |
-| Whole robot | about 446 g, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
+| Whole robot | about 450 g with rubber soles, give or take 15 g. This counts 22 g per leg servo and 25 g for wires and screws |
 | Collisions | None between parts at rest |
 
 ## Sizes and weights for simulation
@@ -28,19 +28,18 @@ Millimetres and grams. Heights are from the hip roll axis, up is plus. "Forward"
 | Foot | 72 long, 42 wide, middle 6 forward of the ankle, unchanged |
 | Upper body and head | 6 higher above the hips than before |
 
-| Part, standing straight | Weight | Balance point: height | Balance point: forward |
+| Part, standing straight, with its share of wires and screws | Weight | Balance point: height | Balance point: forward |
 | --- | --- | --- | --- |
-| Trunk, with hip roll and flipper servos, battery and boards | 206 | +28.6 | -3.3 |
-| Wires and screws, spread through the robot | 25 | | |
-| Head, with its servo, speaker and head board | 68 | +90 | 10 |
-| Each flipper | 9.4 | +22.6 | 0 |
-| Each hip bracket, with hip pitch servo | 25.3 | +8.0 | -1.1 |
-| Each shin, with ankle servo | 27.3 | -34.3 | 0 |
-| Each foot | 14.2 | -54.3 | 10.1 |
+| Trunk, with hip roll and flipper servos, battery and boards | 216 | +28.5 | -3.3 |
+| Head, with its servo, speaker and head board | 71 | +90.0 | 10.2 |
+| Each flipper | 9.6 | +25.4 | 0 |
+| Each hip bracket, with hip pitch servo | 26.7 | +7.9 | -0.8 |
+| Each shin, with ankle servo | 29.0 | -34.3 | 0 |
+| Each foot, with rubber sole | 16.5 | -54.2 | 7.4 |
 
-The whole robot balances about 85 mm above the floor and 1 mm forward of the ankles. 
+The whole robot balances about 85 mm above the floor and 0.5 mm forward of the ankles. 
 
-**For the simulation, use [sim/body.json](sim/).** It has every moving part's shape, weight, balance point and inertia, with wires and screws shared out, in the [format the training reads](../../training/rl/docs/body-file.md). Contact shapes are simplified; the soles keep their curve. Nothing has been weighed: each part says whether its weight comes from a datasheet, a shop listing, a guess or the 3D model. Make it again after every design change.
+**For the simulation, use [sim/body.json](sim/).** It has every moving part's shape, weight, balance point and inertia, with wires and screws shared out, in the [format the training reads](../../training/rl/docs/body-file.md). Contact shapes are simplified, but the soles keep their curve, and toes stop at the belly within about 2 degrees of where the real shapes stop. Nothing has been weighed: each part says whether its weight comes from a datasheet, a shop listing, a guess or the 3D model. Make it again after every design change.
 
 ## How far the joints can move
 
@@ -52,22 +51,26 @@ Degrees. The first column of numbers fits the model as drawn, with a gap of at l
 | Hip pitch, foot back | 30 at any roll, 35 with the leg straight | The hip roll servo behind the leg | Hardly more, unless that servo moves |
 | Hip roll | 20 each way, 25 also clears | Feet, and the shell with a wider swing | Not studied further |
 | Ankle | 45 each way | The opening in the foot | Roughly 60 by cutting the opening longer. Not modelled |
-| Hip pitch plus ankle | Toes towards the belly: 40. Heel towards the back: 55 | Toes or heel against the body | So with the leg lifted to 75, the toes must point down at least 35 |
+| Hip pitch plus ankle | Toes towards the belly: 70. Heel towards the back: 55 | Toes tuck into two hollows in the belly with about 1.5 mm to spare, and touch at about 74. The battery is still almost 8 mm away | So with the leg lifted to 75, the toes must point down at least 5 |
 | Both legs inward, added together | 1 | The feet are 2 apart | More only with narrower feet or wider hips |
 | Flippers, front to back | From 105 back to 180 forward and up, about 1 mm clear | The servo's own range | Flippers cannot move sideways |
 | Head, left and right | 45 | Seam shape | |
 
 The hip pitch servo's own bracket leaves room for the shin from -60 to 110. The flipper tip reaches about 70 mm from the shoulder. The flippers are solid arms, and each hub turns inside a thick ring in the shell, so the small servo does not carry the load alone. That ring has not been load tested. The shoulder is 118 mm above the floor when standing.
 
+## Rubber soles
+
+The feet are drawn for a rubber sheet, 1 mm thick, glued under each sole. The printed sole is 1 mm higher to make room, so the foot has the same height and curve with the rubber on. Without it, the robot stands 1 mm lower and the soles are smoother. Cut each piece to the foot's outline, about 72 x 42 mm, and press it on without wrinkles.
+
 ## Fitting the flippers: 40 degrees forward
 
 The flippers use 280 of the servo's 300 degrees, from 100 back to 180 forward and up. That only fits if **the servo's middle position is where the flipper points 40 degrees forward from hanging straight down**.
 
-1. Before fitting anything, power the servo and move it to its middle position. Leave it there.
+1. Before fitting anything, power the servo and send the firmware command `middle left` or `middle right`. It holds the servo in the middle while you work.
 2. Push the servo horn on. Its teeth allow a position only every 18 degrees, so pick the one that brings the horn's arm closest to upright.
 3. Two adapters are planned, with the arm's pocket turned 9 degrees between them. Use the one that brings the flipper closest to 40 degrees forward. That keeps the error within about 5 degrees, and there are only 10 to spare at each end.
 4. Drop the adapter into the flipper. **It has one flat side, so it goes in only one way.** The same shape fits left and right, turned over.
-5. Set the small remaining error in the firmware, then move the flipper slowly to both ends before using it.
+5. Store the small remaining error with `flipperfix left 3`, using your own side and angle. Then run `flippercheck`, which moves slowly to both ends and stops if something blocks it. Getting up is refused until that check has passed.
 
 The flat side can't stop the horn from going onto the servo at a wrong tooth, so step 2 matters. The pocket for the arm is drawn once a real horn has been measured. Until then the adapters are blanks.
 
@@ -77,7 +80,7 @@ In simulation, weight a few millimetres off centre caused most of the remaining 
 
 Inside each side wall is a low frame, 26 x 16 mm, for stick-on weights such as 5 g wheel-balancing weights. Reach it from below or through the belly hatch.
 
-1. Put a kitchen scale under one foot, and something exactly as high under the other. Stand the robot straight with its motors holding, and steady it with a finger without lifting. Write down the weight. Then do the same for the other foot.
+1. Put a kitchen scale under one foot, and something exactly as high under the other. Send the firmware command `straight`, which holds the legs straight without balancing. Stand the robot on both, and steady it with a finger without lifting. Write down the weight. Then do the same for the other foot.
 2. If one foot carries more, add 5 g inside the wall on the **other** side. A difference of 20 g means the balance is about 1 mm off.
 3. Measure again. Each 5 g weight changes the difference by about 12 g, and moves the balance by about 0.6 mm. Stop when the feet are within about 6 g of each other.
 

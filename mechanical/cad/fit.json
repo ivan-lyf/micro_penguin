@@ -28,6 +28,14 @@
  "sweep_cuts_above_hem_mm3": 1388.5,
  "shell_removed_pct": 22.8,
  "removed_top_z": 64.8,
+ "toe_pocket_to": {
+  "battery": 7.7,
+  "main board": 35.9
+ },
+ "foot_floor_thinnest R": 1.6,
+ "pad_cm3 R": 2.15,
+ "foot_floor_thinnest L": 2.4,
+ "pad_cm3 L": 2.15,
  "magnets": [
   [
    -35.4,
@@ -211,11 +219,11 @@
    "color": "86C3EE"
   },
   "belly hatch": {
-   "g": 5.1,
+   "g": 5.2,
    "size": [
     80,
     19,
-    55
+    54
    ],
    "pieces": 1,
    "piece_at": [],
@@ -295,11 +303,11 @@
    "color": "8A8F98"
   },
   "foot R": {
-   "g": 13.5,
+   "g": 12.8,
    "size": [
     42,
     73,
-    28
+    27
    ],
    "pieces": 1,
    "piece_at": [],
@@ -367,11 +375,11 @@
    "color": "8A8F98"
   },
   "foot L": {
-   "g": 13.5,
+   "g": 12.8,
    "size": [
     42,
     73,
-    28
+    27
    ],
    "pieces": 1,
    "piece_at": [],
@@ -547,14 +555,14 @@
    "color": "3A3F47"
   }
  },
- "printed_total_g": 152.9,
+ "printed_total_g": 151.6,
  "electronics_g": 270.6,
  "wires_screws_g": 25,
- "total_g": 448.0,
+ "total_g": 447.0,
  "com_mm": [
   -0.3,
   -0.6,
-  85.8
+  86.1
  ],
  "boxes": {
   "flipper servo R": [

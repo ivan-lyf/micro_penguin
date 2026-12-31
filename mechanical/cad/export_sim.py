@@ -36,16 +36,24 @@ def piece(name,ks,wires,meshes,parent=None,joint=None):
     for i,h in enumerate(meshes): f=f"{name}{'' if i==0 else '_'+str(i)}.stl"; h.export(os.path.join(simdir,f)); fs.append(f); assert len(h.faces)<=200,(f,len(h.faces))
     e=dict(name=name,mass=round(m,6),centre=[round(float(v),6) for v in c],inertia=[float(f'{v:.5g}') for v in(I[0,0],I[1,1],I[2,2],I[0,1],I[0,2],I[1,2])],meshes=fs)
     if parent: e['parent']=parent; e['joint']=joint
-    pr=sum(l[0] for l,k in zip(L,ks) if k in P1); wg=sum(w_[0] for w_ in wires); e['mass_basis']={'printed, from the 3D model, not weighed':round(pr,1),'wires and screws, guess':wg}
+    pr=sum(l[0] for l,k in zip(L,ks) if k in P1); wg=sum(w_[0] for w_ in wires); e['mass_basis']={'printed, from the 3D model, not weighed':round(pr,1),'wires, screws and rubber soles, guess':wg}
     for k in ks:
         if k not in P1: n_='leg servo' if k in HD else 'servo' if 'servo' in k else k; t=f'{n_}: {SRC[n_]}'; e['mass_basis'][t]=round(e['mass_basis'].get(t,0)+(P['hd_g'] if k in HD else mass['servo'] if 'servo' in k else mass[k]),1)
     pieces.append(e)
 J=lambda n,p_,a,lo,hi:dict(name=n,position=[round(float(v),6) for v in to_sim(p_)],axis=a,range=[round(lo*D,4),round(hi*D,4)])
 # torso: the shell's lower band is a ring of small pieces, so the legs can move inside it
-sh_=sp('body','belly hatch'); zt=74; low=zone(sh_,0,zt+1); low=low[ins(body,low)>-3.5]; an=np.arctan2(low[:,0],low[:,1]); NS=14; ring_=[]
+sh_=sp('body','belly hatch'); FRONT=sh_[:,1]<-14; zt=74; zp=96; ring_=[]; low=sh_[(~FRONT)&(sh_[:,2]<=zt+1)]; low=low[ins(body,low)>-3.5]; an=np.arctan2(low[:,0],low[:,1]); NS=14
 for i in range(NS):
-    a0=-np.pi+2*np.pi*i/NS; q=low[(an>=a0-.02)&(an<=a0+2*np.pi/NS+.02)]; ring_.append(hull(q,60))
-T_=[hull(zone(sh_,zt,130),90)]+ring_+[hull(boxpts(k),30) for k in('battery','hip roll servo L','hip roll servo R')]
+    a0=-np.pi+2*np.pi*i/NS; q=low[(an>=a0-.02)&(an<=a0+2*np.pi/NS+.02)]
+    if len(q)>30: ring_.append(hull(q,60))
+# the belly and its toe pockets: small patches, so that the simulation stops where the real part stops
+fp_=sh_[FRONT&(sh_[:,2]<=zp+1)]; fp_=fp_[(ins(inner,fp_)>-14)]; xs_=np.linspace(-60,60,11); zs_=np.arange(42,zp+1,9)
+for a,b in zip(xs_[:-1],xs_[1:]):
+    for c_,e_ in zip(zs_[:-1],zs_[1:]):
+        q=fp_[(fp_[:,0]>=a-.4)&(fp_[:,0]<=b+.4)&(fp_[:,2]>=c_-.4)&(fp_[:,2]<=e_+.4)]
+        q=q[q[:,1]<-14-0] if len(q) else q
+        if len(q)>25 and np.ptp(q,0).min()>.4: ring_.append(hull(q,30))
+T_=[hull(sh_[sh_[:,2]>=zp],90),hull(sh_[(~FRONT)&(sh_[:,2]>zt)&(sh_[:,2]<=zp+1)],80)]+ring_+[hull(boxpts(k),30) for k in('battery','hip roll servo L','hip roll servo R')]
 piece('torso',['body','belly hatch','inner frame','neck bridge','switch slider','battery','main board','USB-C charger','hip roll servo L','hip roll servo R','flipper servo L','flipper servo R'],[(9,(0,5,95),(80,60,40))],T_)
 hk=['head','face plate','beak','eye R','eye L','tuft','head frame','head turn servo','speaker','camera','head board']
 piece('head',hk,[(3,(0,0,140),(40,40,30))],[hull(sp('head','face plate'),90),hull(sp('beak'),50),hull(sp('tuft'),50)],'torso',J('head_yaw',(0,0,P['neck_z']),[0,0,1],-P['yaw_max'],P['yaw_max']))
@@ -56,7 +64,7 @@ for n,s,side in(('L',1,'left'),('R',-1,'right')):
     piece(side+'_hip',['hip bracket '+n,'hip pitch servo '+n],[(2,(s*HX,0,HZ+8),(28,20,30))],[hull(np.vstack([sp('hip bracket '+n),boxpts('hip pitch servo '+n)]),40)],'torso',J(side+'_hip_roll',H,[1,0,0],-P['lim_roll'],P['lim_roll']))
     piece(side+'_shank',['shin '+n,'ankle servo '+n],[(2,(s*HX,0,AZ+15),(28,20,30))],[hull(np.vstack([Q[relz<29],boxpts('ankle servo '+n)]),50)]+[hull(Q[(relz>24)&(t*(Q[:,0]-s*HX)>13)],40) for t in(-1,1)],side+'_hip',J(side+'_hip_pitch',H,[0,1,0],*P['lim_pitch']))
     # sole: points on the true curve, plus the outline above it
-    lowf=fo[fo[:,2]<FZ+14]; gx,gy=np.meshgrid(np.linspace(1,43,8),np.linspace(-42,30,10)); gx=s*gx.ravel(); gy=gy.ravel(); gz=FZ+(gx-s*HX)**2/88+(gy+6)**2/258; F_=np.stack([gx,gy,gz],1); on=ins(P1['foot '+n][0],F_+[0,0,.3])<.9; F_=F_[on]
-    piece(side+'_foot',['foot '+n],[(1,(s*HX,0,AZ),(34,10,10))],[hull(lowf,50,F_)]+[hull(fo[(fo[:,2]>FZ+13)&(t*(fo[:,0]-s*HX)>13)&(np.abs(fo[:,1])<12)],40) for t in(-1,1)],side+'_shank',J(side+'_ankle',A,[0,1,0],-P['lim_ankle'],P['lim_ankle']))
+    lowf=fo[fo[:,2]<FZ+14]; gx,gy=np.meshgrid(np.linspace(1,43,8),np.linspace(-42,30,10)); gx=s*gx.ravel(); gy=gy.ravel(); gz=FZ+(gx-s*HX)**2/88+(gy+6)**2/258; F_=np.stack([gx,gy,gz],1); on=ins(P1['foot '+n][0],F_+[0,0,.3+P['pad']])<.9; F_=F_[on]
+    piece(side+'_foot',['foot '+n],[(1,(s*HX,0,AZ),(34,10,10)),(round(rep['pad_cm3 '+n]*1.2,1),(s*HX,-6,FZ+2.5),(34,60,1))],[hull(lowf,50,F_)]+[hull(fo[(fo[:,2]>FZ+13)&(t*(fo[:,0]-s*HX)>13)&(np.abs(fo[:,1])<12)],40) for t in(-1,1)],side+'_shank',J(side+'_ankle',A,[0,1,0],-P['lim_ankle'],P['lim_ankle']))
 tot_=sum(p_['mass'] for p_ in pieces); json.dump({'about':'Made by mechanical/cad/export_sim.py. Nothing has been weighed: every mass is a datasheet value, an estimate or comes from the 3D model.','pieces':pieces},open(os.path.join(simdir,'body.json'),'w'),indent=1)
 print('SIM total g',round(tot_*1000,1),[(p_['name'],round(p_['mass']*1000,1),p_['centre'],len(p_['meshes'])) for p_ in pieces])
