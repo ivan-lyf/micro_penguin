@@ -16,7 +16,7 @@ The penguin is an original character. The idea of a small, affordable walking ro
 | Walking | Works in a simple computer simulation |
 | Parts list | Draft, waiting for the circuit board and body to be checked against it |
 | Circuit board | Being designed |
-| Printable body | Not here yet |
+| Printable body | First draft: the parts fit on the computer, not ready to print |
 | Software on the robot | Being written |
 | Learning to walk | Being set up |
 

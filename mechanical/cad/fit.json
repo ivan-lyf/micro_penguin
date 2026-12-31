@@ -1,0 +1,572 @@
+{
+ "parts": {
+  "hip roll servo R": 1.2,
+  "hip roll servo L": 1.2,
+  "battery": 3.1,
+  "main board": 1.1,
+  "flipper servo R": 3.0,
+  "flipper servo L": 3.0,
+  "USB-C charger": 4.0,
+  "head turn servo": 12.4,
+  "speaker": 7.3,
+  "camera": 0.9,
+  "head board": 3.1
+ },
+ "sweep_to_part": {
+  "hip roll servo R": 0.7,
+  "hip roll servo L": 0.7,
+  "battery": 6.2,
+  "main board": 9.3,
+  "flipper servo R": 22.1,
+  "flipper servo L": 22.1,
+  "USB-C charger": 1.9,
+  "head turn servo": 35.3,
+  "speaker": 36.3,
+  "camera": 55.9,
+  "head board": 52.4
+ },
+ "sweep_cuts_above_hem_mm3": 576.0,
+ "shell_removed_pct": 16.7,
+ "removed_top_z": 50.8,
+ "leg_servo_clear": {
+  "ankle servo L": [
+   0.4,
+   0.3
+  ],
+  "hip pitch servo L": [
+   0.4,
+   0.3
+  ]
+ },
+ "ears_gap_ankle_to_hip": 1.3,
+ "left_right_leg_gap": 15.6,
+ "left_right_bracket_gap": 10.6,
+ "flipper": {
+  "-60": [
+   2.4,
+   3.7,
+   24.2
+  ],
+  "-45": [
+   2.4,
+   4.7,
+   24.0
+  ],
+  "-30": [
+   2.3,
+   5.9,
+   23.3
+  ],
+  "-15": [
+   2.2,
+   8.2,
+   22.7
+  ],
+  "0": [
+   2.2,
+   9.7,
+   22.7
+  ],
+  "15": [
+   2.2,
+   7.5,
+   22.7
+  ],
+  "30": [
+   2.4,
+   5.6,
+   23.2
+  ],
+  "45": [
+   2.6,
+   4.7,
+   24.0
+  ],
+  "60": [
+   2.5,
+   4.1,
+   24.2
+  ],
+  "75": [
+   2.1,
+   3.3,
+   24.5
+  ],
+  "90": [
+   1.7,
+   2.2,
+   24.7
+  ],
+  "105": [
+   1.3,
+   1.8,
+   25.0
+  ],
+  "120": [
+   0.9,
+   1.7,
+   25.0
+  ],
+  "135": [
+   0.7,
+   1.4,
+   25.0
+  ],
+  "150": [
+   0.5,
+   1.3,
+   24.9
+  ],
+  "165": [
+   0.3,
+   1.3,
+   24.9
+  ],
+  "180": [
+   0.2,
+   1.1,
+   25.0
+  ]
+ },
+ "head_turn": {
+  "0": 0.26,
+  "15": 0.26,
+  "30": 0.26,
+  "45": 0.26
+ },
+ "seam_radius": [
+  51.8,
+  56.7
+ ],
+ "seam_step_at_45": 3.9,
+ "left_right_foot_gap": 2.0,
+ "overlaps_mm3": {
+  "body x flipper R": 6,
+  "body x flipper L": 6,
+  "eye R x camera": 32
+ },
+ "printed": {
+  "head": {
+   "g": 21.8,
+   "size": [
+    115,
+    101,
+    72
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "face plate": {
+   "g": 3.2,
+   "size": [
+    75,
+    23,
+    54
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "F6F6F4"
+  },
+  "body": {
+   "g": 26.8,
+   "size": [
+    122,
+    121,
+    86
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "belly hatch": {
+   "g": 6.8,
+   "size": [
+    79,
+    22,
+    74
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "F6F6F4"
+  },
+  "beak": {
+   "g": 5.3,
+   "size": [
+    37,
+    19,
+    28
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "F9A15A"
+  },
+  "tuft": {
+   "g": 1.4,
+   "size": [
+    37,
+    13,
+    19
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "flipper R": {
+   "g": 4.4,
+   "size": [
+    35,
+    29,
+    57
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "leg front R": {
+   "g": 5.5,
+   "size": [
+    28,
+    14,
+    73
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "leg back R": {
+   "g": 5.5,
+   "size": [
+    28,
+    14,
+    73
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "foot R": {
+   "g": 12.1,
+   "size": [
+    43,
+    73,
+    30
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "D62F2B"
+  },
+  "hip bracket R": {
+   "g": 4.5,
+   "size": [
+    35,
+    26,
+    18
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "8A8F98"
+  },
+  "eye R": {
+   "g": 0.8,
+   "size": [
+    17,
+    11,
+    17
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "060607"
+  },
+  "flipper L": {
+   "g": 4.4,
+   "size": [
+    35,
+    29,
+    57
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "leg front L": {
+   "g": 5.5,
+   "size": [
+    28,
+    14,
+    73
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "leg back L": {
+   "g": 5.5,
+   "size": [
+    28,
+    14,
+    73
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "86C3EE"
+  },
+  "foot L": {
+   "g": 12.1,
+   "size": [
+    43,
+    73,
+    30
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "D62F2B"
+  },
+  "hip bracket L": {
+   "g": 4.5,
+   "size": [
+    35,
+    26,
+    18
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "8A8F98"
+  },
+  "eye L": {
+   "g": 0.8,
+   "size": [
+    17,
+    11,
+    17
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "060607"
+  },
+  "inner frame": {
+   "g": 20.4,
+   "size": [
+    80,
+    89,
+    32
+   ],
+   "pieces": 2,
+   "watertight": true,
+   "color": "8A8F98"
+  },
+  "neck bridge": {
+   "g": 7.9,
+   "size": [
+    100,
+    66,
+    35
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "8A8F98"
+  },
+  "head frame": {
+   "g": 3.9,
+   "size": [
+    112,
+    26,
+    10
+   ],
+   "pieces": 1,
+   "watertight": true,
+   "color": "8A8F98"
+  }
+ },
+ "printed_total_g": 162.9,
+ "electronics_g": 217.8,
+ "wires_screws_g": 25,
+ "total_g": 406.0,
+ "com_mm": [
+  -0.3,
+  -0.9,
+  83.3
+ ],
+ "boxes": {
+  "ankle servo R": [
+   [
+    -22.0,
+    0.0,
+    24.1
+   ],
+   [
+    25.25,
+    12.1,
+    23.2
+   ]
+  ],
+  "hip pitch servo R": [
+   [
+    -22.0,
+    0.0,
+    57.9
+   ],
+   [
+    25.25,
+    12.1,
+    23.2
+   ]
+  ],
+  "hip roll servo R": [
+   [
+    -22.0,
+    33.825,
+    69.1
+   ],
+   [
+    12.1,
+    25.25,
+    23.2
+   ]
+  ],
+  "ankle servo L": [
+   [
+    22.0,
+    0.0,
+    24.1
+   ],
+   [
+    25.25,
+    12.1,
+    23.2
+   ]
+  ],
+  "hip pitch servo L": [
+   [
+    22.0,
+    0.0,
+    57.9
+   ],
+   [
+    25.25,
+    12.1,
+    23.2
+   ]
+  ],
+  "hip roll servo L": [
+   [
+    22.0,
+    33.825,
+    69.1
+   ],
+   [
+    12.1,
+    25.25,
+    23.2
+   ]
+  ],
+  "battery": [
+   [
+    0.0,
+    -31.0,
+    80.0
+   ],
+   [
+    60.0,
+    17.0,
+    25.0
+   ]
+  ],
+  "main board": [
+   [
+    0.0,
+    11.0,
+    98.0
+   ],
+   [
+    84.0,
+    58.0,
+    17.6
+   ]
+  ],
+  "flipper servo R": [
+   [
+    -35.275,
+    5.6,
+    112.1
+   ],
+   [
+    25.25,
+    23.2,
+    12.1
+   ]
+  ],
+  "flipper servo L": [
+   [
+    35.275,
+    5.6,
+    112.1
+   ],
+   [
+    25.25,
+    23.2,
+    12.1
+   ]
+  ],
+  "USB-C charger": [
+   [
+    0.0,
+    35.0,
+    74.0
+   ],
+   [
+    20.0,
+    33.0,
+    8.0
+   ]
+  ],
+  "head turn servo": [
+   [
+    0.0,
+    5.6,
+    137.825
+   ],
+   [
+    12.1,
+    23.2,
+    25.25
+   ]
+  ],
+  "speaker": [
+   [
+    0.0,
+    -33.0,
+    134.0
+   ],
+   [
+    28.0,
+    6.0,
+    28.0
+   ]
+  ],
+  "camera": [
+   [
+    -18.48060344827586,
+    -34.60129310344828,
+    153.12499999999997
+   ],
+   [
+    8.5,
+    6.0,
+    8.5
+   ]
+  ],
+  "head board": [
+   [
+    -18.48060344827586,
+    -21.601293103448278,
+    153.12499999999997
+   ],
+   [
+    21.0,
+    17.8,
+    15.0
+   ]
+  ]
+ }
+}
