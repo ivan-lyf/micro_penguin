@@ -48,6 +48,8 @@ It also passes the 66 checks in the robot's own code ([sim_test.py](../../firmwa
 
 Older walks are kept for comparison: [walk-v2.bin](policies/walk-v2.bin) turns a little faster and takes slightly harder shoves, but is worse at going backward and on grippy floors. [walk-v1.bin](policies/walk-v1.bin) rocks while standing and falls at some delays.
 
+**To improve next**, once a real servo has been measured: turning on a slippery floor. At the lowest grip we test, walk-v3 turns less than half as far as asked, and less still when commands arrive late.
+
 Results vary from run to run, so always test your own.
 
 What the simulation leaves out: play in the servo gears, uneven floors, and how the real servo behaves. Its stiffness and friction are guesses until one is measured.
