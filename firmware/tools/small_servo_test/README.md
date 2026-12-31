@@ -1,6 +1,6 @@
 # Test one small servo: strength and horn size
 
-The flippers push the penguin up from its back, using one Feetech SCS0009 each. In simulation this works in about 9 of 10 falls, and more often with a stronger servo. One of our two simulations gets there with two thirds of the label strength, the other was run at full strength, so the real number matters. Nobody we know of has published a measured strength. This test takes about 30 minutes.
+The flippers push the penguin up from its back, using one Feetech SCS0009 each. In simulation this works 97% of the time if the motors are at least as strong as we assumed, and 71% if they are weaker. For this servo we assumed about 1.5 kg·cm at the shaft, two thirds of its label. Nobody we know of has published a measured strength. This test takes about 30 minutes.
 
 **This guide has not been tried on real hardware.** The program builds for the chip and passed a run against a pretend servo.
 
@@ -25,8 +25,10 @@ Grams times 3, divided by 1000, gives kg·cm. The battery sags while pressing, s
 
 | Strength at 6 V | At 3 cm and 6 V, the scale shows | Meaning |
 | --- | --- | --- |
-| 2.3 kg·cm or more | 770 g or more | As good as its label. Keep it for the flippers |
-| 1.6 to 2.3 kg·cm | 530 to 770 g | Weaker than its label. Simulate getting up again with the real number |
-| Below 1.6 kg·cm | under 530 g | Use a stronger flipper servo |
+| 1.5 kg·cm or more | 500 g or more | As strong as the simulation assumed, or stronger. Keep it for the flippers |
+| 1.2 to 1.5 kg·cm | 400 to 500 g | Weaker than assumed. Simulate getting up again with the real number |
+| Below 1.2 kg·cm | under 400 g | Plan on a stronger flipper servo |
+
+The label says 2.3 kg·cm, which would show about 770 g.
 
 If the five results drop steadily, the servo is heating up. Use the first two, and report the drop.

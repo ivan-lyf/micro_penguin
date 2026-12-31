@@ -112,25 +112,24 @@ Servo figures and their sources are in [servo-data.md](servo-data.md).
 | STS3032 | 1.5 kg·cm | 2.0 / 2.4 | Over its rating, and 37 to 40 USD each |
 | **HD-1910, chosen for the legs** | 3.0 kg·cm | 1.3 / 2.2 | Under its rating. A walk trained for it stays up |
 
-These loads are for one early walk with realistic gear inertia, and will shift with training. The head and flippers keep the **SCS0009**: in simulation it is strong enough to push the penguin up from the floor, even at two thirds of its label strength.
+These loads are for one early walk with realistic gear inertia, and will shift with training. The head and flippers keep the **SCS0009**: in simulation it is strong enough to push the penguin up from the floor, assuming about 1.5 kg·cm at the shaft after gear losses, two thirds of its label.
 
 What the motors can do in simulation, with varied weight, grip and motor strength:
 
-| Move, on the 450 g body | Works in one 8 second try | Within three tries |
-| --- | --- | --- |
-| Sit down | 100% | |
-| Rise from sitting | 99% | |
-| Get up from the front | 100% | |
-| Get up from the back | 90% | 95% |
-| Get up from a side | 94% | 97% from the left |
-| Get up from any position | 93% | 98% |
-| Backflip | **No.** The best try turned 93 of 360 degrees, with full power and more voltage. Motors would need about four times the speed, twice the strength and far lighter gears | |
+| Move, on the 450 g body | Works within three tries, then walks on |
+| --- | --- |
+| Get up after a push forwards | 95% |
+| Get up after a push to the left or right | 90% and 97% |
+| Get up after a push backwards | 87% |
+| Get up from lying in any position | 93% |
+| Sit down, rest and rise | 94% |
+| Backflip | **No.** The best try turned 93 of 360 degrees, with full power and more voltage. Motors would need about four times the speed, twice the strength and far lighter gears |
 
-These come from 200 varied simulated penguins, with the legs at 40% torque.
+These come from 200 varied simulated penguins for each move, and 500 for the push backwards, running the robot's own code.
 
 ## What is most likely to go wrong
 
-1. **The flipper servos are weaker than their label.** Getting up from the back depends on them, and nobody has published a measured strength. [A 30 minute test](../firmware/tools/small_servo_test/README.md) checks one. The fallback is the stronger STS3032 at the two shoulders.
+1. **The flipper servos are weaker than their label.** Getting up from the back depends on them, and nobody has published a measured strength. [A 30 minute test](../firmware/tools/small_servo_test/README.md) checks one. In simulation the penguin gets up from its back 97% of the time if the motors are at least as strong as we assumed, and 71% if they are weaker. The fallback is the stronger STS3032 at the two shoulders.
 2. **The real leg servo differs from the simulated one.** Its strength comes from other people's measurements, which differ by about a third. **The full order waits for [the one-servo test](../firmware/tools/servo_test/README.md).**
 3. **The leg servos overheat.** Walking stays under their rating in simulation. Sitting still doesn't yet: it holds slightly more than the rating, so the motors should go limp once seated. Firmware watches the temperature and stops before a servo gets too hot. A stalled servo on full power can burn, which is one more reason for the torque limit.
 4. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
