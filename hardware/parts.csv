@@ -9,3 +9,4 @@ A7,MPU-6050 balance sensor module,GY-521,2,4.88,Polar Parts,https://polarparts.c
 A10,"MAX98357A amplifier module, 7 pins",MAX98357A,1,10.19,Polar Parts,https://polarparts.ca/products/max98357a-i2s-3w-class-d-amplifier-breakout,"saved page, Dec 2026",Drives the speaker,"Any MAX98357A module with pins in the order LRC, BCLK, DIN, GAIN, SD, GND, VIN"
 A8,Servo plug housings and crimp pins,Molex 50-37-5033 and 08-70-1040,1,5.0,DigiKey,https://digikey.com/product-detail/en/molex-llc/0050375033/WM18874-ND/280419,allowance,Repair or lengthen servo leads,Ready-made 5264 3-pin servo extension leads
 A9,"Screws, inserts, bearings, magnets, wire, foam tape",sizes in parts-list.md,1,25.0,Any,,allowance,Assembly,
+A11,"Cable plugs: JST XH 5-pin x1, JST PH 8-pin x2, crimps","JST XHP-5, PHR-8",1,6.0,Any,,allowance,Joins the charger and the head to the board,A ready-made cable with the same plugs

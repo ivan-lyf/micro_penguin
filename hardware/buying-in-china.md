@@ -19,12 +19,13 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 | USB-C charger, 2 cells, with balancing | IP2326 2串 锂电池充电模块 Type-C 均衡 8.4V | 2 | about 8 | 3 | estimate |
 | Battery, 2 cells, 1100 mAh, XT30 | GNB 2S 1100mAh HV XT30 | 1 | about 60 | 13 | estimate |
 | Plugs, screws, inserts, bearings, magnets, wire | sizes and Chinese names in [parts-list.md](parts-list.md#screws-and-small-hardware) | 1 set | about 80 | 17 | estimate |
-| Five bare circuit boards | 嘉立创 PCB打样 | 1 | up to about 90 | 20 | estimate |
-| Parts soldered to the board | 立创商城 (LCSC), by exact part number | 1 set | about 115 | 25 | estimate |
+| Cable plugs: JST XH 5-pin, two JST PH 8-pin or a ready-made 8-wire cable, crimps | XH2.54 5P 端子线, PH2.0 8P 双头端子线 | 1 set | about 15 | 3 | estimate |
+| Five bare circuit boards, 84 x 58 mm, 4 layers | 嘉立创 PCB打样 四层 | 1 | up to about 90 | 20 | estimate |
+| Parts soldered to the board | 立创商城 (LCSC), by the numbers in [board-parts.csv](pcb/board-parts.csv) | 1 set | about 115 | 25 | estimate |
 | 3D printing, about 172 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
-| **Total** | | | | **about 330** | |
+| **Total** | | | | **about 335** | |
 
-Allow up to about 400 CAD, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
+Allow up to about 400 CAD, which should also cover a small DigiKey order for the two board parts below, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
 
 **Don't assume that every shop in China is cheaper.** One [web shop](https://www.juxitech.com/products/feetech-scs0009-serial-bus-servo) asks 112 CNY for this servo, about 24 CAD. The Canadian ten-pack is 17.88 CAD each before tax, so skip any offer above about 90 CNY.
 
@@ -42,6 +43,7 @@ Allow up to about 400 CAD, because only the servo price comes from a shop page. 
 ## Board and printing
 
 - **Board:** JLC, known in China as 嘉立创, gives [two free coupons a month](https://www.jlc.com/portal/server_guide_65083.html), each for five boards of up to 6 layers and at most 10 x 10 cm. This board is 84 x 58 mm. A new account may only get the coupon for boards drawn in its own EasyEDA program, so plan to pay. The rules don't say whether foreign accounts qualify.
+- **Two board parts may need another shop:** the coil SRP7028A-6R8M had no LCSC listing, and the switch PCM12SMTR was out of stock there on 2026-12-29. DigiKey sells both. The board guide says how to fit another switch.
 - **Factory soldering:** estimated at 60 to 75 USD before parts, so it isn't in this plan.
 - **Printing:** JLC lists PLA in more than ten colours, from [about 2 CNY per piece](https://www.jlc-3dp.cn/technicalColumnsDetails/61834.html), accurate to 0.3 mm. Some gaps in the body are that small, so print one hip joint first and try a real servo in it.
 
@@ -52,8 +54,9 @@ Allow up to about 400 CAD, because only the servo price comes from a shop page. 
 3. **Balance sensor and amplifier:** read a tilt angle, and play a sound.
 4. **Charger:** before connecting a battery, check that it is set for 2 cells, and measure the output with a multimeter. It must not go above 8.4 V.
 5. **Battery:** no swelling, and both cells within 0.05 V of each other.
-6. **Board:** compare it with the drawing, and check with a multimeter that power and ground aren't connected.
-7. **Printed parts:** push a real servo, bearing and battery into their places.
+6. **Servo plug:** compare the wires on a real servo plug with the board before connecting it. Ground must meet the pin marked GND. If it is reversed, swap the two outer pins in the plug.
+7. **Board:** compare it with the drawing, and check with a multimeter that power and ground aren't connected.
+8. **Printed parts:** push a real servo, bearing and battery into their places.
 
 ## Carrying the battery by air
 

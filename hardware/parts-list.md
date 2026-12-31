@@ -2,9 +2,9 @@
 
 **Draft. Do not order yet.** The circuit board and the printed body still have to pass their fit checks against these parts.
 
-The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. The planned total is **479 CAD**. About 180 CAD of that is estimates rather than quoted prices, so the margin is thin. If the DigiKey order stays under 100 CAD, its delivery adds about 15 CAD. A spare head board would add about 25 CAD, and is only worth adding if the final quotes leave room.
+The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. Bought in Canada, the planned total is now **511 CAD, over the limit**, because the finished board costs more than first planned. About 210 CAD of that is estimates rather than quoted prices. The biggest possible saving is the servos: Seeed Studio lists them about 49 CAD cheaper for ten, before delivery, which is not checked.
 
-Buying inside China could bring the total down to about 330 CAD, mostly estimated: see [buying-in-china.md](buying-in-china.md).
+Buying inside China could bring the total down to about 335 CAD, mostly estimated: see [buying-in-china.md](buying-in-china.md).
 
 Prices are in CAD and were looked up on 2026-12-31. "Live page" means the current shop page was read. "Saved page" means an older copy was read, so check it again. The same list is in [parts.csv](parts.csv).
 
@@ -21,18 +21,19 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 | A7 | MPU-6050 balance sensor module | GY-521 | 2 | 4.88 | [Polar Parts](https://polarparts.ca/categories/sensors) | live page |
 | A10 | MAX98357A amplifier module, 7 pins | MAX98357A | 1 | 10.19 | [Polar Parts](https://polarparts.ca/products/max98357a-i2s-3w-class-d-amplifier-breakout) | saved page, Dec 2026 |
 | A8 | Servo plug housings and crimp pins | Molex 50-37-5033 and 08-70-1040 | 1 | 5.00 | [DigiKey](https://digikey.com/product-detail/en/molex-llc/0050375033/WM18874-ND/280419) | allowance |
+| A11 | Cable plugs: one JST XH 5-pin for the charger, two JST PH 8-pin for the head cable, with crimps, or a ready-made 8-wire cable | JST XHP-5, PHR-8 | 1 set | 6.00 | Any | allowance |
 | A9 | Screws, inserts, bearings, magnets, wire, foam tape | sizes in [the table below](#screws-and-small-hardware) | 1 | 25.00 | Any | allowance |
 
 | Cost | CAD |
 | --- | --- |
-| Items above | 298.11 |
-| Sales tax at 12% (British Columbia) | 35.77 |
+| Items above | 304.11 |
+| Sales tax at 12% (British Columbia) | 36.49 |
 | Delivery, allowance (DigiKey free above 100 CAD) | 40.00 |
 | 3D printing, estimate | 45.00 |
-| Bare circuit boards and the parts soldered to them, limit | 60.00 |
-| **Planned total** | **478.88** |
+| Bare circuit boards and the parts soldered to them, estimate of 80 to 90 | 85.00 |
+| **Planned total** | **510.60** |
 
-Parts soldered to the circuit board get their own list in the board's folder. Tools are not included: soldering iron, multimeter, small screwdrivers.
+Parts soldered to the circuit board are in [pcb/board-parts.csv](pcb/board-parts.csv). Tools are not included: soldering iron, multimeter, small screwdrivers.
 
 ## Screws and small hardware
 
@@ -65,6 +66,7 @@ Counts come from the second body draft and may still change. Speaker and head bo
 | A7 | Balance sensor, plus one spare | None without a firmware change |
 | A10 | Drives the speaker | Any MAX98357A module with pins in the order LRC, BCLK, DIN, GAIN, SD, GND, VIN |
 | A8 | Repair or lengthen servo leads | Ready-made 5264 3-pin servo extension leads |
+| A11 | Joins the charger and the head to the board | A ready-made cable with the same plugs. Check the wire order before use |
 | A9 | Assembly | Same sizes from any shop |
 
 ## Fit checks
@@ -73,14 +75,15 @@ Counts come from the second body draft and may still change. Speaker and head bo
 | --- | --- |
 | Servo voltage | Servos accept 4 to 7.4 V. The board must feed them 6 V, never the battery directly |
 | Servo current | 1.0 A each at stall. Each side has a 3 A converter: left leg and flipper on one, right leg, flipper and head on the other. That covers one whole leg stalled, but not every servo at once |
-| Servo plug | 5264-3P: pin 1 ground, pin 2 power, pin 3 signal. Board side is Molex 5267 header 22-03-5035, 2.50 mm pitch. Pin 1 direction is being confirmed by the board design |
+| Servo plug | 5264-3P. The datasheet gives pin 1 ground, pin 2 power, pin 3 signal. **Which end of a real plug is pin 1 is not confirmed.** Compare a real plug with the board before connecting it. If it is reversed, swap the two outer pins in the plug |
+| Module mounting | The balance sensor and the amplifier are soldered straight to the board, without sockets, or they hit the flipper servos |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
 | Weight | About 415 g with the second body draft, 5 g under the 420 g limit. In [simulation](../training/waddle/check_body_draft.py) at 390 to 430 g the penguin walks for 20 seconds on normal and grippy floors, and turns about 200 degrees in 20 seconds. On slippery floors the walk can fall after about 16 seconds. Balance training has to fix that |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
 | Battery plug | XT30 on the pack, XT30 on the board |
 | Weight | Battery is 46 g, 28 g lighter than first planned |
-| Board size | 64 x 58 mm, lying flat. Agreed with the body design, with cut corners |
+| Board size | 84 x 58 mm, 4 layers, lying flat, with cut corners. The body fits it with about 1 mm to spare |
 | Servo mounting holes | Checked against the maker's 3D model: ears 32.5 mm end to end, 2.0 mm holes 28.5 mm apart, shaft 5.95 mm from the end of the case |
 | Speaker | 28.0 mm across, at most 5.2 mm deep. One shop lists the wires as only 28 mm long, so plan to extend them |
 | Servo horns | **Open.** The Polar Parts packing list shows no horns, but the body needs nine. [Seeed Studio](https://www.seeedstudio.com/Feetech-SCS0009-Servo-p-6535.html) sells the same servo at 8.99 USD each for ten or more, and [a reseller](https://www.pakronics.com.au/products/feetech-scs0009-ultra-compact-servo-6v-2-3kg-for-amazing-hand-ss100067882) lists three horns and screws with each. Its delivery cost to Canada is not checked |
@@ -101,7 +104,7 @@ The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a se
 
 1. **Servos wear out.** The maker's life test is 50,000 cycles of 60 degrees at one fifth of full strength. Walking uses about 21 degrees per step at the hips but roughly 1.7 times the test load, so expect somewhere between 8 and 25 hours of walking. This is an estimate. Practise in simulation and save the real robot for testing.
 2. **The hips overheat.** Simulated hip load is slightly above the servo's continuous rating. Firmware must read temperature and rest the robot before the 70 °C cut-out.
-3. **The board has a mistake.** Both brains, the balance sensor and the amplifier are plug-in modules, so they can be swapped. The board also has solder holes for an outside 6 V converter.
+3. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
 4. **Printed parts don't fit.** Print one hip joint first and try a real servo in it before printing the rest.
 5. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
 6. **The charger module is the wrong version.** Boards sold under this name differ. Before connecting a battery, check that the output is set to 8.4 V, not 12.6 V, and that the current resistor gives 1 A or less. Never leave it charging unattended.
@@ -109,18 +112,18 @@ The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a se
 
 ## What the firmware must support
 
-This is what the parts need from the software. For what is built so far, and what is untested, see the [firmware guide](../firmware/README.md). Pin numbers are kept in [penguin_config.h](../firmware/shared/include/penguin_config.h). They are guesses until the circuit board is finished.
+This is what the parts need from the software. For what is built so far, and what is untested, see the [firmware guide](../firmware/README.md). The pins below come from the finished [circuit board](pcb/README.md#pins) and match [penguin_config.h](../firmware/shared/include/penguin_config.h). GPIO is the chip's own pin number.
 
 | Part | Connection | How often | Firmware must | Existing code |
 | --- | --- | --- | --- | --- |
-| Nine servos (A1): legs, head, flippers | One shared serial line, 1 Mbps, one wire for both directions | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, avoid driving the head hard while a leg is overloaded, discard the echo of its own messages, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
-| Balance sensor (A7) | I2C | At least 200 times a second | Measure its resting offset at start-up while still, and combine its readings into a tilt angle | Common open MPU-6050 drivers |
+| Nine servos (A1): legs, head, flippers | One shared serial line, 1 Mbps, one wire for both directions. Body GPIO 7 sends, 8 receives, 1 switches servo power (high is on) | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, avoid driving the head hard while a leg is overloaded, discard the echo of its own messages, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
+| Balance sensor (A7) | I2C at address 0x68. Body GPIO 5 data, 6 clock, 3 optional interrupt | At least 200 times a second | Measure its resting offset at start-up while still, and combine its readings into a tilt angle | Common open MPU-6050 drivers |
 | Walking policy | Runs on the body chip | 50 times a second, highest priority | Read sensors, run the network, send joint targets. Stop safely if a cycle is missed repeatedly | ESP-DL or a small hand-written network |
-| Battery voltage | Analog input through a resistor divider | About 10 times a second, averaged | Warn at 7.0 V. At 6.6 V, stand still and chirp for 20 seconds, then switch the servos off. At 6.2 V, switch them off at once. The penguin can't sit down and will tip over, so hold it when it chirps | ESP-IDF ADC driver |
-| Link between head and body | Serial | Requests about 10 times a second | Accept only speed and turn requests, and stop walking if messages stop for half a second | Simple custom messages with a checksum |
+| Battery voltage | Body GPIO 2, analog, battery voltage divided by 5.016 | About 10 times a second, averaged | Warn at 7.0 V. At 6.6 V, stand still and chirp for 20 seconds, then switch the servos off. At 6.2 V, switch them off at once. The penguin can't sit down and will tip over, so hold it when it chirps | ESP-IDF ADC driver |
+| Link between head and body | Serial, 115200 baud. GPIO 43 sends and 44 receives on both boards | Requests about 10 times a second | Accept only speed and turn requests, and stop walking if messages stop for half a second | Simple custom messages with a checksum |
 | Camera on A2 | Built into the head board | 5 to 10 pictures a second | Find a person or a red ball on the robot. Send pictures to a PC when asked, and drop old ones instead of queueing | Espressif esp32-camera |
 | Microphone on A2 | Built into the head board | Continuous, 16 kHz | Listen for the wake word, then match set phrases. Ignore sound while the speaker plays | Espressif ESP-SR |
-| Speaker (A5) and amplifier (A10) | I2S digital audio | When answering | Chirp in reply, and stay muted at start-up and between sounds. **Still to do:** spoken replies | ESP-IDF I2S driver |
+| Speaker (A5) and amplifier (A10) | I2S digital audio. Head GPIO 2 bit clock, 4 left/right clock, 5 data | When answering | Chirp in reply, and stay muted at start-up and between sounds. **Still to do:** spoken replies | ESP-IDF I2S driver |
 | Wi-Fi to the PC | Built into the head board | Continuous when available | Reconnect by itself, and keep set phrases working without it | ESP-IDF |
 | Charger (A4) | None | | No firmware needed. Plugging in USB-C switches the robot off | |
 | Battery, converters, screws | None | | No firmware needed | |
