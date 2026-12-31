@@ -32,7 +32,8 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | It falls | Motors off within about 0.1 s of passing 50° |
 | A leg motor stops answering | All motors off |
 | A leg strains | Head and flippers hold still. After 0.5 s it stops walking, after 1.5 s motors off |
-| A leg gets hot | At 60 °C it stands still until 50 °C. At 68 °C motors off |
+| A leg gets warm | At 50 °C it says it doesn't feel so good. At 55 °C it stops walking. At 60 °C it asks to be held and lets go after 15 s. At 68 °C motors off at once. It has to cool to 45 °C before it stands again |
+| A leg works too hard for too long | The same warning and rest, from the average effort over about 30 s, before the heat shows. `status` prints it: 1.0 is what the motor can keep up for long |
 | The head or a flipper is blocked or hot | Only that motor goes limp, for 10 s |
 | The battery gets low | Warns at 7.0 V. At 6.6 V it stands, chirps for 20 s, then motors off. At 6.2 V motors off at once |
 
@@ -84,7 +85,7 @@ The walk has its own area in the body chip's memory, so you don't need to rebuil
 esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 ```
 
-`status` then says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
+The newest walk is in [training/rl/policies](../training/rl/policies/). `status` then says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
 ## Change its voice
 
@@ -123,7 +124,8 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (4 to 40 cm in 20 s) and drifts to one side, by up to 90°. It is a stand-in for the trained walk |
-| A walk from training | A file from the training code loads. No trained walk has been tried |
+| The trained walk | `walk-v1.bin` runs in the robot's own code in simulation: it walks, turns, changes orders and takes shoves of 0.4 N for 0.2 s without falling. It wanders off course by up to 170° in 20 s when told to go straight |
+| Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |
 | Motor messages | Match the published format. The register list is for this motor family, not this exact motor, so try one motor first |
 | Timing, balance sensor, battery reading | Only compiled |
 | Microphone, speaker, camera, wake word, phrases, person finding | Only compiled. How well they hear next to the motors is unknown |

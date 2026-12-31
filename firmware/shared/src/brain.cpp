@@ -156,6 +156,7 @@ void Brain::on_status(const Status& s, uint32_t now) {
     if (s.state == State::kStanding && status_.state == State::kStandingUp)
       say(Sound::kReady);  // safe to let go
   }
+  if (s.faults & ~status_.faults & kFaultWarm) say(Sound::kFeelBad);
   if (s.battery_low && !was_low_) say(Sound::kBatteryLow);
   was_low_ = s.battery_low;
   status_ = s;

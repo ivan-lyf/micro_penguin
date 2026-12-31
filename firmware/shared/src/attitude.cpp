@@ -8,7 +8,10 @@ namespace {
 constexpr float kCalSeconds = 1.0f;   // must lie still for this long at start-up
 constexpr float kCalMove = 0.05f;     // rad/s of wobble allowed meanwhile
 constexpr float kMaxBias = 0.5f;      // the sensor's resting error should be below this
-constexpr float kPull = 1.0f;         // 1/s: how fast the accelerometer corrects
+// 1/s: how fast the accelerometer corrects. Footsteps push it about, and at 1.0 that
+// tilted the estimate by up to 10 degrees and made the trained walk fall over in
+// simulation. When everything is still it can be trusted more.
+constexpr float kPull = 0.2f, kPullStill = 2.0f;
 float len(Vec3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 }  // namespace
 
@@ -40,7 +43,8 @@ void Attitude::update(Vec3 g, Vec3 a, float dt) {
          u.y + (u.z * w.x - u.x * w.z) * dt,
          u.z + (u.x * w.y - u.y * w.x) * dt};
   if (an > 0.7f && an < 1.3f) {  // ignore it during hard knocks
-    const float k = kPull * dt;
+    const bool still = len(w) < 0.03f && an > 0.97f && an < 1.03f;
+    const float k = (still ? kPullStill : kPull) * dt;
     v.x += k * (a.x / an - v.x);
     v.y += k * (a.y / an - v.y);
     v.z += k * (a.z / an - v.z);

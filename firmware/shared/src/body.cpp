@@ -57,7 +57,7 @@ bool Body::may_stand(const BodyInput& in) const {
   for (int i = 0; i < kNumLegs; ++i)
     if (!in.servo[i].ok) return false;
   return in.imu_ok && in.tilt_checked && tilt_ < kStandUpTilt && now_ - still_since_ >= 1000 &&
-         hottest_ < kCoolEnough && !battery_low_ && volts_ > kBattWarn;
+         hottest_ < kCoolEnough && !(faults_ & kFaultHot) && !battery_low_ && volts_ > kBattWarn;
 }
 
 void Body::check(const BodyInput& in) {
@@ -85,7 +85,7 @@ void Body::check(const BodyInput& in) {
   if (battery_low_) rest(kFaultBattery, kRestBatteryMs);
 
   // Servos
-  float hot = 0;
+  float hot = 0, hardest = 0;
   bool any = false;
   for (int i = 0; i < kNumLegs; ++i) {
     const auto& s = in.servo[i];
@@ -94,6 +94,9 @@ void Body::check(const BodyInput& in) {
     if (!s.ok) continue;
     any = true;
     if (s.celsius > hot) hot = s.celsius;
+    const float work = std::isfinite(s.load) ? s.load / kRatedLoad : 0;
+    effort_[i] += (work * work - effort_[i]) * (kTickS / kEffortSeconds);
+    if (effort_[i] > hardest) hardest = effort_[i];
     // Count up while straining and down while not, so brief pushes are forgiven.
     strain_[i] = std::fabs(s.load) > kOverloadShare ? strain_[i] + 1
                                                     : (strain_[i] > 0 ? strain_[i] - 1 : 0);
@@ -105,9 +108,11 @@ void Body::check(const BodyInput& in) {
   }
   if (any) hottest_ = hot;
   if (active && hottest_ >= kHotLimp) return stop_now(kFaultHot);
-  // Standing still barely loads the motors, so that is how they cool down.
+  const float effort = sqrtf(hardest);
+  if (hottest_ >= kWarm || (active && effort >= kEffortWarn)) faults_ |= kFaultWarm;
   if (hottest_ >= kHotStop) faults_ |= kFaultHot;
-  if (hottest_ < kCoolEnough) faults_ &= uint16_t(~kFaultHot);
+  if (hottest_ < kCoolEnough && effort < 1) faults_ &= uint16_t(~(kFaultHot | kFaultWarm));
+  if (active && (hottest_ >= kHotRest || effort >= kEffortRest)) rest(kFaultHot, kRestHotMs);
   if (faults_ & kFaultHot && state_ == State::kWalking) enter(State::kStanding);
 
   // Timing
@@ -181,7 +186,7 @@ const BodyOutput& Body::tick(const BodyInput& in) {
       else if (stand_asked_) { faults_ |= kFaultNotChecked; stand_asked_ = false; }
       if (stand_asked_ && may_stand(in)) {
         stand_asked_ = false;
-        faults_ = 0;
+        faults_ &= kFaultWarm;
         memset(strain_, 0, sizeof strain_);
         memcpy(from_, angle_, sizeof from_);  // begin where the legs are now
         memcpy(out_.target, angle_, sizeof angle_);
@@ -221,7 +226,7 @@ const BodyOutput& Body::tick(const BodyInput& in) {
 
     case State::kResting:
       walk_or_balance(in, false);
-      if (cmd_.mode == Mode::kStand && !battery_low_ && imu_lost_ == 0) {
+      if (cmd_.mode == Mode::kStand && !battery_low_ && imu_lost_ == 0 && !(faults_ & kFaultHot)) {
         enter(State::kStanding);  // changed their mind
       } else if (now_ - entered_ > uint32_t(grace_ms_)) {
         out_.torque = false;
@@ -318,6 +323,8 @@ void Body::move_extras(const BodyInput& in) {
                             speed * kTickS);
   }
 }
+
+float Body::effort(int leg) const { return sqrtf(effort_[leg]); }
 
 Status Body::status() const {
   Status s;

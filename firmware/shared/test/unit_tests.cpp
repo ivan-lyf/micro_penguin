@@ -295,11 +295,28 @@ static void body_stops() {
   { Robot r; r.walk();
     r.in.servo[5].ok = false; r.run(0.06f); CHECK(r.body.state() == State::kWalking);
     r.run(0.1f); CHECK(!r.out.torque && r.body.faults() & kFaultServoLost); }
-  { Robot r; r.walk();  // warm: stand still until cool, then go on
-    r.in.servo[0].celsius = 61; r.run(0.04f);
-    CHECK(r.body.state() == State::kStanding && r.out.torque);
-    r.in.servo[0].celsius = 55; r.run(30); CHECK(r.body.state() == State::kStanding);
-    r.in.servo[0].celsius = 49; r.run(1); CHECK(r.body.state() == State::kWalking); }
+  { Robot r; r.walk();  // getting warm: warn, stop walking, ask to be held, let go
+    r.in.servo[0].celsius = 51; r.run(1);
+    CHECK(r.body.state() == State::kWalking && r.body.faults() == kFaultWarm);
+    r.in.servo[0].celsius = 56; r.run(1);
+    CHECK(r.body.state() == State::kStanding && r.out.torque && r.body.faults() & kFaultHot);
+    r.in.servo[0].celsius = 50; r.run(5); CHECK(r.body.state() == State::kStanding);
+    r.in.servo[0].celsius = 44; r.run(1); CHECK(r.body.state() == State::kWalking && r.body.faults() == 0);
+    r.in.servo[0].celsius = 60; r.run(1); CHECK(r.body.state() == State::kResting && r.out.torque);
+    r.mode = Mode::kStand; r.run(10); CHECK(r.body.state() == State::kResting);  // no arguing
+    r.run(5); CHECK(r.body.state() == State::kRelaxed && !r.out.torque);
+    r.mode = Mode::kRelax; r.run(1); r.mode = Mode::kStand; r.run(4); CHECK(!r.out.torque);
+    r.in.servo[0].celsius = 40; r.mode = Mode::kRelax; r.run(1); r.mode = Mode::kStand; r.run(4);
+    CHECK(r.body.state() == State::kStanding && r.body.faults() == 0); }
+  { Robot r; r.walk();  // the effort expected from simulation is allowed
+    r.in.servo[1].load = 1.4f * kRatedLoad; r.run(300);
+    CHECK(r.body.state() == State::kWalking && r.body.faults() == 0 && near(r.body.effort(1), 1.4f, 0.01f)); }
+  { Robot r; r.walk();  // harder work ends in a rest, long before the parts get hot
+    r.in.servo[1].load = 0.7f; r.run(20); CHECK(r.body.state() == State::kWalking && r.body.faults() == 0);
+    r.run(6); CHECK(r.body.state() == State::kWalking && r.body.faults() == kFaultWarm);
+    r.run(20); CHECK(r.body.state() == State::kResting);
+    r.run(15); CHECK(!r.out.torque);
+    r.in.servo[1].load = 0; r.mode = Mode::kRelax; r.run(60); CHECK(r.body.faults() == 0); }
   { Robot r; r.walk(); r.in.servo[0].celsius = 69; r.run(0.02f); CHECK(!r.out.torque); }
   { Robot r; r.walk(); r.in.imu_ok = false; r.run(0.2f);
     CHECK(r.body.state() == State::kResting); r.run(6); CHECK(!r.out.torque); }
@@ -445,7 +462,9 @@ static void brain() {
   Command c = run(1000);
   CHECK(c.mode == Mode::kWalk && c.forward > 0 && b.always_listen() && drain() == Sound::kYes);
   s.state = State::kWalking;
-  c = run(6000);
+  s.faults = kFaultWarm; run(500); CHECK(b.next_sound() == Sound::kFeelBad && drain() == Sound::kNone);
+  s.faults = 0;
+  c = run(5500);
   CHECK(c.mode == Mode::kStand && c.forward == 0);  // stops by itself
   b.on_phrase(Phrase::kLeft, t); c = run(200); CHECK(c.turn > 0);
   b.on_phrase(Phrase::kStop, t); c = run(200); CHECK(c.mode == Mode::kStand && c.turn == 0);

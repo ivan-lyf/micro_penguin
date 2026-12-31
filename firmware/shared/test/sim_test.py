@@ -57,6 +57,8 @@ lib.pg_imu.argtypes = [fp, fp, C.c_float]
 lib.pg_tick.argtypes = [C.c_uint32, fp, fp, fp, C.c_int, C.c_float, C.c_int, C.c_int,
                         C.c_float, C.c_float, C.c_float, C.c_int, C.c_int,
                         fp, C.POINTER(C.c_int), C.POINTER(C.c_int)]
+lib.pg_effort.restype = C.c_float
+lib.pg_step.argtypes = [C.c_uint32, fp, fp, fp, C.c_int, C.c_float, C.c_float, fp]
 vec = lambda a: np.asarray(a, np.float32).ctypes.data_as(fp)
 
 
@@ -80,6 +82,7 @@ class Sim:
         self.pending, self.torque, self.state = np.zeros(9), 0, "starting"
         self.faults, self.push = 0, None
         self.head, self.flaps = 0.0, 0
+        self.drift = 0.0  # rad/s, how far the gyro has wandered since it was switched on
         self.reached = np.zeros(9)
         self.tightest = np.zeros(2)  # pitch plus ankle, and both legs inward, in degrees
 
@@ -123,7 +126,7 @@ class Sim:
                     gyro, accel = self.d.sensor("gyro").data, self.d.sensor("accel").data
                 yaw += gyro[2] * 0.002
                 if k % 2 == 1:   # about 200 Hz
-                    g = gyro + self.noise * (self.rng.normal(size=3) * 0.002 + [0.03, -0.02, 0.01])
+                    g = gyro + self.noise * (self.rng.normal(size=3) * 0.002 + [0.03, -0.02, 0.01]) + self.drift
                     a = accel / 9.81 + self.noise * self.rng.normal(size=3) * 0.02
                     lib.pg_imu(vec(g), vec(a), 0.004)
             self.t += 0.02
@@ -277,7 +280,132 @@ def same_sums():  # the chip's sums must match numpy's, for files from either wr
     report("file written by training/rl loads", why is None, why or "same")
 
 
-JOBS = [(walks, m, g) for m in (0.36, 0.42, 0.46) for g in (0.5, 0.8, 1.1)]
+def trained():
+    return (ROOT / "training/rl/policies/walk-v1.bin").read_bytes()
+
+
+def effort():
+    return max(lib.pg_effort(i) for i in range(6))
+
+
+def same_as_training():  # the same inputs must give the same targets as training's own rehearsal
+    import tomllib
+    from penguin_rl.deploy import Rehearsal
+    from penguin_rl.policy_file import Policy
+    cfg = tomllib.loads((ROOT / "training/rl/penguin.toml").read_text())
+    policy = Policy.load(ROOT / "training/rl/policies/walk-v1.bin")
+    data, out, ms = trained(), np.zeros(6, np.float32), 0
+    assert lib.pg_begin(data, len(data)) is None
+
+    def step(gyro, up, q, mode, forward=0.0, turn=0.0):
+        nonlocal ms
+        ms += 20
+        return STATES[lib.pg_step(ms, vec(gyro), vec(up), vec(q), mode, forward, turn, out.ctypes.data_as(fp))]
+
+    for _ in range(100):
+        step([0] * 3, [0, 0, 1], policy.default_pose, RELAX)
+    while step([0] * 3, [0, 0, 1], policy.default_pose, STAND) != "standing":
+        pass
+    sim, seen, worst = Rehearsal(cfg, policy), [], 0
+    look = sim.observation
+    sim.observation = lambda *a: seen.append(look(*a)) or seen[-1]
+    orders = [(0, 0), (0.05, 0), (0.1, 0.3), (0, 0), (0, -0.5), (-0.05, 0), (0, 0.5), (0, 0)]
+    for i in range(1600):
+        go = orders[i // 100 % 8]
+        sim.tick(*go)
+        o = seen[-1]
+        step(o[:3], -o[3:6], sim.last_angles, WALK if any(go) else STAND, *go)
+        worst = max(worst, np.degrees(np.abs(out - sim.target).max()))
+    report("trained walk, same targets as the training code", worst < 0.15,
+           f"at most {worst:.2f} degrees apart in 32 s of standing, walking and turning")
+
+
+def trained_walk(mass, grip, forward, turn):
+    s = stand(policy=trained(), mass=mass, grip=grip)
+    x, y = s.d.qpos[:2]
+    yaw = np.degrees(s.run(20, WALK, forward=forward, turn=turn))
+    far = 100 * np.hypot(s.d.qpos[0] - x, s.d.qpos[1] - y)
+    good = s.state == "walking" and s.upright() and (abs(yaw) > 60 and yaw * turn > 0 if turn else far > 15)
+    report(f"trained walk {forward:+.2f} m/s {turn:+.1f} rad/s, {mass:.2f} kg, grip {grip}", good,
+           f"{s.state}, {far:.0f} cm and {yaw:.0f} degrees in 20 s, effort {effort():.1f}")
+
+
+def trained_drift(drift):
+    s = stand(policy=trained(), mass=0.415)
+    s.drift = drift
+    s.run(30, WALK, forward=0.05)
+    s.run(10, STAND)
+    report(f"trained walk, gyro wandered by {drift:+} rad/s", s.state == "standing" and s.upright(), s.state)
+
+
+def trained_standing():
+    s = stand(policy=trained())
+    s.run(60, STAND)
+    report("trained walk, standing for a minute", s.state == "standing" and s.upright() and not s.faults,
+           f"{s.state}, effort {effort():.1f}")
+
+
+def trained_switching(seed):
+    s = stand(policy=trained(), seed=seed)
+    rng = np.random.default_rng(seed)
+    for _ in range(20):
+        go = [(0, 0), (0.05, 0), (0.1, 0), (-0.05, 0), (0, 0.5), (0, -0.5), (0.05, 0.3)][rng.integers(7)]
+        s.head, s.flaps = rng.uniform(-0.7, 0.7), s.flaps + 1
+        s.run(rng.uniform(0.3, 3), WALK if any(go) else STAND, *go)
+        if s.state not in ("standing", "walking"):
+            break
+    s.run(3, STAND)
+    report(f"trained walk, 20 changes of order while looking around, run {seed}",
+           s.state == "standing" and s.upright(), s.state)
+
+
+def trained_pushes(walk):
+    # Short shoves on the body from eight sides, harder each time.
+    held = 0
+    for newton in (0.2, 0.4, 0.6, 0.8, 1.0):
+        fine = 0
+        for a in np.arange(8) * np.pi / 4:
+            s = stand(policy=trained())
+            go = dict(mode=WALK, forward=0.05) if walk else dict(mode=STAND)
+            s.run(2, **go)
+            s.push = newton * np.array([np.cos(a), np.sin(a), 0])
+            s.run(0.2, **go)
+            s.push = None
+            s.run(3, **go)
+            fine += s.state in ("standing", "walking") and s.upright()
+            if s.state == "stopped" and s.torque:
+                fine = -99
+        if fine < 8:
+            break
+        held = newton
+    report(f"trained walk, shoved for 0.2 s while {'walking' if walk else 'standing'}", held >= 0.2,
+           f"stays up from all 8 sides at {held} N" + ("" if fine == 8 else f", {fine} of 8 at {newton} N"))
+
+
+def heating():
+    s = stand(policy=trained())
+    log = {}
+    for _ in range(1000):  # an invented motor that warms by 0.5 degrees a second
+        s.celsius += 0.05
+        s.run(0.1, WALK, forward=0.05)
+        for name, now in (("warns", s.faults & 2048), ("stops walking", s.state != "walking"),
+                          ("asks to be held", s.state == "resting"), ("lets go", not s.torque)):
+            if now:
+                log.setdefault(name, s.celsius)
+        if not s.torque:
+            break
+        assert s.upright()
+    report("legs heat up while walking", list(log) == ["warns", "stops walking", "asks to be held", "lets go"]
+           and log["lets go"] < 68, ", ".join(f"{k} at {v:.0f}" for k, v in log.items()))
+
+
+JOBS = [] if SIMPLE else [(same_as_training,), (trained_standing,), (heating,), (trained_pushes, True),
+                          (trained_pushes, False)] + [(trained_switching, k) for k in range(6)]
+JOBS += [] if SIMPLE else [(trained_drift, 0.01), (trained_drift, -0.01)]
+JOBS += [] if SIMPLE else [(trained_walk, m, g, 0.05, 0.0) for m in (0.38, 0.415, 0.45) for g in (0.5, 0.8, 1.1)]
+JOBS += [] if SIMPLE else [(trained_walk, 0.415, 0.8, f, t) for f, t in
+                           ((0.1, 0.0), (-0.05, 0.0), (0.0, 0.5), (0.0, -0.5), (0.05, 0.3))]
+JOBS += [(walks, m, g) for m in (0.36, 0.42, 0.46) for g in (0.5, 0.8, 1.1)]
 JOBS += [(turns, 0.5), (turns, -0.5), (curve,)]
 JOBS += [] if SIMPLE else [(busy_head, True), (busy_head, False)]
 JOBS += [(f,) for f in (nudge, stop_and_sit, fall, battery, silent_head, lost_leg, balancing_policy, same_sums)]

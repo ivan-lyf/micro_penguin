@@ -49,6 +49,7 @@ class Body {
   Status status() const;
   State state() const { return state_; }
   uint16_t faults() const { return faults_; }
+  float effort(int leg) const;  // average, 1 = the most the servo can keep up for long
 
  private:
   void check(const BodyInput& in);
@@ -78,6 +79,7 @@ class Body {
   int fell_ = 0, late_ = 0, imu_lost_ = 0;
   int lost_[cfg::kNumLegs] = {}, strain_[cfg::kNumServos] = {};
   uint32_t limp_until_[cfg::kNumServos] = {};  // head and flippers only
+  float effort_[cfg::kNumLegs] = {};  // squared, because heat grows with the square
   float hottest_ = 0, tilt_ = 0;
   uint32_t still_since_ = 0;
 

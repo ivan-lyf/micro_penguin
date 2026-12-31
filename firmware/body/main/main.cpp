@@ -35,7 +35,7 @@ bool order_new = false;
 int64_t console_until = 0;  // orders typed over USB win until this time
 Status status_now;
 std::atomic<bool> tilt_checked{false};
-struct Reading { ServoReading servo; float volts; uint32_t ms; };
+struct Reading { ServoReading servo; float volts; uint32_t ms; float effort; };
 struct { Reading joint[cfg::kNumServos]; bool imu_ok; int worst_us; int late; } report;
 const char* const kNames[cfg::kNumServos] = {
     "left hip roll", "left hip pitch", "left ankle", "right hip roll", "right hip pitch",
@@ -128,7 +128,7 @@ void control_task(void*) {
       scs::Feedback f;
       if (hw::servo_read(cfg::kJoints[i].id, &f)) {
         in.servo[i] = {true, scs::to_rad(i, f.position), f.load, f.celsius};
-        joint[i] = {in.servo[i], f.volts, in.now_ms};
+        joint[i] = {in.servo[i], f.volts, in.now_ms, 0};
       }
     }
     in.volts = hw::battery_volts();
@@ -162,6 +162,7 @@ void control_task(void*) {
     const int took = int(us() - began);
     taskENTER_CRITICAL(&lock);
     status_now = body.status();
+    for (int i = 0; i < cfg::kNumLegs; ++i) joint[i].effort = body.effort(i);
     memcpy(report.joint, joint, sizeof joint);
     report.imu_ok = in.imu_ok;
     if (took > report.worst_us) report.worst_us = took;
@@ -231,17 +232,18 @@ int cmd_status(int, char**) {
   static const char* const why[] = {"fell", "overload", "servo lost", "balance sensor", "hot",
                                     "battery", "too slow", "joint not in place", "head chip silent",
                                     "bad policy output",
-                                    "type tiltcheck first, it has not been done yet"};
+                                    "type tiltcheck first, it has not been done yet",
+                                    "legs getting warm or working hard"};
   printf("%s, using %s\n", names[int(s.state)], s.has_policy ? "the trained policy" : "the built-in gait");
-  for (int i = 0; i < 11; ++i)
+  for (int i = 0; i < 12; ++i)
     if (s.faults >> i & 1) printf("  problem: %s\n", why[i]);
   printf("battery %.2f V, tilt %.1f deg, balance sensor %s\n", double(s.volts),
          double(s.tilt / cfg::kDeg), r.imu_ok ? "ok" : "not ready");
   for (int i = 0; i < cfg::kNumServos; ++i) {
     const auto& j = r.joint[i].servo;
     if (j.ok && uint32_t(us() / 1000) - r.joint[i].ms < 500)
-      printf("  %-15s %6.1f deg, drive %4.0f %%, %.0f C, %.1f V\n", kNames[i], double(j.angle / cfg::kDeg),
-             double(j.load * 100), double(j.celsius), double(r.joint[i].volts));
+      printf("  %-15s %6.1f deg, drive %4.0f %%, effort %.1f, %.0f C, %.1f V\n", kNames[i], double(j.angle / cfg::kDeg),
+             double(j.load * 100), double(r.joint[i].effort), double(j.celsius), double(r.joint[i].volts));
     else printf("  %-15s no answer\n", kNames[i]);
   }
   printf("slowest cycle since last time %d us of %d, %d late in total\n", r.worst_us, cfg::kTickMs * 1000, r.late);

@@ -70,7 +70,19 @@ constexpr float kStillGyro = 0.35f;          // rad/s
 constexpr float kOverloadShare = 0.80f;      // of full drive
 constexpr int kOverloadStopTicks = 25;       // 0.5 s: stop walking
 constexpr int kOverloadLimpTicks = 75;       // 1.5 s: motors off (servo cuts at 2 s)
-constexpr float kHotStop = 60.f, kHotLimp = 68.f, kCoolEnough = 50.f;  // deg C
+// Heat. In simulation the hips work at 1.1 to 1.4 times what the servo can keep up
+// for long, even when standing still, so standing doesn't cool them. Only letting go does.
+// The servo switches itself off at 70 deg C, which would drop the penguin without warning.
+constexpr float kWarm = 50.f;        // deg C: tell someone
+constexpr float kHotStop = 55.f;     // stop walking
+constexpr float kHotRest = 60.f;     // ask to be held, then motors off
+constexpr float kHotLimp = 68.f;     // motors off at once
+constexpr float kCoolEnough = 45.f;  // may stand up or walk again
+// Average effort, 1 = the most a servo can keep up for long. It notices hard work
+// before the temperature does. PROVISIONAL until measured on a real servo.
+constexpr float kRatedLoad = 0.3f;     // 0.7 of 2.3 kg.cm
+constexpr float kEffortSeconds = 30.f; // averaged over about this long
+constexpr float kEffortWarn = 1.7f, kEffortRest = 2.0f;
 constexpr int kStrainHoldTicks = 5;          // 0.1 s: a leg strains, so hold head and flippers still
 constexpr int kExtraStrainReads = 8;         // about 0.5 s: head or flipper is blocked, let go of it
 constexpr int kExtraOffMs = 10000;           // then leave it limp this long
@@ -84,6 +96,7 @@ constexpr float kStandUpSeconds = 2.0f;
 // this long, to give someone time to take hold of it.
 constexpr int kRestAskedMs = 5000;    // "sit down", or the balance sensor failed
 constexpr int kRestBatteryMs = 20000;
+constexpr int kRestHotMs = 15000;
 constexpr float kPoseErrorLimit = 0.35f;     // rad, after standing up
 
 // ---------------------------------------------------------------- battery, 2 cells

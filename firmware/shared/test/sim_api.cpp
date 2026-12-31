@@ -55,5 +55,25 @@ int pg_tick(uint32_t ms, const float* angle, const float* load, const float* cel
   *faults = body->faults();
   return int(body->state());
 }
+// One tick with the balance reading given directly, and the targets not rounded to
+// servo steps. For comparing with the training code.
+int pg_step(uint32_t ms, const float* gyro, const float* up, const float* angle, int mode,
+            float forward, float turn, float* target) {
+  BodyInput in;
+  in.now_ms = ms;
+  in.imu_ok = in.tilt_checked = true;
+  in.gyro = {gyro[0], gyro[1], gyro[2]};
+  in.up = {up[0], up[1], up[2]};
+  for (int i = 0; i < cfg::kNumLegs; ++i) in.servo[i] = {true, angle[i], 0, 30};
+  in.volts = 7.8f;
+  in.has_command = true;
+  in.command.mode = Mode(mode);
+  in.command.forward = forward;
+  in.command.turn = turn;
+  const BodyOutput& out = body->tick(in);
+  for (int i = 0; i < cfg::kNumLegs; ++i) target[i] = out.target[i];
+  return int(body->state());
+}
+float pg_effort(int leg) { return body->effort(leg); }
 float pg_tilt() { return attitude.tilt(); }
 }
