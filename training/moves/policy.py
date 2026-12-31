@@ -12,7 +12,7 @@ import torch
 from mujoco import rollout
 from torch import nn
 
-from robot import JOINTS, LOAD_FRICTION, Design, Servo, build, motor, randomized
+from robot import BODY, JOINTS, LOAD_FRICTION, Design, Servo, build, motor, randomized
 
 HERE = Path(__file__).resolve().parent
 ACT = [0, 1, 2, 3, 4, 5, 7, 8]                  # legs, then flippers. The head keeps still
@@ -34,16 +34,23 @@ FLIP = {"scs": Servo(.23, .23, 10.5, 1.0e-3, .010, 2.0), "sts": Servo(.45, .45, 
 def design(a):
     flip = FLIP[a.flip] if a.flip in FLIP else motor(limit=a.flip_limit)
     return Design(hip_pitch=(-a.hip, 30), ankle=(-a.ankle, a.ankle), flipper=(-100, 180), flipper_length=a.flipper / 1000,
-                  leg=motor(limit=a.leg_limit), flip=flip)
+                  leg=motor(limit=a.leg_limit), flip=flip, body=getattr(a, "body", None) or BODY)
+
+
+def build_limits(d):
+    return build(d).actuator_forcerange.copy()
 
 
 class World:
     """n different penguins on the floor, stepped together."""
 
-    def __init__(self, d, n, seed=0, noise=True, episode=6.0, fixed=None):
+    def __init__(self, d, n, seed=0, noise=True, episode=6.0, fixed=None, weak=0.0, kinds=(.2, .3, .1, .1, .1, .1, .1)):
         self.n, self.noise, self.d, self.fixed = n, noise, d, fixed
         self.rng = np.random.default_rng(seed)
         self.models = randomized(d, n, seed) if noise else [build(d)] * n
+        self.kinds = np.array(kinds) / np.sum(kinds)
+        for i in np.flatnonzero(self.rng.random(n) < weak) if weak else []:      # extra practice with weak motors
+            self.models[i].actuator_forcerange[:] = build_limits(d) * self.rng.uniform(.70, .95)
         m = self.models[0]
         ids = m.actuator_trnid[:, 0]
         self.qa, self.va, self.nq, self.nv = m.jnt_qposadr[ids], m.jnt_dofadr[ids], m.nq, m.nv
@@ -69,6 +76,7 @@ class World:
         self.zero = self.rng.uniform(-1, 1, (n, 8)) * math.radians(1.5) * on
         self.tilt = self.rng.uniform(-1, 1, (n, 3)) * math.radians(2.5) * on
         self.push, self.strain = np.zeros((n, 9)), np.zeros((n, 9))
+        self.hard, self.off = np.zeros((n, 9)), np.zeros((n, 9))
         self.read, self.read_speed = np.zeros((n, 8)), np.zeros((n, 8))
         self.toe = FOOT[0]
         self.make_starts()
@@ -80,7 +88,7 @@ class World:
         S = np.zeros((k, self.S.shape[1]))
         r = self.rng
         kinds = np.array(["any", "back", "front", "left", "right", "stand", "sit"])
-        kind = np.array([kind] * k) if kind else r.choice(kinds, k, p=[.2, .3, .1, .1, .1, .1, .1])
+        kind = np.array([kind] * k) if kind else r.choice(kinds, k, p=self.kinds)
         P = r.uniform(self.lo, self.hi, (k, 9)) * r.uniform(0, 1, (k, 1)); P[:, 6] = 0
         for i in range(k):
             rp = {"any": r.uniform(-np.pi, np.pi, 2), "back": (0, -1.57), "front": (0, 1.57), "left": (-1.57, 0), "right": (1.57, 0)}.get(kind[i], (0, 0))
@@ -153,6 +161,7 @@ class World:
         self.S[mask] = self.starts[pick]
         self.target[mask] = self.last_target[mask] = self.start_pose[pick]
         self.act[mask], self.age[mask], self.push[mask], self.strain[mask] = 0, 0, 0, 0
+        self.hard[mask] = self.off[mask] = 0
         self.goal[mask] = self.rng.random(k) < .3 if self.fixed is None else 0
         self.seen = self.look()
         self.read[mask] = self.reading()[mask]
@@ -200,6 +209,10 @@ class World:
     def drive(self, target, old=None):
         """One tick of physics towards these motor targets (n, 9)."""
         old = self.act if old is None else old
+        # The robot lets go of a flipper that asked for over 80% drive for 1 s in a row, moving or not, for 10 s.
+        limp = self.off > 0
+        target = np.where(limp, self.S[:, 1 + self.qa], target)
+        self.off = np.maximum(self.off - TICK, 0)
         self.last_target, self.target = self.target, target
         late = np.arange(self.sub)[None, :, None] < self.delay[:, None, None]
         ctrl = np.where(late, self.last_target[:, None], self.target[:, None])
@@ -216,6 +229,11 @@ class World:
         # Seconds each motor has pushed above 80% of its limit without moving. The robot switches off after 1.5.
         stuck = (np.abs(self.push) > .8 * self.lim) & (np.abs(v) < .3)
         self.strain = np.where(stuck, self.strain + TICK, 0)
+        asks = np.abs(self.kp * (self.target - q)) > .8 * self.lim
+        asks[:, :7] = False
+        self.hard = np.where(asks, self.hard + TICK, 0)
+        blocked = self.hard > .99
+        self.off[blocked], self.hard[blocked] = 10, 0
         read = self.reading()
         self.read, self.read_speed = read, (read - self.read) / TICK
         self.seen = self.look()
@@ -248,6 +266,7 @@ class World:
         r -= .02 * calm * np.square(gyro).sum(1).clip(max=60)
         hit = np.abs(self.S[:, 1 + self.nq:4 + self.nq] - before).max(1)
         r -= 3.0 * np.clip(self.strain - .2, 0, .8).sum(1)
+        r -= 2.0 * np.clip(self.hard - .4, 0, .6).sum(1) + .5 * (self.off > 0).sum(1)
         self.hit = hit      # change of speed within one tick, m/s
         r -= .8 * np.clip(hit - .25, 0, 2)
         return r * TICK
@@ -282,7 +301,7 @@ def train(a):
     torch.manual_seed(a.seed); torch.set_num_threads(4)
     d, out = design(a), HERE / "runs" / a.name
     out.mkdir(parents=True, exist_ok=True)
-    w = World(d, a.robots, a.seed)
+    w = World(d, a.robots, a.seed, weak=a.weak, kinds=(.2, a.back, .1, .1, .1, .1, .1))
     pi, vf = Actor(), net([w.critic().shape[1], 192, 128, 1])
     if a.start_from:
         s = torch.load(a.start_from, weights_only=True); pi.load_state_dict(s["pi"]); vf.load_state_dict(s["vf"])
@@ -473,7 +492,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(); sub = p.add_subparsers(required=True)
     t = sub.add_parser("train"); t.set_defaults(func=train)
     for k, v in dict(minutes=20., robots=1024, seed=1, hip=75, ankle=45, flipper=70, leg_limit=.4, flip_limit=.5).items(): t.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
-    t.add_argument("--flip", default="scs"); t.add_argument("--start-from"); t.add_argument("--toe", type=float, default=68); t.add_argument("--toe-from", type=float, default=68); t.add_argument("--imitate", action="store_true"); t.add_argument("--remind", type=float, default=1.0); t.add_argument("name")
+    t.add_argument("--flip", default="scs"); t.add_argument("--start-from"); t.add_argument("--toe", type=float, default=68); t.add_argument("--toe-from", type=float, default=68); t.add_argument("--body", help="another export of the 3D design"); t.add_argument("--weak", type=float, default=0.0, help="share of penguins with weak motors"); t.add_argument("--back", type=float, default=.3, help="weight of starts on the back, others are 0.1 or 0.2"); t.add_argument("--imitate", action="store_true"); t.add_argument("--remind", type=float, default=1.0); t.add_argument("name")
     t = sub.add_parser("test"); t.set_defaults(func=test); t.add_argument("name"); t.add_argument("--flip"); t.add_argument("--leg-limit", type=float); t.add_argument("--seconds", type=float, default=5.0); t.add_argument("--trials", type=int, default=200)
     t = sub.add_parser("export"); t.set_defaults(func=export); t.add_argument("name"); t.add_argument("out")
     t = sub.add_parser("tries"); t.set_defaults(func=tries); t.add_argument("name")

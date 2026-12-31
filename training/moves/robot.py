@@ -55,12 +55,14 @@ class Design:
     flipper_length: float = 0.070    # shoulder to tip
     leg_extra: float = 0.0           # metres added between hip and ankle
     toe_cut: float = 0.0             # metres taken off the front of the sole
+    body: str = BODY                 # shapes and weights, exported from the 3D design
+    ridge: float = 0.0               # metres a rounded ridge stands out of the back
     belly_cut: bool = False          # True: the feet may also pass the body, as if its lower edge were cut back
 
 
 def build(d: Design, dt=0.004, face=False) -> mujoco.MjModel:
     cfg = copy.deepcopy(config.load("hd1910"))
-    cfg["body"]["file"], cfg["body"]["full_contact"] = BODY, True
+    cfg["body"]["file"], cfg["body"]["full_contact"] = d.body, True
     cfg["control"]["physics_hz"] = 1 / dt
     spec = mujoco.MjSpec.from_string(pm.build_xml(cfg))
     for side in ("left", "right"):
@@ -68,11 +70,25 @@ def build(d: Design, dt=0.004, face=False) -> mujoco.MjModel:
         spec.add_exclude(bodyname1="torso", bodyname2=f"{side}_shank")
         if d.belly_cut:
             spec.add_exclude(bodyname1="torso", bodyname2=f"{side}_foot")
+        if d.flipper_length < 0.070:      # squeeze the arm below the shoulder, about 0.12 g lighter for each mm
+            k, body = d.flipper_length / 0.070, spec.body(f"{side}_flipper")
+            for g in body.geoms:
+                if g.meshname:
+                    spec.mesh(g.meshname).scale = [1, 1, k]; g.pos = np.array(g.pos) * [1, 1, k]
+            body.mass -= 0.12 * (0.070 - d.flipper_length); body.ipos = np.array(body.ipos) * [1, 1, k]
         if d.flipper_length > 0.070:
             y = 0.012 if side == "left" else -0.012
             spec.body(f"{side}_flipper").add_geom(
                 type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[0, y, -0.03, 0, y, -d.flipper_length + 0.006], size=[0.006, 0, 0],
-                mass=0.002, contype=1, conaffinity=1, rgba=[.55, .78, .95, 1])
+                contype=1, conaffinity=1, rgba=[.55, .78, .95, 1])
+            # The part's weight is fixed in the export, so add the longer arm to it here: 0.12 g for each mm.
+            body = spec.body(f"{side}_flipper"); more = 0.12 * (d.flipper_length - 0.070)
+            body.ipos = (np.array(body.ipos) * body.mass + more * np.array([0, y, -d.flipper_length + 0.005])) / (body.mass + more)
+            body.mass += more
+    if d.ridge:
+        # The back is 57 mm behind the hips. A capsule up the spine, standing out by `ridge`, so that the penguin rolls off it.
+        spec.body("torso").add_geom(type=mujoco.mjtGeom.mjGEOM_CAPSULE, fromto=[-.057 - d.ridge + .010, 0, 0, -.054 - d.ridge + .010, 0, .050],
+                                    size=[.010, 0, 0], mass=.003, contype=1, conaffinity=1, rgba=[.55, .78, .95, 1])
     if face:    # eyes, beak and white front, for films only. They weigh nothing and touch nothing
         E, white, black = mujoco.mjtGeom.mjGEOM_ELLIPSOID, [1, 1, 1, 1], [.05, .05, .05, 1]
         paint = lambda body, pos, size, rgba: spec.body(body).add_geom(type=E, pos=pos, size=size, rgba=rgba, mass=0, contype=0, conaffinity=0)

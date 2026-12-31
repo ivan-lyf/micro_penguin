@@ -15,11 +15,27 @@ A small neural network that gets the penguin up after a fall, sits it down and h
 | Sit down | 100% | 0.5 s |
 | Rise from sitting | 99% | 1.0 s |
 
-That is one try of 8 seconds. The robot may try three times, which brings its back to 95%, its left side to 97% and any random position to 98%.
+This test left out one thing the robot does: it lets go of a flipper that pushes hard for a second. With that, one try gets up from the back 80% of the time and from the sides 85 to 88%. These are single tries of 8 seconds. Without that rule, three tries bring its back to 95%, its left side to 97% and any random position to 98%.
 
 Every penguin has its own weight, balance, grip, motor strength, gear inertia, delay and sensor errors. The body is the 450 g one from the 3D design. The legs are HD-1910 servos held to 40% of their torque. The flippers are the small SCS0009, counted at two thirds of their label. After sitting down, it stays seated with the motors off (100 of 100).
 
 We checked it on two versions of the simulator, MuJoCo 3.11.0 and 4.2.0. The numbers agree to within 5 points.
+
+### With the robot's own code
+
+The table above is our own test. A stricter one runs the code that goes on the robot: the penguin is shoved over while walking, gets up in at most three tries, and has to walk on.
+
+| Shoved or lying | Worked |
+| --- | --- |
+| Forwards | 190 of 200 |
+| Left / right | 180 of 199 / 193 of 200 |
+| Backwards | 437 of 500 (87%) |
+| Lying in any position | 185 of 200 |
+| Sit, rest, rise and walk | 188 of 200 |
+
+**Falling on its back is the weak spot, and motor strength decides it.** With motors at 95% of the planned strength or more, 97% get up from the back. Below that, 71% do. The robot also lets go of a flipper that pushes hard for a second, to protect the servo. If effort that goes into moving didn't count, 90% would get up instead of 87%. Flippers a quarter stronger would add about 6 points.
+
+What didn't help: more training on weak motors, a ridge on the back, legs at 50% push, and flippers of 80 mm. Flippers of 63 mm are much worse from the sides.
 
 How it gets up: it rolls onto its belly, pushes itself up with its flippers like arms, folds its legs underneath and straightens. Rising from sitting works the same way.
 
@@ -62,6 +78,8 @@ python examples.py sit 4 35
 python policy.py train mine --imitate --minutes 60
 ```
 
+`policy.py test` now also lets go of a flipper that pushes hard for a second, as the robot does, so it shows lower numbers than the first table.
+
 ## Files
 
 | File | What it does |
@@ -70,6 +88,7 @@ python policy.py train mine --imitate --minutes 60
 | `search.py` | Finds a move as a short list of poses, by trying hundreds and keeping the best |
 | `examples.py` | Uses the search to collect worked examples on different penguins |
 | `policy.py` | Trains the network, first by copying the examples, then by practice, and tests it |
+| `back.py` | Tests getting up on the same 400 penguins, with other flipper lengths and strengths |
 | `flip.py` | Looks for the best backflip a given motor allows |
 | `train.py` | Fixed pose sequences without a network. Good for sitting, not for getting up |
 | `feasible.py` | Checks whether each penguin could get up at all |
