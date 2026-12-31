@@ -2,10 +2,13 @@
 Change P and rerun: python penguin_fit.py VOXEL OUTDIR"""
 import numpy as np, sys, json, itertools
 from skimage.measure import marching_cubes
-P=dict(height=210, wall=1.0, wall_head=0.9, wall_leg=1.2, hip_half=22, ankle_z=18.5, leg=45,      # sizes from docs/concept-design.md
-  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=112.1, flip_len=55, shoulder_x=52.5, bottom_z=33, gap=0.25,
-  servo=(12.1,23.2,25.25), servo_shaft=6.0,      # Feetech SCS0009; shaft offset is a guess
-  battery=(60,17,25), pcb=(84,58,17.6), xiao=(21,15,17.8), cam=(8.5,6,8.5), speaker=(28,6,28), ear=32.5, pla=1.24)   # ear: servo length across its mounting ears, typical for this size
+P=dict(height=210, wall=0.9, wall_head=0.9, wall_leg=1.0, hip_half=22, ankle_z=18.5, leg=45,      # sizes from docs/concept-design.md
+  foot_len=72, foot_w=42, roll_max=20, pitch_max=30, clear=2.0, neck_z=119.5, yaw_max=45, flip_out=28, hub=4.0, shoulder_z=111.6, flip_len=55, shoulder_x=52.5, bottom_z=33, gap=0.25,
+  servo=(12.1,23.3,25.6), servo_shaft=5.95,     # Feetech SCS0009, measured in the maker's STEP file SCS009-20230110-S
+  ear_mid=4.85, ear_t=1.6, hole=14.25, tip=15.7, # along the shaft from the case centre: ear plane, shaft tip; screw holes +-14.25 along the case
+  horn_r=6.2, horn_t=2.0, hub_r=3.2, hub_len=2.4, horn_hole=4.7,   # pocket for a small printed adapter; only the adapter depends on the real horn
+  leg_shift=1.3, pilot=0.8, insert=1.75,
+  battery=(60,17,25), pcb=(84,58,17.6), xiao=(21,15,17.8), cam=(8.5,6,8.5), speaker=(28,6,28), ear=32.5, pla=1.24)
 vox=float(sys.argv[1]); out=sys.argv[2]
 S=P['height']/2.784; HX=P['hip_half']; HZ=P['ankle_z']+P['leg']
 ax=[np.arange(a,b,vox,dtype=np.float32) for a,b in((-92,92),(-76,78),(-2,214))]
@@ -73,10 +76,26 @@ def leg_hole(p,s):                # room for the leg to tilt inside the foot
         e=cap(q,P['ankle_z'],HZ,LR+.5,LX+.5,s*HX); d=e if d is None else np.minimum(d,e)
     return d
 def foot(p,s): return footsolid(p,s)
-def carrier(p,s):                 # U bracket: rolls with the leg, leg pitches inside it
-    c=s*HX; o=cap(p,HZ,HZ,9,99,c); chk=np.maximum(o,np.maximum(LX+.5-np.abs(p[0]-c),np.abs(p[0]-c-s*.9)-LX-3.4))
-    back=box(p,(c+s*.9,LR+1.7,HZ),(2*LX+6.8,2.2,18),1); arm=np.maximum(np.maximum(np.abs(p[0]-c-s*.9)-LX-3.4,LX+.5-np.abs(p[0]-c)),np.maximum(np.abs(p[2]-HZ)-9,np.maximum(-p[1],p[1]-LR-2.8)))
-    return np.minimum(np.minimum(chk,back),arm)
+HF=P['leg_shift']+P['servo'][2]/2+.3+P['hub_len']         # where the horn disc sits, out from the leg centre
+def cyl(p,k,c,R,lo,hi):           # cylinder along axis k through point c, from lo to hi
+    a,b=[m for m in range(3) if m!=k]; return np.maximum(np.sqrt((p[a]-c[a])**2+(p[b]-c[b])**2)-R,np.maximum(lo-p[k],p[k]-hi))
+def rng(v,lo,hi): return np.maximum(lo-v,v-hi)
+def hornseat(q,k,c,floor,sgn,deep=30):  # recess for the disc, hole for its hub, two screw holes; disc goes in from the +sgn side
+    lo,hi=(floor,floor+deep) if sgn>0 else (floor-deep,floor); d=cyl(q,k,c,P['horn_r'],lo,hi); d=np.minimum(d,cyl(q,k,c,P['hub_r'],floor-9,floor+9))
+    b=[m for m in range(3) if m!=k][0]
+    for t in(-1,1):
+        cc=list(c); cc[b]+=t*P['horn_hole']; d=np.minimum(d,cyl(q,k,cc,P['pilot'],floor-9,floor+9))
+    return d
+def cheeks(rel,y,z,R):            # the two sides of a joint: horn side outside, bearing side inside
+    o=np.sqrt(y**2+z**2)-R; return np.maximum(o,np.minimum(rng(rel,LX+.5,19.0),rng(rel,-LX-3.0,-LX-.5)))
+def carrier(p,s,holes=False):     # U bracket: rolls with the leg, leg pitches inside it
+    rel=s*(p[0]-s*HX); y=p[1]; z=p[2]-HZ; d=cheeks(rel,y,z,8.6)
+    arm=np.maximum(np.minimum(rng(rel,LX+.5,19.0),rng(rel,-LX-3.0,-LX-.5)),np.maximum(np.abs(z)-8.6,rng(y,0,19.6)))
+    back=np.maximum(rng(rel,-LX-3.0,19.0),np.maximum(np.abs(z)-8.6,rng(y,16.6,19.6))); d=np.minimum(np.minimum(d,arm),back)
+    if holes:
+        q=[rel,y,z]; d=np.maximum(d,-np.maximum(hornseat(q,0,(0,0,0),HF,1),3-rel)); d=np.maximum(d,-cyl(q,0,(0,0,0),3.05,-30,-10))
+        d=np.maximum(d,-np.maximum(hornseat(q,1,(0,0,0),18.6,-1),12-y))
+    return d
 def posed(fn,s,roll,pitch,level=False):
     r,t=np.radians(roll),np.radians(pitch); x,y,z=G[0]-s*HX,G[1],G[2]-HZ
     x1=x*np.cos(r)+z*np.sin(r); z1=-x*np.sin(r)+z*np.cos(r)           # undo roll (axis y)
@@ -85,21 +104,36 @@ def posed(fn,s,roll,pitch,level=False):
     return fn([x1+s*HX,y2,z2+HZ],s)
 print('sampling',G[0].size*G[1].size*G[2].size/1e6,'M points',flush=True)
 u=U(G)
-B0=smin(smin(torso(u),ell(u,(0,.01,1.52),(.68,.655,.32)),.25),head(u),.30); B0=smin(B0,tail(u),.12)
+B0=smin(smin(torso(u),ell(u,(0,.01,1.52),(.69,.655,.32)),.25),head(u),.30); B0=smin(B0,tail(u),.12)
 pat=np.minimum(face(u[0],u[2]),belly(u[0],u[2])); st=np.clip(-pat/.03+.5,0,1); st=st*st*(3-2*st)
 B0=B0-.010*st*(u[1]<-.05)
 body=norm(B0*S); inner=body+np.where(G[2]>P['neck_z'],P['wall_head'],P['wall'])
 # parts inside ------------------------------------------------------------
-w,l,h=P['servo']; o=P['servo_shaft']; parts={}
-for s,n in((-1,'R'),(1,'L')):
-    parts['ankle servo '+n]=((s*HX,0,P['ankle_z']-o+l/2),(h,w,l))
-    parts['hip pitch servo '+n]=((s*HX,0,HZ+o-l/2),(h,w,l))
-    parts['hip roll servo '+n]=((s*HX,21.2+h/2,HZ-o+l/2),(w,h,l))
-parts['battery']=((0,-31,80),P['battery']); parts['main board']=((0,11,98),P['pcb'])
-for s,n in((-1,'R'),(1,'L')): parts['flipper servo '+n]=((s*(P['shoulder_x']-4.6-h/2),l/2-o,P['shoulder_z']),(h,l,w))
-parts['USB-C charger']=((0,35,74),(20,33,8))
-parts['head turn servo']=((0,l/2-o,P['neck_z']+6.2+h/2),(w,l,h))
-parts['speaker']=((0,-33,134),P['speaker']); ez=2.03*S
+w,l,h=P['servo']; o=P['servo_shaft']; parts={}; so=l/2-o; SV={}
+for s,n in((-1,'R'),(1,'L')):      # case centre, shaft direction, long direction (towards the shaft end)
+    SV['ankle servo '+n]=((s*(HX+P['leg_shift']),0,P['ankle_z']+so),(0,s),(2,-1))
+    SV['hip pitch servo '+n]=((s*(HX+P['leg_shift']),0,HZ-so),(0,s),(2,1))
+    SV['hip roll servo '+n]=((s*HX,21.2+h/2,HZ+so),(1,-1),(2,-1))
+    SV['flipper servo '+n]=((s*(P['shoulder_x']-1.0-h/2),so,P['shoulder_z']),(0,s),(1,-1))
+SV['head turn servo']=((0,so,P['neck_z']+4.8+h/2),(2,-1),(1,-1))
+def dims(k,along,longd):
+    e,lg_=SV[k][1][0],SV[k][2][0]; v=[w]*3; v[e]=along; v[lg_]=longd; return tuple(v)
+def shift(k,a,b=0):
+    c=list(SV[k][0]); e,l_=SV[k][1],SV[k][2]; c[e[0]]+=a*e[1]; c[l_[0]]+=b*l_[1]; return tuple(c)
+for k in SV: parts[k]=(SV[k][0],dims(k,h,l))
+ears={k:(shift(k,P['ear_mid']),dims(k,P['ear_t'],P['ear'])) for k in SV}
+def servo(k,gr=0):                # the real servo's outline, grown by gr
+    e=SV[k][1]; c=SV[k][0]; d=np.minimum(box(G,c,[v+2*gr for v in parts[k][1]]),box(G,ears[k][0],[v+2*gr for v in ears[k][1]]))
+    a=sorted((c[e[0]]+e[1]*10,c[e[0]]+e[1]*(P['tip']+gr))); return np.minimum(d,cyl(G,e[0],shift(k,0,so),2.0+gr,*a))
+def posts(k,deep=7,wide=10):      # blocks under the two ears, and the pilot holes for M2 screws
+    a=P['ear_mid']-P['ear_t']/2; d=None; q=None; e=SV[k][1]
+    for t in(-1,1):
+        dd=list(dims(k,deep,5.4)); wi=[m for m in range(3) if m not in(e[0],SV[k][2][0])][0]; dd[wi]=wide
+        b=box(G,shift(k,a-deep/2,t*(P['hole']+.35)),dd); c=shift(k,0,t*P['hole']); lo,hi=sorted((c[e[0]]+e[1]*(a-min(deep-.8,7)),c[e[0]]+e[1]*(a+8)))
+        p_=cyl(G,e[0],c,P['pilot'],lo,hi); d=b if d is None else np.minimum(d,b); q=p_ if q is None else np.minimum(q,p_)
+    return d,q
+parts['battery']=((0,-30.4,80),P['battery']); parts['main board']=((0,11,98),P['pcb']); parts['USB-C charger']=((0,36.8,78),(20,33,8))
+parts['speaker']=((0,-33,136.5),P['speaker']); ez=2.03*S
 parts['camera']=((-.245*S,-.525*S+5,ez),P['cam']); parts['head board']=((-.245*S,-.525*S+18,ez),(21,17.8,15))
 chf={'main board':10}
 fixed=[k for k in parts if 'ankle' not in k and 'pitch' not in k]
@@ -108,12 +142,6 @@ def pts(c,z,ch=0):
     return np.array([(c[0]+a,c[1]+b,c[2]+k*hz) for a,b in xy for k in(-1,0,1)])
 from scipy.ndimage import map_coordinates
 samp=lambda F,q:map_coordinates(F,[(q[:,i]-ax[i][0])/vox for i in range(3)],order=1)
-def earbox(k,c,z):
-    if 'roll' in k: return (w,2.5,P['ear'])
-    if 'flipper' in k: return (2.5,P['ear'],w)
-    if 'head' in k: return (w,P['ear'],2.5)
-    return (2.5,w,P['ear'])
-ears={k:(c,earbox(k,c,z)) for k,(c,z) in parts.items() if 'servo' in k}
 rep={'parts':{}}
 for k in fixed: rep['parts'][k]=round(float(-samp(body,pts(*parts[k],chf.get(k,0))).max()-P['wall']),1)
 # leg sweep ---------------------------------------------------------------
@@ -142,41 +170,97 @@ up=P['neck_z']-Z
 P1={}
 P1['head']=(np.maximum(np.maximum(shell,up+g),-(mask-g)),'86C3EE')
 P1['face plate']=(np.maximum(np.maximum(np.maximum(shell,mask+g),-eyecut),-mouth),'F6F6F4')
-shaft=np.sqrt(Y**2+(Z-P['shoulder_z'])**2)-5.5; shaft=np.maximum(shaft,40-np.abs(X))
+shaft=np.sqrt(Y**2+(Z-P['shoulder_z'])**2)-7.6; shaft=np.maximum(shaft,40-np.abs(X))
 P1['body']=(np.maximum(np.maximum(np.maximum(shell,-up+g),-(hatch-g)),-shaft),'86C3EE')
 P1['belly hatch']=(np.maximum(np.maximum(shell,-up+g),hatch+g),'F6F6F4')
 fl=np.maximum(np.maximum(bk-2.5,body+P['wall']+.15),-(body+P['wall']+1.6)); fl=np.maximum(fl,-np.maximum(mouth,-99))
-P1['beak']=(np.minimum(np.maximum(bk,-(body+P['wall']+1)),fl),'F9A15A'); P1['face plate']=(np.maximum(np.maximum(P1['face plate'][0],up+g),-(bk-.2)),'F6F6F4')
+P1['beak']=(np.minimum(np.maximum(np.maximum(bk,-(bk+1.2)),-(body+P['wall']+1)),fl),'F9A15A'); P1['face plate']=(np.maximum(np.maximum(P1['face plate'][0],up+g),-(bk-.2)),'F6F6F4')
 cr=norm(crest(u)*S); P1['tuft']=(np.maximum(np.maximum(cr,-body),-(cr+1.0)),'86C3EE')
 for s,n in((-1,'R'),(1,'L')):
     a=np.radians(P['flip_out']); Lf=P['flip_len']; sh=np.array([s*P['shoulder_x'],0,P['shoulder_z']]); ax_=np.array([s*np.sin(a),0,-np.cos(a)])
     base=sh+np.array([s*(5.0+P['hub']),0,0]); f=rotell(G,tuple(base+ax_*(Lf*.52)),(14.5,6.2,Lf*.50),tuple(ax_),(s*1.0,0,0.01))
-    f=smin(f,cone(G,tuple(sh+np.array([s*(2.5+P['hub']),0,0])),tuple(base+ax_*8),7.5,6.5),8); f=np.maximum(f,P['shoulder_x']+1.0-s*G[0]); f=norm(f)
-    P1['flipper '+n]=(np.maximum(f,-(f+1.0)),'86C3EE')
-    d=norm(leg(G,s)); d=np.maximum(d,-(d+P['wall_leg']))
-    for zz in(P['ankle_z'],HZ): d=np.maximum(d,4.6-np.sqrt(Y**2+(Z-zz)**2))              # openings for the servo horn and the bearing bolt
-    P1['leg front '+n]=(np.maximum(d,Y+.1),'86C3EE'); P1['leg back '+n]=(np.maximum(d,.1-Y),'86C3EE')
-    f=norm(footsolid(G,s)); hole=norm(leg_hole(G,s)); 
-    P1['foot '+n]=(np.maximum(np.maximum(f,np.minimum(-(f+1.0),hole-1.2)),-hole),'D62F2B')
-    P1['hip bracket '+n]=(carrier(G,s),'8A8F98')
+    f=smin(f,cone(G,tuple(sh+np.array([s*(2.5+P['hub']),0,0])),tuple(base+ax_*8),8.6,6.8),8); f=np.maximum(f,57.6-s*G[0]); f=np.minimum(f,cyl([s*G[0],G[1],G[2]],0,(0,0,P['shoulder_z']),7.0,53.6,60)); f=norm(f)
+    ff=P['shoulder_x']-1.0+.3+P['hub_len']+.3; q=[s*X,Y,Z]; c=(0,0,P['shoulder_z']); fs=np.maximum(f,np.minimum(-(f+.85),np.sqrt(Y**2+(Z-c[2])**2)-7.5)); seat=np.maximum(hornseat(q,0,c,ff,1),40-q[0])
+    P1['flipper '+n]=(np.maximum(fs,-seat),'86C3EE'); P1['flipper cap '+n]=(np.maximum(np.maximum(f,-(f+1.6)),np.maximum(cyl(q,0,c,P['horn_r']-.15,ff+P['horn_t']+1.5,99),-99)),'86C3EE')
+    d0=norm(leg(G,s)); rel=s*(X-s*HX); d=np.maximum(d0,-(d0+P['wall_leg'])); ks=('ankle servo '+n,'hip pitch servo '+n); split=P['leg_shift']+P['ear_mid']+P['ear_t']/2
+    pil=None
+    for k in ks:
+        b,q=posts(k,deep=20,wide=7.5); d=np.minimum(d,np.maximum(b,d0+.5)); pil=q if pil is None else np.minimum(pil,q)
+    for zz in(P['ankle_z'],HZ):    # solid pad with a captive M3 nut, for the bearing bolt
+        qq=[rel,Y,Z-zz]; d=np.minimum(d,np.maximum(cyl(qq,0,(0,0,0),6.5,-LX,-11.6),d0)); d=np.maximum(d,-cyl(qq,0,(0,0,0),1.6,-30,-11))
+        hexn=np.maximum(np.maximum(np.abs(qq[2]),np.abs(.866*qq[1]+.5*qq[2])),np.abs(.866*qq[1]-.5*qq[2]))-2.85; d=np.maximum(d,-np.maximum(hexn,rng(rel,-13.6,-11)))
+    cp=[]
+    for zz in(24,58): d=np.minimum(d,np.maximum(cyl([rel,Y,Z],0,(0,-9.6,zz),2.7,-LX,LX),d0)); cp.append(zz)
+    for k in ks: d=np.maximum(d,-servo(k,.25))
+    d=np.maximum(d,-pil); d=np.maximum(d,-np.maximum(np.sqrt((rel+2)**2+(Z-41.2)**2)-3.5,7.5-Y))      # cable exit at the back
+    inn=np.maximum(d,rel-split+.05); cov=np.maximum(d,split+.05-rel)
+    for zz in cp:
+        inn=np.maximum(inn,-cyl([rel,Y,Z],0,(0,-9.6,zz),P['pilot'],split-7,99)); cov=np.maximum(cov,-cyl([rel,Y,Z],0,(0,-9.6,zz),1.15,0,99)); cov=np.maximum(cov,-cyl([rel,Y,Z],0,(0,-9.6,zz),2.1,split+3,99))
+    P1['leg main '+n]=(inn,'86C3EE'); P1['leg cover '+n]=(cov,'86C3EE')
+    f=norm(footsolid(G,s)); hole=norm(leg_hole(G,s)); qq=[rel,Y,Z-P['ankle_z']]
+    ft=np.maximum(np.maximum(f,np.minimum(np.minimum(-(f+.9),hole-1.1),np.maximum(np.sqrt(Y**2+(Z-P['ankle_z'])**2)-8.4,10-np.abs(rel)))),-hole)
+    ft=np.maximum(ft,-np.maximum(hornseat(qq,0,(0,0,0),HF,1),3-rel)); ft=np.maximum(ft,-cyl(qq,0,(0,0,0),3.05,-30,-10)); P1['foot '+n]=(ft,'D62F2B')
+    P1['hip bracket '+n]=(carrier(G,s,True),'8A8F98')
     P1['eye '+n]=(np.maximum(ell(u,(s*.245,-.535,2.03),(.112,.075,.112))*S,-(ell(u,(s*.245,-.535,2.03),(.112,.075,.112))*S+1.0)),'060607')
 # inner frame: servo cradles, deck and battery tray
-fr_=np.minimum(np.maximum(np.maximum(box(G,(0,11,87.4),(80,56,1.6),0),(np.abs(X)+np.abs(Y-11)-58)/1.41),-np.minimum(box(G,(0,10,87),(56,36,9),6),1e3)),np.maximum(box(G,(0,-18.6,78),(56,1.6,20)),-box(G,(0,-18.6,77),(36,9,11),2)))
-for s in(-1,1): fr_=np.minimum(fr_,np.minimum(box(G,(s*HX,34,82.5),(18,14,9)),box(G,(s*26,-18,87.2),(8,8,2))))
-
+deck=np.maximum(np.maximum(box(G,(0,11,87.4),(80,56,1.6),0),(np.abs(X)+np.abs(Y-11)-58)/1.41),-box(G,(0,10,87),(56,36,9),6))
+fr_=np.minimum(deck,np.maximum(box(G,(0,-18.6,78),(56,1.6,20)),-box(G,(0,-18.6,77),(36,9,11),2)))
+for s in(-1,1): fr_=np.minimum(fr_,np.minimum(box(G,(s*26,-18,87.2),(8,8,2)),box(G,(s*24,-20,75),(6,2.6,8))))
+pil=None; BH=[(sx*33.5,11+sy*20.5) for sx in(-1,1) for sy in(-1,1)]; TG=[(sx*36.8,yy) for sx in(-1,1) for yy in(-4,26)]
+for bx,by in BH: fr_=np.minimum(fr_,cyl(G,2,(bx,by,0),3.3,86.7,92.2))
 for s,n in((-1,'R'),(1,'L')):
-    c,z=parts['hip roll servo '+n]; q=box(G,c,[v+.4 for v in z]); fr_=np.minimum(fr_,np.maximum(np.maximum(q-1.2,-q),-(Y-21.2)))
+    k='hip roll servo '+n; b,q=posts(k,deep=7,wide=15.6); pil=q if pil is None else np.minimum(pil,q); fr_=np.minimum(fr_,b)
+    cx=s*HX
+    for t in(-1,1): fr_=np.minimum(fr_,box(G,(cx+t*7.1,33.45,69.5),(1.4,7,36)))
+    fr_=np.minimum(fr_,box(G,(cx,33.45,86),(15.6,7,3)))
 c,z=parts['battery']; q=box(G,c,[v+1 for v in z]); fr_=np.minimum(fr_,np.maximum(np.maximum(q-1.0,-q),Z-(c[2]+2)))
-fr_=np.maximum(fr_,-(np.min([box(G,c,[v+.3 for v in z]) for k,(c,z) in parts.items() if 'roll' in k]+[box(G,c,[v+.6 for v in z]) for k,(c,z) in ears.items() if 'roll' in k],0))); P1['inner frame']=(np.maximum(fr_,P['clear']/2-sw),'8A8F98')
-zb=P['neck_z']+.8; br=np.minimum(box(G,(0,10.5,zb),(14,66,2)),box(G,(0,5.5,zb),(100,14,2)))
-br=np.minimum(br,np.minimum(box(G,(-5,-21,103),(18,1.6,34)),box(G,(8,42.6,103),(18,1.8,34)))); br=np.maximum(br,inner+.6)
-P1['neck bridge']=(br,'8A8F98')
-c,z=parts['head turn servo']; q=box(G,c,[v+.6 for v in z]); hf=np.maximum(np.maximum(q-1.2,-q),np.abs(Z-c[2])-5)
-hf=np.minimum(hf,np.maximum(box(G,(0,c[1],c[2]),(120,12,2)),-q)); hf=np.maximum(np.maximum(hf,inner+.3),-(box(G,*ears['head turn servo'])-.4)); P1['head frame']=(hf,'8A8F98')
+fr_=np.maximum(fr_,-np.minimum(np.minimum(servo('hip roll servo R',.25),servo('hip roll servo L',.25)),pil))
+for bx,by in BH: fr_=np.maximum(fr_,-cyl(G,2,(bx,by,0),P['insert'],88,99))
+for bx,by in TG: fr_=np.maximum(fr_,-cyl(G,2,(bx,by,0),1.4,80,99))
+P1['inner frame']=(np.maximum(fr_,P['clear']/2-sw),'8A8F98')
+# tongues on the body shell that carry the deck, and the neck bridge
+NB=[(sx*8,yy) for sx in(-1,1) for yy in(-42,43)]; add=None; hol=None
+for bx,by in TG:
+    b=box(G,(np.sign(bx)*50,by,84.85),(35,7,3.5)); q=cyl(G,2,(bx,by,0),P['insert'],80,99); add=b if add is None else np.minimum(add,b); hol=q if hol is None else np.minimum(hol,q)
+for t in(-1,1):
+    b=box(G,(0,.5+t*47,P['neck_z']-2.1),(24,13,3.6)); add=np.minimum(add,b)
+for bx,by in NB: hol=np.minimum(hol,cyl(G,2,(bx,by,0),P['insert'],110,125))
+hol=np.minimum(hol,box(G,(0,58,78),(10,20,4.2),1))                # USB-C opening
+bd=np.minimum(P1['body'][0],np.maximum(np.maximum(add,body+.3),hatch*-1+g+1.5)); bd=np.maximum(bd,-hol)
+zb=P['neck_z']+.8; br=np.minimum(box(G,(0,.5,zb),(25,92,2)),box(G,(0,so,zb),(80,14,2)))
+for t in(-1,1): br=np.minimum(br,box(G,(t*38.7,so,zb),(8,34,2)))
+br=np.minimum(br,cyl(G,2,(0,0,0),10.5,zb-1,zb+2.3)); br=np.maximum(br,-np.minimum(box(G,(0,-24,zb),(17,22,9),3),box(G,(0,28,zb),(17,18,9),3)))
+hz_=P['neck_z']+4.8-.3-P['hub_len']; pil=None
+for n in 'RL':
+    b,q=posts('flipper servo '+n,deep=6,wide=12); b=np.minimum(b,1e9); br=np.minimum(br,b); pil=q if pil is None else np.minimum(pil,q)
+    e_=SV['flipper servo '+n]; 
+for t in(-1,1):
+    for yy in(so-P['hole']-.35,so+P['hole']+.35): br=np.minimum(br,box(G,(t*(38.7+P['ear_mid']-.8-3),yy,118.5),(6,5.4,1.6)))
+br=np.maximum(br,-np.minimum(np.minimum(servo('flipper servo R',.25),servo('flipper servo L',.25)),pil)); br=np.maximum(br,-np.maximum(hornseat(G,2,(0,0,0),hz_,-1),110-Z))
+for bx,by in NB: br=np.maximum(br,-cyl(G,2,(bx,by,0),1.4,110,130))
+br=np.maximum(br,inner+.5); P1['neck bridge']=(br,'8A8F98')
+# head frame, held by two tongues inside the head
+k='head turn servo'; b,pil=posts(k,deep=7,wide=12); ztop=SV[k][0][2]-P['ear_mid']+P['ear_t']/2+7
+hf=np.minimum(b,box(G,(0,so,ztop-1),(16,35,2))); hf=np.minimum(hf,box(G,(0,so,ztop-1),(120,9,2)))
+for t in(-1,1): hf=np.minimum(hf,box(G,(t*7.2,so,ztop-3.5),(1.4,35,7)))
+hf=np.maximum(np.maximum(hf,-np.minimum(servo(k,.25),pil)),inner+.4); tg=None; th_=None
+for t in(-1,1):
+    b=box(G,(t*56,so,ztop+2.3),(28,7.5,4.4)); q=cyl(G,2,(t*46.5,so,0),P['insert'],ztop,ztop+3.8); tg=b if tg is None else np.minimum(tg,b); th_=q if th_ is None else np.minimum(th_,q); hf=np.maximum(hf,-cyl(G,2,(t*46.5,so,0),1.4,100,200))
+P1['head frame']=(hf,'8A8F98')
+P1['horn adapter blank']=(np.maximum(cyl(G,2,(0,0,0),P['horn_r']-.2,hz_-P['horn_t'],hz_),-np.min([cyl(G,2,(t*P['horn_hole'],0,0),1.15,0,300) for t in(-1,1)]+[cyl(G,2,(0,0,0),P['hub_r'],0,300)],0)),'3A3F47')
+# rim behind the face, and the magnet hatch
+rim=np.maximum(np.maximum(rng(mask,-2.5,3),rng(body,-P['wall_head']-1.1,-P['wall_head']+.1)),np.maximum(up+g,-(bk-3)))
+hd=np.minimum(np.minimum(P1['head'][0],np.maximum(rim,-eyes)),np.maximum(tg,body+.3)); P1['head']=(np.maximum(hd,-th_),'86C3EE')
+ht=P1['belly hatch'][0]; ins0=lambda F,q:map_coordinates(F,[(np.asarray(q)[:,i]-ax[i][0])/vox for i in range(3)],order=1,mode='nearest')
+ys=np.linspace(-60,0,1200); MG=[]
+for mx,mz in((-34.5,61.5),(34.5,61.5)):
+    ya=max(ys[np.argmax(ins0(inner,np.stack([0*ys+mx+4.4*np.cos(a),ys,0*ys+mz+4.4*np.sin(a)],1))<0)] for a in np.arange(0,6.28,.5)); MG.append((mx,mz,round(float(ya),1)))
+    c=(mx,0,mz); ht=np.minimum(ht,np.maximum(cyl(G,1,c,4.4,-70,ya+2.5),body+.4)); ht=np.maximum(ht,-cyl(G,1,c,3.1,ya+.4,ya+9))
+    sx=np.sign(mx); b=np.minimum(cyl(G,1,c,4.4,ya+2.8,ya+5.4),np.maximum(box(G,(mx+sx*15,ya+4.1,mz),(30,2.6,7)),-1e9)); b=np.maximum(np.maximum(b,body+.3),-cyl(G,1,c,3.1,ya,ya+4.9)); bd=np.minimum(bd,b)
+tab=np.maximum(np.maximum(rng(body,-P['wall']-1.5,-P['wall']-.3),np.abs(X)-9),np.maximum(rng(Z,102,113),Y)); tab=np.minimum(tab,np.maximum(np.maximum(rng(body,-P['wall']-1.5,-.4),np.abs(X)-9),np.maximum(rng(Z,102,107),Y))); ht=np.minimum(ht,tab)
+rep['magnets']=MG; P1['belly hatch']=(ht,'F6F6F4'); P1['body']=(bd,'86C3EE')
 import trimesh
-lg=norm(leg(G,1)); rep['leg_servo_clear']={k:[round(float(-samp(lg,pts(c,z)).max()-P['wall_leg']),1),round(float(-samp(lg,pts(*ears[k])).max()-P['wall_leg']),1)] for k,(c,z) in parts.items() if k in('ankle servo L','hip pitch servo L')}
-a,b=parts['ankle servo L'][0][2]+P['ear']/2,parts['hip pitch servo L'][0][2]-P['ear']/2; rep['ears_gap_ankle_to_hip']=round(b-a,2)
-rep['left_right_leg_gap']=round(2*(HX-LX),1); rep['left_right_bracket_gap']=round(2*(HX-LX-2.5),1); 
+rep['left_right_leg_gap']=round(2*(HX-LX),1); rep['left_right_bracket_gap']=round(2*(HX-LX-3.0),1); 
 def surfpts(d):
     v,_,_,_=marching_cubes(d,0,spacing=(vox,)*3); return (v+V(*[a[0] for a in ax]))[::4]
 fp=surfpts(P1['flipper L'][0]); hp=np.vstack([surfpts(P1[k][0]) for k in('beak','face plate','head')]); headf=np.minimum(np.maximum(body,up),np.maximum(bk,-1e9))
@@ -184,7 +268,7 @@ ins=lambda F,q:map_coordinates(F,[(q[:,i]-ax[i][0])/vox for i in range(3)],order
 rep['flipper']={}
 for th in range(-60,181,15):
     t=np.radians(th); q=fp.copy(); y,z=fp[:,1],fp[:,2]-P['shoulder_z']; q[:,1]=y*np.cos(t)+z*np.sin(t); q[:,2]=-y*np.sin(t)+z*np.cos(t)+P['shoulder_z']   # + swings forward and up
-    far=(np.hypot(y,z)>9); vals=[float(ins(body,q)[far].min())]
+    far=(np.hypot(y,z)>7.2); vals=[float(ins(body,q)[far].min())]
     for yw in(-45,-22,22,45):
         w_=np.radians(yw); k=q.copy(); k[:,0]=q[:,0]*np.cos(w_)+q[:,1]*np.sin(w_); k[:,1]=-q[:,0]*np.sin(w_)+q[:,1]*np.cos(w_); vals.append(float(ins(headf,k)[far].min()))
     rep['flipper'][th]=[round(vals[0],1),round(min(vals[1:]),1),round(float(ins(sw,q).min()),1)]
@@ -202,14 +286,15 @@ for k,(d,c) in P1.items():
     if m.volume<0: m.invert()
     cc=m.split(only_watertight=False); big=[q for q in cc if abs(q.volume)>.03*abs(m.volume)]
     if 1: m=trimesh.util.concatenate(big) if big else m
-    vc=float(np.clip(.5-d/vox,0,1).sum())*vox**3/1000*P['pla']; g_=vc; W[k]=dict(g=round(g_,1),size=[int(round(e)) for e in m.extents],pieces=len(big),watertight=bool(m.is_watertight),color=c)
+    vc=float(np.clip(.5-d/vox,0,1).sum())*vox**3/1000*P['pla']; g_=vc; W[k]=dict(g=round(g_,1),size=[int(round(e)) for e in m.extents],pieces=len(big),piece_at=[[int(v) for v in q.bounds.mean(0)]+[int(v) for v in q.extents]+[round(q.volume/1000,2)] for q in big] if len(big)>1 else [],watertight=bool(m.is_watertight),color=c)
     tot+=g_; cm=cm+g_*m.center_mass; m.export(f"{out}/{k.replace(' ','_')}.stl")
 ov={}
-B={k:box(G,c,z) for k,(c,z) in parts.items()}; B['main board']=np.maximum(B['main board'],(np.abs(X)+np.abs(Y-11)-61)/1.41); B['battery plug room']=box(G,(18,-29,98.5),(12,22,9)); B.update({k+' ears':box(G,*ears[k]) for k in ears}); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
+B={k:box(G,c,z) for k,(c,z) in parts.items() if k not in SV}; B.update({k:servo(k) for k in SV}); B['main board']=np.maximum(B['main board'],(np.abs(X)+np.abs(Y-11)-61)/1.41); B['main board']=np.maximum(B['main board'],-np.maximum(np.maximum(25-np.abs(X),rng(Y,-13,24)),104.8-Z));   # parts under the flipper servos stay below 11 mm
+B['battery plug room']=box(G,(18,-29,98.5),(12,22,9)); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
 for p_,q_ in itertools.combinations(allp,2):
     if q_.startswith(p_): continue
     n_=float(((allp[p_]<-.25)&(allp[q_]<-.25)).sum())*vox**3
-    if n_>4: ov[p_+' x '+q_]=round(n_)
+    if n_>4: w_=np.argwhere((allp[p_]<-.25)&(allp[q_]<-.25)).mean(0); ov[p_+' x '+q_]=[round(n_)]+[int(ax[i][int(w_[i])]) for i in range(3)]
 rep['overlaps_mm3']=ov
 rep['printed']=W; rep['printed_total_g']=round(tot,1)
 mass={'servo':13.2,'battery':46,'main board':31,'speaker':12,'camera':1,'head board':6,'USB-C charger':3}   # board figures from docs/concept-design.md
@@ -217,5 +302,8 @@ em=0
 for k,(c,z) in parts.items():
     m=mass['servo'] if 'servo' in k else mass[k]; em+=m; cm=cm+m*np.array(c)
 rep['electronics_g']=round(em,1); rep['wires_screws_g']=25; rep['total_g']=round(em+tot+25,0); rep['com_mm']=[round(float(v),1) for v in cm/(em+tot)]; rep['boxes']={k:[list(map(float,c)),list(map(float,z))] for k,(c,z) in parts.items()}
+rep['ears']={k:[list(map(float,c)),list(map(float,z))] for k,(c,z) in ears.items()}; rep['shafts']={}
+for k in SV:
+    z=[3.4]*3; z[SV[k][1][0]]=2.9; rep['shafts'][k]=[list(map(float,shift(k,P['tip']-1.45,so))),z]
 json.dump(rep,open(out+'/fit.json','w'),indent=1)
-r=dict(rep); r.pop('boxes'); r['printed']={k:(v['g'],v['size'],v['pieces'],v['watertight']) for k,v in W.items()}; print(json.dumps(r,indent=0))
+r=dict(rep); r.pop('boxes'); r.pop('ears'); r.pop('shafts'); r['printed']={k:(v['g'],v['size'],v['pieces'],v['piece_at']) for k,v in W.items()}; print(json.dumps(r,indent=0))

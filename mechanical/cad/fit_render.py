@@ -6,12 +6,12 @@ rep=json.load(open(D0+'/fit.json')); bpy.ops.wm.read_factory_settings(use_empty=
 lin=lambda h:tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 for i in(0,2,4))+(1,)
 def mat(c,a=1,r=.3):
     m=D.materials.new(c); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=lin(c); b.inputs['Roughness'].default_value=r; b.inputs['Coat Weight'].default_value=.4; b.inputs['Alpha'].default_value=a; return m
-EX={'head':(0,0,62),'face plate':(0,-60,62),'beak':(0,-95,62),'eye R':(0,-85,66),'eye L':(0,-85,66),'tuft':(0,0,76),'belly hatch':(0,-75,10),'flipper R':(-45,0,15),'flipper L':(45,0,15),'inner frame':(0,0,0),'body':(0,70,10)}
+EX={'head':(0,0,62),'face plate':(0,-60,62),'beak':(0,-95,62),'eye R':(0,-85,66),'eye L':(0,-85,66),'tuft':(0,0,76),'belly hatch':(0,-75,10),'flipper R':(-45,0,15),'flipper cap R':(-62,0,15),'flipper cap L':(62,0,15),'neck bridge':(0,0,14),'head frame':(0,0,50),'head turn servo':(0,0,50),'flipper L':(45,0,15),'inner frame':(0,0,0),'body':(0,70,10)}
 def ex(k):
     if k in EX: return EX[k]
     s=-1 if k.endswith('R') else 1
-    if 'leg front' in k: return(s*14,-30,-38)
-    if 'leg back' in k: return(s*14,14,-38)
+    if 'leg main' in k: return(s*14,-8,-38)
+    if 'leg cover' in k: return(s*36,-8,-38)
     if 'foot' in k: return(s*14,0,-80)
     if 'hip bracket' in k: return(s*14,0,-14)
     if 'pitch' in k or 'ankle' in k: return(s*14,-8,-38)
@@ -19,6 +19,7 @@ def ex(k):
     return(0,0,0)
 cut=mode=='cut'
 for k,v in rep['printed'].items():
+    if 'blank' in k: continue
     bpy.ops.wm.stl_import(filepath=f"{D0}/{k.replace(' ','_')}.stl"); o=bpy.context.object; o.data.shade_smooth()
     m=o.modifiers.new('s','SMOOTH'); m.factor=.5; m.iterations=3
     if mode in('front','explode'): o.data.materials.append(mat(v['color']))
@@ -26,15 +27,19 @@ for k,v in rep['printed'].items():
         if k in('head','body','face plate','belly hatch','leg front R','leg back R','leg front L','leg back L','foot R','foot L','flipper R','flipper L','beak'): o.data.materials.append(mat(v['color'],.20))
         else: o.data.materials.append(mat(v['color']))
     if mode=='explode': o.location=Vector(ex(k))
-    if mode=='front' and k=='flipper L':
+    if mode=='front' and k in('flipper L','flipper cap L'):
         from mathutils import Matrix
-        p=Matrix.Translation((0,0,112.1)); o.matrix_world=p@Matrix.Rotation(math.radians(-160),4,'X')@p.inverted()
+        p=Matrix.Translation((0,0,111.6)); o.matrix_world=p@Matrix.Rotation(math.radians(-160),4,'X')@p.inverted()
 if mode!='front':
     col={'servo':'3A3F47','battery':'F2C230','main board':'2E9E5B','speaker':'8E5BD0','camera':'E0457B','USB-C charger':'2E9E5B','head board':'2E9E5B'}
     for k,(c,z) in rep['boxes'].items():
         bpy.ops.mesh.primitive_cube_add(size=1,location=Vector(c)+(Vector(ex(k)) if mode=='explode' else Vector())); o=bpy.context.object; o.scale=z
         o.data.materials.append(mat(col['servo' if 'servo' in k else k],1,.5)); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
         b=o.modifiers.new('b','BEVEL'); b.width=.8; b.segments=3
+if mode!='front':
+    for k,(c,z) in rep['ears'].items():
+        for cc,zz in((c,z),rep['shafts'][k]):
+            bpy.ops.mesh.primitive_cube_add(size=1,location=Vector(cc)+(Vector(ex(k)) if mode=='explode' else Vector())); o=bpy.context.object; o.scale=zz; o.data.materials.append(mat('3A3F47',1,.5))
 w=D.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.55
 t=math.radians(az); rot=lambda x,y,z:Vector((x*math.cos(t)-y*math.sin(t),x*math.sin(t)+y*math.cos(t),z)); ctr=Vector((0,0,102 if mode!='explode' else 98))
 def area(l,s,e):
