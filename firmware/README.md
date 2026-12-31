@@ -20,7 +20,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | Wake up when called | Say "Hi, ESP". A name of its own needs a model made by Espressif |
 | Understand set phrases | The list is at the top of [brain.cpp](shared/src/brain.cpp) |
 | Follow a person, or a red ball | A small person detector, and a search for a red blob |
-| Answer | Chirps, and 16 short [spoken lines](head/voice/lines.txt) once they are recorded |
+| Answer | Chirps, and 16 short [spoken lines](head/voice/lines.txt) |
 | Turn its head, wave and flap | Alongside walking |
 
 ## How it stays safe
@@ -85,15 +85,15 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 `status` then says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
-## Give it a voice
+## Change its voice
 
-No recordings are included yet, so the penguin chirps. To add them, record each line in [lines.txt](head/voice/lines.txt) as a `.wav` with that name, such as `hello.wav`, then run:
+The penguin has a free computer voice, described in [head/voice](head/voice/README.md). To use your own, record each line in [lines.txt](head/voice/lines.txt) as a `.wav` with that name, such as `hello.wav`, then run:
 
 ```bash
 uv run --no-project --with numpy firmware/tools/make_voice.py recordings firmware/head/voice/voice.bin
 ```
 
-Build and flash the head again afterwards. A line without a recording stays a chirp. All 16 lines take about 160 kB. Only share recordings you have the right to share: the Mac's built-in voices are not allowed in a public project.
+Build and flash the head again afterwards. A line without a recording stays a chirp. Only share recordings you have the right to share: the Mac's built-in voices are not allowed in a public project.
 
 ## Optional: link a PC
 
@@ -120,10 +120,11 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Part | State |
 | --- | --- |
 | Walking, balance and safety decisions | Tested in simulation only |
+| Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (4 to 40 cm in 20 s) and drifts to one side, by up to 90°. It is a stand-in for the trained walk |
 | A walk from training | A file from the training code loads. No trained walk has been tried |
 | Motor messages | Match the published format. The register list is for this motor family, not this exact motor, so try one motor first |
 | Timing, balance sensor, battery reading | Only compiled |
 | Microphone, speaker, camera, wake word, phrases, person finding | Only compiled. How well they hear next to the motors is unknown |
-| Both chips' memory with everything running | Unknown. The head program fills 92% of its area, or 96% with all the spoken lines |
+| Both chips' memory with everything running | Unknown. The head program fills 96% of its area |
 | Wi-Fi link | The PC side passed a test on one computer. The penguin's side is only compiled |
