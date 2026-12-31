@@ -116,7 +116,7 @@ Use a multimeter, and leave servos and brain unplugged. A bench supply set to 7.
 | Problem | Repair |
 | --- | --- |
 | A 6 V converter doesn't work | Remove its coil (L2 or L3) and wire an outside 6 V converter to J7 |
-| The right leg makes its 6 V jump up and down | Solder a second EEU-FR1C221 capacitor into J7: minus leg in hole 2, plus leg in hole 3. Check that it clears the body |
+| The right leg makes its 6 V jump up and down | Solder a second EEU-FR1C221 capacitor to J7 **from underneath the board**, lying flat: minus leg in hole 2, plus leg in hole 3. It can't go on top, because the balance sensor covers J7. Hole 1 is the square one. It needs about 7 mm of free space below the board |
 | The switch is broken or sold out | Join the two pads that the "ON" position connects, or solder any small switch to them with wires |
 | A brain, sensor or amplifier dies | Replace the module |
 | The board itself is damaged | Factories usually make five, so there are spares |
