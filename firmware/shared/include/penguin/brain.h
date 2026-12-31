@@ -15,7 +15,13 @@ struct PhraseText { Phrase id; const char* text; };
 extern const PhraseText kPhrases[];  // several wordings may share one id
 extern const int kNumPhrases;
 
-enum class Sound : uint8_t { kNone, kReady, kListening, kYes, kNo, kHappy, kSad, kAlarm };
+// Chirps, then spoken lines. The numbers are also used in head/voice/lines.txt.
+// A line without a recording falls back to a chirp.
+enum class Sound : uint8_t {
+  kNone, kReady, kListening, kYes, kNo, kHappy, kSad, kAlarm,
+  kNotUnderstood = 10, kStandFirst, kNoBackward, kNotFound, kHello, kFish, kFeelGood,
+  kFeelBad, kSeeYou, kSeeNobody, kFoundBall, kHoldMe, kHelp, kBatteryLow, kCount
+};
 
 // Something the camera found. x is -1 at the left edge and 1 at the right edge.
 struct Sighting {
@@ -59,6 +65,22 @@ class Brain {
 // Looks for the largest patch of saturated red. Pixels are RGB565, high byte first,
 // as the camera sends them.
 Sighting find_red_ball(const uint8_t* rgb565, int width, int height);
+
+// Plays recorded lines from one file, made by tools/make_voice.py. Sound is packed
+// into 4 bits per sample (IMA ADPCM): 8 kB for each second.
+class Voice {
+ public:
+  bool load(const uint8_t* file, size_t size);  // false if damaged. Keeps the pointer
+  bool start(Sound s);                          // false if there is no such recording
+  bool playing() const { return left_ > 0; }
+  void fill(int16_t* out, int n, float volume);
+ private:
+  const uint8_t* file_ = nullptr;
+  const uint8_t* data_ = nullptr;
+  int count_ = 0, sample_ = 0, step_ = 0;
+  bool high_ = false;
+  uint32_t left_ = 0;
+};
 
 // Chirps made from pitch sweeps, so no sound files are needed.
 class Chirper {

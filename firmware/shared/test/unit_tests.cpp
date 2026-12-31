@@ -376,7 +376,7 @@ static void brain() {
   s.state = State::kRelaxed;
   run(500);
   b.on_phrase(Phrase::kForward, t);
-  CHECK(drain() == Sound::kNo && run(100).mode == Mode::kRelax);  // must stand first
+  CHECK(drain() == Sound::kStandFirst && run(100).mode == Mode::kRelax);  // must stand first
   b.on_phrase(Phrase::kStandUp, t);
   CHECK(run(500).mode == Mode::kStand);
   s.state = State::kStanding; run(2000); drain();
@@ -388,7 +388,7 @@ static void brain() {
   CHECK(c.mode == Mode::kStand && c.forward == 0);  // stops by itself
   b.on_phrase(Phrase::kLeft, t); c = run(200); CHECK(c.turn > 0);
   b.on_phrase(Phrase::kStop, t); c = run(200); CHECK(c.mode == Mode::kStand && c.turn == 0);
-  b.on_phrase(Phrase::kBackward, t); CHECK(drain() == Sound::kNo);
+  b.on_phrase(Phrase::kBackward, t); CHECK(drain() == Sound::kNoBackward);
   s.has_policy = true; run(100);
   b.on_phrase(Phrase::kBackward, t); CHECK(run(200).forward < 0);
 
@@ -405,7 +405,7 @@ static void brain() {
 
   s.state = State::kRelaxed; b.on_phrase(Phrase::kSitDown, t); run(500); drain();
   b.on_phrase(Phrase::kWhatDoYouSee, t); run(500);  // works while sitting
-  b.on_sighting(p, t); CHECK(drain() == Sound::kYes && b.looking_for() == Sighting::kNothing);
+  b.on_sighting(p, t); CHECK(drain() == Sound::kSeeYou && b.looking_for() == Sighting::kNothing);
 
   s.state = State::kStanding; b.on_phrase(Phrase::kStandUp, t); run(500);
   b.on_remote(9.f, 0, 60000, t);
@@ -414,7 +414,7 @@ static void brain() {
   b.on_remote(NAN, 0, 1000, t); CHECK(run(100).forward == 0);
   b.on_phrase(Phrase::kForward, t); run(100);
   s.state = State::kStopped; c = run(100);
-  CHECK(c.mode == Mode::kRelax && drain() == Sound::kAlarm);
+  CHECK(c.mode == Mode::kRelax && b.next_sound() == Sound::kAlarm && drain() == Sound::kHelp);
   b.on_phrase(Phrase::kStandUp, t); CHECK(b.tick(t).mode == Mode::kStand);
 }
 
@@ -439,7 +439,8 @@ static void eyes() {
 
 static void voice() {
   Chirper c;
-  for (int s = 1; s <= int(Sound::kAlarm); ++s) {
+  for (int s = 1; s < int(Sound::kCount); ++s) {
+    if (s == 8 || s == 9 || Sound(s) == Sound::kHoldMe || Sound(s) == Sound::kHelp) continue;
     c.start(Sound(s));
     int16_t b[160]; int blocks = 0, peak = 0, jump = 0, was = 0;
     while (c.playing() && blocks < 1000) {
@@ -453,12 +454,29 @@ static void voice() {
     for (const char* p = kPhrases[i].text; *p; ++p) CHECK((*p >= 'a' && *p <= 'z') || *p == ' ');
 }
 
+static void recorded_lines() {
+  // One line of four samples. The codes 7 7 F 0 were worked out by hand from the
+  // IMA tables: steps 7, 16, 34, 73.
+  std::vector<uint8_t> f = {'P', 'G', 'V', 'C', 1, 0, 1, 0, 14, 0, 0, 0, 20, 0, 0, 0, 4, 0, 0, 0, 0x77, 0x0F};
+  Voice v;
+  CHECK(v.load(f.data(), f.size()));
+  CHECK(!v.start(Sound::kFish) && !v.playing());
+  CHECK(v.start(Sound::kHello) && v.playing());
+  int16_t b[6] = {9, 9, 9, 9, 9, 9};
+  v.fill(b, 6, 1.f);
+  CHECK(b[0] == 11 && b[1] == 41 && b[2] == -22 && b[3] == -13 && b[4] == 0 && b[5] == 0 && !v.playing());
+  for (size_t n = 0; n < f.size(); ++n) CHECK(!v.load(f.data(), n) && !v.start(Sound::kHello));
+  f[16] = 5; CHECK(!v.load(f.data(), f.size()));  // longer than the file
+  const uint8_t none[8] = {'P', 'G', 'V', 'C', 1, 0, 0, 0};
+  CHECK(v.load(none, 8) && !v.start(Sound::kHello));
+}
+
 int main() {
   const struct { const char* name; void (*fn)(); } all[] = {
       {"servo messages", servo_messages}, {"balance", balance}, {"policy file", policy_file},
       {"wire between chips", link}, {"start-up", body_start}, {"emergency stops", body_stops},
       {"battery", body_battery}, {"running a policy", body_policy}, {"head and flippers", extras},
-      {"behaviour", brain}, {"ball spotting", eyes}, {"chirps", voice}};
+      {"behaviour", brain}, {"ball spotting", eyes}, {"chirps", voice}, {"recorded lines", recorded_lines}};
   for (const auto& t : all) {
     const int was = failed;
     t.fn();

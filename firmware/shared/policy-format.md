@@ -20,6 +20,8 @@ The activation is applied after every layer except the last. The last layer's ou
 
 When it starts, the body chip checks the checksum and works through the example. If its answer differs by more than 0.001, it refuses the file and uses the built-in gait.
 
+The file does not carry the joint limits. After the policy has answered, the chip limits hip roll to 20° and hip pitch and ankles to 30°, set in [penguin_config.h](include/penguin_config.h). The ankle figure is not confirmed yet.
+
 `training/rl` writes this file. To check one without the robot:
 
 ```bash

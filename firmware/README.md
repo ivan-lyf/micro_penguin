@@ -20,7 +20,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | Wake up when called | Say "Hi, ESP". A name of its own needs a model made by Espressif |
 | Understand set phrases | The list is at the top of [brain.cpp](shared/src/brain.cpp) |
 | Follow a person, or a red ball | A small person detector, and a search for a red blob |
-| Answer | Chirps. It can't speak words yet |
+| Answer | Chirps, and 16 short [spoken lines](head/voice/lines.txt) once they are recorded |
 | Turn its head, wave and flap | Alongside walking |
 
 ## How it stays safe
@@ -44,7 +44,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | [shared/include/penguin_config.h](shared/include/penguin_config.h) | **Every pin, motor number and limit, in one file** |
 | [shared/](shared/) | The decisions: balance, walking, safety, behaviour. Also the tests |
 | [body/](body/), [head/](head/) | The program for each chip |
-| [tools/](tools/) | Checks a policy file, and the PC's end of the Wi-Fi link |
+| [tools/](tools/) | Checks a policy file, packs voice recordings, and the PC's end of the Wi-Fi link |
 
 ## Build it
 
@@ -64,13 +64,13 @@ Do the same in `firmware/head` for the head chip. Its first build downloads the 
 
 ## First steps with real parts
 
-The pins in the config file are guesses until the circuit board is finished. **Compare them with the board first.** Keep the battery unplugged when a step doesn't need the motors.
+The pins in the config file come from the circuit board's schematic, but no board has been made yet. **Compare them with the board first.** Keep the battery unplugged when a step doesn't need the motors.
 
 1. **Number the motors, one at a time.** They all arrive with the same number. Plug in one, type `scan`, then `setid 1 2` to change 1 into 2. Numbers 1 to 6 are the left hip roll, left hip pitch, left ankle, then the same on the right. 7 is the head, 8 the left flipper, 9 the right.
 2. **Check the balance sensor.** Hold it still and level and type `status`. The tilt should be near 0°. If it isn't, correct `kImuMount`.
 3. **Check directions.** Turn each joint by hand and watch `status`. If an angle goes the wrong way, change that motor's `dir` in the config file. A positive hip roll moves either foot to the penguin's left. A positive hip pitch swings the foot backwards. A positive ankle angle points the toes down. A positive head turn is to the left, and a positive flipper lifts forward.
 4. **Set the zero.** Hold everything straight, type `zero`, and copy the printed trims into the config file.
-5. **Check the leg range.** The software lets hips roll 35° and swing 45°. The body has only been checked to 20° and 30°, so move each leg by hand and lower the limits in the config file if anything touches.
+5. **Check the leg range.** The software stops at 20° for hip roll and 30° for hip pitch and ankles, which is as far as the body has been checked on the computer. The ankle figure is not confirmed yet. Move each leg by hand and lower the limits in the config file if anything touches.
 6. **Test with the legs in the air**, then on the floor with a hand around it. Type `stand`, then `walk 0.05 0 5`. Type `rest` to finish.
 
 On the head chip, `say walk forward` acts as if it had heard the phrase.
@@ -84,6 +84,16 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 ```
 
 `status` then says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
+
+## Give it a voice
+
+No recordings are included yet, so the penguin chirps. To add them, record each line in [lines.txt](head/voice/lines.txt) as a `.wav` with that name, such as `hello.wav`, then run:
+
+```bash
+uv run --no-project --with numpy firmware/tools/make_voice.py recordings firmware/head/voice/voice.bin
+```
+
+Build and flash the head again afterwards. A line without a recording stays a chirp. All 16 lines take about 160 kB. Only share recordings you have the right to share: the Mac's built-in voices are not allowed in a public project.
 
 ## Optional: link a PC
 
@@ -115,5 +125,5 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Motor messages | Match the published format. The register list is for this motor family, not this exact motor, so try one motor first |
 | Timing, balance sensor, battery reading | Only compiled |
 | Microphone, speaker, camera, wake word, phrases, person finding | Only compiled. How well they hear next to the motors is unknown |
-| Both chips' memory with everything running | Unknown. The head program fills 92% of its area |
+| Both chips' memory with everything running | Unknown. The head program fills 92% of its area, or 96% with all the spoken lines |
 | Wi-Fi link | The PC side passed a test on one computer. The penguin's side is only compiled |

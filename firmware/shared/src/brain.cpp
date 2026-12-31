@@ -30,6 +30,7 @@ bool before(uint32_t a, uint32_t b) { return int32_t(a - b) < 0; }  // safe on w
 }  // namespace
 
 void Brain::say(Sound s) {
+  if (s == Sound::kAlarm) queued_ = 0;  // a warning goes first
   if (queued_ < 4) queue_[queued_++] = s;
 }
 Sound Brain::next_sound() {
@@ -56,7 +57,7 @@ void Brain::gesture(Gesture g) {
 void Brain::move(float forward, float turn, uint32_t ms, uint32_t now) {
   const bool up = have_status_ && (status_.state == State::kStanding ||
                                    status_.state == State::kWalking);
-  if (!up) { say(Sound::kNo); return; }  // ask it to stand up first
+  if (!up) { say(Sound::kStandFirst); return; }  // ask it to stand up first
   cmd_.mode = Mode::kWalk;
   cmd_.forward = clamp(forward, -kMaxBackward, kMaxForward);
   cmd_.turn = clamp(turn, -kMaxTurn, kMaxTurn);
@@ -70,7 +71,7 @@ void Brain::on_wake(uint32_t) {
   say(Sound::kListening);
 }
 
-void Brain::on_not_understood(uint32_t) { say(Sound::kNo); }
+void Brain::on_not_understood(uint32_t) { say(Sound::kNotUnderstood); }
 
 void Brain::on_phrase(Phrase p, uint32_t now) {
   halt();
@@ -85,7 +86,7 @@ void Brain::on_phrase(Phrase p, uint32_t now) {
     case Phrase::kForward: move(kMaxForward / 2, 0, kWalkPhraseMs, now); break;
     case Phrase::kBackward:
       if (status_.has_policy) move(-kMaxBackward, 0, kWalkPhraseMs, now);
-      else say(Sound::kNo);  // the built-in gait only goes forwards
+      else say(Sound::kNoBackward);  // the built-in gait only goes forwards
       break;
     case Phrase::kLeft: move(0, kMaxTurn, kTurnPhraseMs, now); break;
     case Phrase::kRight: move(0, -kMaxTurn, kTurnPhraseMs, now); break;
@@ -104,16 +105,16 @@ void Brain::on_phrase(Phrase p, uint32_t now) {
         cmd_.mode = Mode::kStand;
       }
       break;
-    case Phrase::kWave: gesture(Gesture::kWave); say(Sound::kHappy); break;
+    case Phrase::kWave: gesture(Gesture::kWave); say(Sound::kHello); break;
     case Phrase::kFlap: gesture(Gesture::kFlap); say(Sound::kHappy); break;
-    case Phrase::kFish: gesture(Gesture::kWiggle); say(Sound::kHappy); break;
+    case Phrase::kFish: gesture(Gesture::kWiggle); say(Sound::kFish); break;
     case Phrase::kWhatDoYouSee:
       seek_ = Sighting::kPerson;
       answer_look_ = true;
       seek_until_ = now + 3000;
       return;  // answered by the camera
     case Phrase::kHowAreYou:
-      say(!have_status_ || status_.faults || status_.battery_low ? Sound::kSad : Sound::kHappy);
+      say(!have_status_ || status_.faults || status_.battery_low ? Sound::kFeelBad : Sound::kFeelGood);
       break;
     default: say(Sound::kNo); break;
   }
@@ -130,7 +131,7 @@ void Brain::on_sighting(const Sighting& s, uint32_t now) {
   if (seek_ == Sighting::kNothing || s.what != seek_) return;
   if (answer_look_) {
     halt();
-    say(Sound::kYes);
+    say(Sound::kSeeYou);
     return;
   }
   seen_at_ = now;
@@ -142,6 +143,7 @@ void Brain::on_status(const Status& s, uint32_t now) {
     halt();
     cmd_.mode = Mode::kRelax;  // so that the next "stand up" is a new request
     say(Sound::kAlarm);
+    say(Sound::kHelp);
   } else if (s.state == State::kRelaxed && now - stand_at_ > 1500 &&
              (cmd_.mode == Mode::kStand || cmd_.mode == Mode::kWalk)) {
     // It sat down by itself (heat, battery), or refused to stand up.
@@ -150,11 +152,11 @@ void Brain::on_status(const Status& s, uint32_t now) {
     cmd_.mode = Mode::kRelax;
   }
   if (have_status_ && s.state != status_.state) {
-    if (s.state == State::kResting) { halt(); say(Sound::kAlarm); }  // "hold me!"
+    if (s.state == State::kResting) { halt(); say(Sound::kAlarm); say(Sound::kHoldMe); }  // "hold me!"
     if (s.state == State::kStanding && status_.state == State::kStandingUp)
       say(Sound::kReady);  // safe to let go
   }
-  if (s.battery_low && !was_low_) say(Sound::kSad);
+  if (s.battery_low && !was_low_) say(Sound::kBatteryLow);
   was_low_ = s.battery_low;
   status_ = s;
   have_status_ = true;
@@ -168,8 +170,9 @@ Command Brain::tick(uint32_t now) {
   }
   if (moving_ && !before(now, move_until_)) halt();
   if (seek_ != Sighting::kNothing && !before(now, seek_until_)) {
+    const bool looking = answer_look_;
     halt();
-    say(Sound::kNo);
+    say(looking ? Sound::kSeeNobody : Sound::kNotFound);
   }
   if (seek_ != Sighting::kNothing && !answer_look_) {
     const float close = seek_ == Sighting::kPerson ? 0.8f : 0.35f;
@@ -178,7 +181,7 @@ Command Brain::tick(uint32_t now) {
       cmd_.mode = Mode::kStand;
       cmd_.forward = cmd_.turn = 0;
     } else if (last_.size >= close) {
-      if (seek_ == Sighting::kBall) { halt(); say(Sound::kHappy); }
+      if (seek_ == Sighting::kBall) { halt(); say(Sound::kFoundBall); }
       else { cmd_.mode = Mode::kStand; cmd_.forward = cmd_.turn = 0; }
     } else {
       cmd_.mode = Mode::kWalk;
@@ -242,11 +245,16 @@ const Chirper::Note* Chirper::table(Sound s, int* n) {
     case Sound::kReady: P(ready);
     case Sound::kListening: P(listening);
     case Sound::kYes: P(yes);
+    case Sound::kNotUnderstood: case Sound::kStandFirst: case Sound::kNoBackward:
+    case Sound::kNotFound: case Sound::kSeeNobody:
     case Sound::kNo: P(no);
+    case Sound::kHello: case Sound::kFish: case Sound::kFeelGood: case Sound::kFoundBall:
+    case Sound::kSeeYou:
     case Sound::kHappy: P(happy);
+    case Sound::kFeelBad: case Sound::kBatteryLow:
     case Sound::kSad: P(sad);
     case Sound::kAlarm: P(alarm);
-    default: *n = 0; return nullptr;
+    default: *n = 0; return nullptr;  // kHoldMe and kHelp follow an alarm anyway
   }
 #undef P
 }

@@ -1,0 +1,18 @@
+# What the penguin says. The number matches enum Sound in shared/include/penguin/brain.h.
+# Record each line as <name>.wav, then run tools/make_voice.py.
+1  ready           I'm up! You can let go.
+3  yes             Okay!
+10 not_understood  Sorry, what was that?
+11 stand_first     Help me stand up first.
+12 no_backward     I can't walk backwards yet.
+13 not_found       I can't find it.
+14 hello           Hello! I'm a little penguin.
+15 fish            I love fish!
+16 feel_good       I feel great!
+17 feel_bad        I don't feel so good.
+18 see_you         Yes, I can see you!
+19 see_nobody      I can't see anyone.
+20 found_ball      I found the ball!
+21 hold_me         Please hold me!
+22 help            Oops! I need some help.
+23 battery_low     My battery is getting low.

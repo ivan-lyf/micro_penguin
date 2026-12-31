@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // The one place for pins, parts and limits. Both chips and the tests use it.
 //
-// PROVISIONAL: every pin here is a guess until the circuit board's schematic is
-// finished. Compare it with the board's pin map before powering anything.
+// The body chip's pins come from the finished schematic. The board has not been made
+// or tested yet, so check them against its pin map before powering anything.
 #pragma once
 #include <cstdint>
 
@@ -24,14 +24,15 @@ struct JointServo {
   float trim;      // rad, added so that joint angle 0 really is straight
   float min, max;  // rad, joint limits
 };
+// Limits are what the body has been checked for. The ankle's is not confirmed yet.
 // `dir` depends on how the body holds each servo, so it is unknown until then.
 constexpr JointServo kJoints[kNumServos] = {
-    {1, +1, 0.f, -35 * kDeg, 35 * kDeg},  // left hip roll
-    {2, +1, 0.f, -45 * kDeg, 45 * kDeg},  // left hip pitch
-    {3, +1, 0.f, -45 * kDeg, 45 * kDeg},  // left ankle pitch
-    {4, +1, 0.f, -35 * kDeg, 35 * kDeg},  // right hip roll
-    {5, +1, 0.f, -45 * kDeg, 45 * kDeg},  // right hip pitch
-    {6, +1, 0.f, -45 * kDeg, 45 * kDeg},  // right ankle pitch
+    {1, +1, 0.f, -20 * kDeg, 20 * kDeg},  // left hip roll
+    {2, +1, 0.f, -30 * kDeg, 30 * kDeg},  // left hip pitch
+    {3, +1, 0.f, -30 * kDeg, 30 * kDeg},  // left ankle pitch
+    {4, +1, 0.f, -20 * kDeg, 20 * kDeg},  // right hip roll
+    {5, +1, 0.f, -30 * kDeg, 30 * kDeg},  // right hip pitch
+    {6, +1, 0.f, -30 * kDeg, 30 * kDeg},  // right ankle pitch
     {7, +1, 0.f, -45 * kDeg, 45 * kDeg},  // head, left positive
     {8, +1, 0.f, 0.f, 60 * kDeg},         // left flipper: 0 hangs down, + lifts forward
     {9, -1, 0.f, 0.f, 60 * kDeg},         // right flipper, the same
@@ -87,16 +88,17 @@ constexpr float kBattWarn = 7.0f;    // volts: warn, and refuse to stand up
 constexpr float kBattRest = 6.6f;    // warn, then switch the motors off
 constexpr float kBattLimp = 6.2f;    // motors off at once
 constexpr float kBattAbsent = 4.0f;  // below this no battery is connected
-constexpr float kBattDivider = 3.0f; // PROVISIONAL: (R1 + R2) / R2
+constexpr float kBattDivider = 5.016f; // 100k over 24.9k
 
 // ---------------------------------------------------------------- pins, body chip
 // XIAO ESP32S3. The comment gives the name printed on the module.
 namespace body {
-constexpr int kBattAdc = 1;       // D0, must be an ADC1 pin (GPIO 1 to 10)
-constexpr int kServoPower = 2;    // D1, high = 6 V on. The board must pull it low
+constexpr int kServoPower = 1;    // D0, high = 6 V on. The board pulls it low
+constexpr int kBattAdc = 2;       // D1, must be an ADC1 pin (GPIO 1 to 10)
 constexpr int kSda = 5, kScl = 6;            // D4, D5
-constexpr int kLinkTx = 43, kLinkRx = 44;    // D6, D7
-constexpr int kServoTx = 9, kServoRx = 8;    // D10, D9
+constexpr int kServoTx = 7, kServoRx = 8;    // D8, D9. One wire on the board
+constexpr int kLinkTx = 43, kLinkRx = 44;    // D6, D7. Also prints the start-up text
+// Free: GPIO 4 and 9. GPIO 3 is wired to the balance sensor's interrupt, not used here.
 constexpr int kImuAddr = 0x68;
 constexpr int kImuHz = 200;
 // Rows give body x, y, z from the sensor's x, y, z. Set from the board's marking.
@@ -108,7 +110,7 @@ constexpr float kImuMount[3][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
 namespace head {
 constexpr int kLinkTx = 43, kLinkRx = 44;                     // D6, D7
 constexpr int kAmpBclk = 2, kAmpLrc = 4, kAmpDin = 5;         // D1, D3, D4
-constexpr int kAmpOn = 1;                                     // D0, low = silent
+// The amplifier goes silent by itself when these clocks stop.
 constexpr int kMicClk = 42, kMicData = 41;
 constexpr int kCamXclk = 10, kCamSda = 40, kCamScl = 39;
 constexpr int kCamD[8] = {15, 17, 18, 16, 14, 12, 11, 48};    // D0..D7
@@ -122,7 +124,8 @@ constexpr int kWalkPhraseMs = 6000;    // one spoken "walk forward"
 constexpr int kTurnPhraseMs = 4000;
 constexpr int kFollowMs = 30000;       // give up following after this
 constexpr int kTargetLostMs = 2000;
-constexpr float kSpeakerVolume = 0.25f;
+constexpr float kSpeakerVolume = 0.25f;  // chirps
+constexpr float kVoiceVolume = 0.6f;     // recorded lines
 constexpr float kCameraFovX = 60 * kDeg;  // approximate, differs between cameras
 
 }  // namespace cfg

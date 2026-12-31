@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Microphone to words, and chirps to speaker.
+// Microphone to words, and recorded lines or chirps to speaker.
 //
 //   microphone -> clean-up (AFE) -> wake word (WakeNet) -> phrase (MultiNet) -> brain
 //
@@ -8,7 +8,6 @@
 #include <atomic>
 #include <cstring>
 
-#include "driver/gpio.h"
 #include "driver/i2s_pdm.h"
 #include "driver/i2s_std.h"
 #include "esp_afe_sr_models.h"
@@ -33,7 +32,7 @@ constexpr int kRate = 16000, kListenMs = 6000;
 i2s_chan_handle_t mic, speaker;
 const esp_afe_sr_iface_t* afe;
 esp_afe_sr_data_t* afe_data;
-std::atomic<uint32_t> deaf_until{0};  // ignore the microphone while we chirp
+std::atomic<uint32_t> deaf_until{0};  // ignore the microphone while we make a sound
 
 void i2s_setup() {
   i2s_chan_config_t mc = I2S_CHANNEL_DEFAULT_CONFIG(I2S_NUM_0, I2S_ROLE_MASTER);
@@ -58,24 +57,31 @@ void i2s_setup() {
   ESP_ERROR_CHECK(i2s_channel_init_std_mode(speaker, &s));
 }
 
+extern const uint8_t voice_start[] asm("_binary_voice_bin_start");
+extern const uint8_t voice_end[] asm("_binary_voice_bin_end");
+
 void speaker_task(void*) {
   Chirper chirper;
+  Voice voice;
+  if (!voice.load(voice_start, voice_end - voice_start)) ESP_LOGW(TAG, "Voice file is damaged. Chirping instead.");
   int16_t mono[160], both[320];
   for (;;) {
     const Sound s = BrainLock()->next_sound();
     if (s == Sound::kNone) { vTaskDelay(pdMS_TO_TICKS(30)); continue; }
-    deaf_until = now_ms() + 3000;
-    chirper.start(s);
+    const bool spoken = voice.start(s);
+    if (!spoken) chirper.start(s);
+    if (!spoken && !chirper.playing()) continue;
+    deaf_until = now_ms() + 1000;
     i2s_channel_enable(speaker);
-    gpio_set_level(gpio_num_t(pin::kAmpOn), 1);
     // A little silence at the end, so the last note leaves the buffers.
-    for (int tail = 0; tail < 12; tail += !chirper.playing()) {
-      chirper.fill(mono, 160, cfg::kSpeakerVolume);
+    for (int tail = 0; tail < 12; tail += !(spoken ? voice.playing() : chirper.playing())) {
+      deaf_until = now_ms() + 1000;
+      if (spoken) voice.fill(mono, 160, cfg::kVoiceVolume);
+      else chirper.fill(mono, 160, cfg::kSpeakerVolume);
       for (int i = 0; i < 160; ++i) both[2 * i] = both[2 * i + 1] = mono[i];
       size_t done;
       i2s_channel_write(speaker, both, sizeof both, &done, 1000);
     }
-    gpio_set_level(gpio_num_t(pin::kAmpOn), 0);
     i2s_channel_disable(speaker);
     deaf_until = now_ms() + 200;  // let the echo in the shell die away
   }
@@ -158,10 +164,6 @@ void listen_task(void* arg) {
 }  // namespace
 
 void audio_start() {
-  // Hold the amplifier off first, or it pops when the chip starts.
-  gpio_reset_pin(gpio_num_t(pin::kAmpOn));
-  gpio_set_direction(gpio_num_t(pin::kAmpOn), GPIO_MODE_OUTPUT);
-  gpio_set_level(gpio_num_t(pin::kAmpOn), 0);
   i2s_setup();
   xTaskCreatePinnedToCore(speaker_task, "speaker", 4096, nullptr, 7, nullptr, 0);
 
