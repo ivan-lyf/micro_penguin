@@ -1,0 +1,6 @@
+# Experiment: stop paying for lifting the feet. What does the penguin do instead of walking?
+# Everything not mentioned here stays as it is in penguin.toml.
+
+[rewards]
+stepping = 0
+foot_lift = 0

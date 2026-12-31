@@ -21,6 +21,7 @@ class Rehearsal:
         self.delay = round(delay * physics_hz)
         self.dt = 1 / cfg["control"]["policy_hz"]
         self.qadr = [self.m.joint(j).qposadr[0] for j in pm.LEG_JOINTS]
+        self.vadr = [self.m.joint(j).dofadr[0] for j in pm.LEG_JOINTS]
         self.act = [self.m.actuator(j).id for j in pm.LEG_JOINTS]
         self.extra = [self.m.actuator(j).id for j in pm.EXTRA_JOINTS]
         self.limits, self.extra_limits = pm.leg_limits(cfg), pm.extra_limits(cfg)
@@ -60,6 +61,14 @@ class Rehearsal:
     def tick(self, speed, turn):
         self.last_action = self.policy(self.observation(speed, turn))
         want = np.clip(self.policy.default_pose + self.policy.action_scale * self.last_action, -self.limits, self.limits)
+        # Keep the feet apart, and the feet clear of the body. See docs/policy-interface.md.
+        lr, lp, la, rr, rp, ra = want
+        crossing = max(0.0, rr - lr - math.radians(1))
+        lr, rr = lr + crossing / 2, rr - crossing / 2
+        tilt = math.radians(30)
+        over_l = lp + la - min(max(lp + la, -tilt), tilt)
+        over_r = rp + ra - min(max(rp + ra, -tilt), tilt)
+        want = np.array([lr, lp, la - over_l, rr, rp, ra - over_r])
         step = self.cfg["control"]["max_target_change"]
         self.target = self.target + np.clip(want - self.target, -step, step)
         if self.move_extras:
@@ -70,7 +79,8 @@ class Rehearsal:
             if k == min(self.delay, self.sub - 1):
                 self.d.ctrl[self.act] = np.round(self.target / self.count) * self.count
             mujoco.mj_step(self.m, self.d)
-        self.torques.append(self.d.actuator_force[self.act].copy())
+        loss = self.cfg["servo"]["stall_torque"] / self.cfg["servo"]["no_load_speed"]
+        self.torques.append(self.d.actuator_force[self.act] - loss * self.d.qvel[self.vadr])
         w, x, y, z = self.d.qpos[3:7]
         yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
         self.yaw_total += (yaw - self._yaw + math.pi) % (2 * math.pi) - math.pi

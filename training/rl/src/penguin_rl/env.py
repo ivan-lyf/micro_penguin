@@ -24,6 +24,8 @@ _LEG_SWAP, _LEG_SIGN = [3, 4, 5, 0, 1, 2], [-1, 1, 1, -1, 1, 1]
 OBS_SWAP = list(range(9)) + [9 + i for i in _LEG_SWAP] + [15 + i for i in _LEG_SWAP] + [21 + i for i in _LEG_SWAP] + [27, 28]
 OBS_SIGN = [-1, 1, -1, 1, -1, 1, 1, -1, 1] + _LEG_SIGN * 3 + [-1, 1]
 
+FEET_MARGIN, FOOT_TILT = math.radians(1), math.radians(30)
+
 
 def mirror_obs(obs):
     out = obs[..., OBS_SWAP] * torch.tensor(OBS_SIGN, dtype=obs.dtype, device=obs.device)
@@ -43,6 +45,29 @@ def rotate_inverse(q, v):
     return v - w * t + torch.cross(xyz, t, dim=1)
 
 
+def close(error, tolerance):
+    """1 when spot on, about a third when off by the tolerance. Every bit closer pays a bit more."""
+    return torch.exp(-error.abs() / tolerance)
+
+
+def keep_clear(target):
+    """Two rules that stop the penguin hitting itself. Same order and signs as the firmware.
+
+    The feet are 2 mm apart: right hip roll minus left hip roll may be at most 1 degree.
+    The foot must miss the body's lower edge: hip pitch plus ankle stays within 30 degrees.
+    Crossing feet are corrected half on each side, which keeps the lean both legs share.
+    Foot tilt is corrected at the ankle only, which keeps the stride.
+    """
+    t = target.clone()
+    push = (t[:, 3] - t[:, 0] - FEET_MARGIN).clamp(min=0) / 2
+    t[:, 0] += push
+    t[:, 3] -= push
+    for hip, ankle in ((1, 2), (4, 5)):
+        total = t[:, hip] + t[:, ankle]
+        t[:, ankle] -= total - total.clamp(-FOOT_TILT, FOOT_TILT)
+    return t
+
+
 class PenguinEnv:
     def __init__(self, cfg, engine, seed: int = 0, noise: bool = True, commands=None, pushes: bool = True):
         self.cfg, self.engine, self.noise, self.fixed_commands, self.pushes = cfg, engine, noise, commands, pushes
@@ -56,18 +81,20 @@ class PenguinEnv:
         self.default = T(np.radians(c["default_pose"] * 2))
         self.limits, self.extra_limits = T(pm.leg_limits(cfg)), T(pm.extra_limits(cfg))
         self.count = math.radians(cfg["servo"]["step"])
+        self.motor_loss = cfg["servo"]["stall_torque"] / cfg["servo"]["no_load_speed"]
         self.stand_height = pm.hip_height(cfg)
         self.weights = cfg["rewards"]
         n, z = self.n, lambda *s: torch.zeros(*s, device=self.dev)
         self.action, self.last_action, self.target, self.last_target = z(n, 6), z(n, 6), z(n, 6), z(n, 6)
         self.command, self.walk, self.phase = z(n, 2), z(n), z(n)
         self.average = z(n, 3)          # forward speed, sideways speed and turn rate, smoothed over a waddle
-        self.reported, self.joint_speed = z(n, 6), z(n, 6)
+        self.reported, self.joint_speed, self.effort = z(n, 6), z(n, 6), z(n, 6)
         self.age, self.extra_goal, self.extra_now = z(n), z(n, 3), z(n, 3)
         self.delay = torch.zeros(n, dtype=torch.long, device=self.dev)
         self.gyro_bias, self.zero_error, self.imu_tilt = z(n, 3), z(n, 6), z(n, 3)
         self.episode_steps = round(20 / self.dt)
         self.totals = {}
+        self.strictness = 1.0  # training raises this from 0.2 to 1
         self.reset(torch.ones(n, dtype=torch.bool, device=self.dev))
         self.age = self.uniform((n,), 0, self.episode_steps).floor()  # so that they don't all restart together
         self.engine.step(self.motor_targets())
@@ -100,7 +127,7 @@ class PenguinEnv:
         # Joint order inside the simulator follows the body tree: torso, head, flippers, legs.
         q[:, 10:16] = legs
         e.qpos[mask], e.qvel[mask] = q, v
-        for x in (self.action, self.last_action, self.joint_speed, self.average, self.extra_goal, self.extra_now):
+        for x in (self.action, self.last_action, self.joint_speed, self.effort, self.average, self.extra_goal, self.extra_now):
             x[mask] = 0
         self.age[mask] = 0
         self.phase[mask] = 0
@@ -140,7 +167,7 @@ class PenguinEnv:
     def step(self, raw_action):
         cfg, e = self.cfg, self.engine
         self.last_action, self.action = self.action, raw_action.clamp(-1, 1)
-        want = (self.default + self.scale * self.action).clamp(-self.limits, self.limits)
+        want = keep_clear((self.default + self.scale * self.action).clamp(-self.limits, self.limits))
         change = cfg["control"]["max_target_change"]
         self.last_target = self.target
         self.target = self.last_target + (want - self.last_target).clamp(-change, change)
@@ -180,7 +207,10 @@ class PenguinEnv:
         self.contact = (s[:, 3:5] > 0).float()
         self.sole_height = torch.stack([s[:, 7], s[:, 13]], 1)
         self.sole_speed = torch.stack([s[:, 8:10].norm(dim=1), s[:, 14:16].norm(dim=1)], 1)
-        self.torque = torch.nan_to_num(s[:, 17:23])
+        # Motor current follows drive minus the loss from spinning, so this is what heats the servo.
+        # It is smoothed over about 0.2 s: brief twitches barely warm it, leaning on it does.
+        effort = torch.nan_to_num(s[:, 17:23]) - self.motor_loss * v[:, 9:15].clamp(-30, 30)
+        self.effort += (effort - self.effort) * (self.dt / 0.2)
         down = torch.tensor([0.0, 0.0, -1.0], device=self.dev).expand(self.n, 3)
         self.gravity_true = rotate_inverse(q[:, 3:7], down)
         # Speed in the direction the penguin is facing, ignoring tilt.
@@ -237,10 +267,11 @@ class PenguinEnv:
         lift = torch.stack([s, -s], 1).clamp(min=0) * walk[:, None]
         should_be_down = torch.where(lift > 0.35, -1.0, torch.where(lift > 0, 0.0, 1.0))
         servo = self.cfg["servo"]
-        load = (self.torque / servo["rated_torque"]) ** 2
+        load = (self.effort / servo["rated_torque"]) ** 2
         terms = {
-            "track_speed": torch.exp(-((self.average[:, 0] - self.command[:, 0]) / 0.025) ** 2),
-            "track_turn": torch.exp(-((self.average[:, 2] - self.command[:, 1]) / 0.30) ** 2),
+            "track_speed": close(self.average[:, 0] - self.command[:, 0], 0.03),
+            "track_turn": close(self.average[:, 2] - self.command[:, 1], 0.25),
+            "waddle_hint": walk * torch.exp(-(self.joints[:, [0, 3]] - 0.2 * s[:, None]).square().sum(1) / 0.15**2),
             "stepping": (should_be_down * (2 * self.contact - 1)).sum(1) / 2,
             "foot_lift": (lift * (self.sole_height / 0.008).clamp(0, 1)).sum(1),
             "alive": torch.ones(self.n, device=self.dev),
@@ -248,14 +279,15 @@ class PenguinEnv:
             "tilt": self.gravity_true[:, :2].square().sum(1),
             "body_wobble": self.gyro[:, :2].square().sum(1),
             "action_change": (self.action - self.last_action).square().sum(1),
-            "servo_heat": load.mean(1),
+            "servo_heat": load.sum(1),
             "joint_speed": torch.nan_to_num(self.engine.qvel[:, 9:15]).clamp(-30, 30).square().sum(1),
             "foot_slip": (self.contact * self.sole_speed.clamp(max=1) / 0.1).sum(1) * walk,
-            "stand_still": stand * ((self.joints - self.default).abs().sum(1) + self.joint_speed.abs().mean(1) * 0.2),
+            "stand_still": stand * ((self.joints - self.default).abs().sum(1) + (self.target - self.default).abs().sum(1) + self.joint_speed.abs().mean(1) * 0.2),
         }
         total = torch.zeros(self.n, device=self.dev)
         for name, value in terms.items():
-            points = self.weights[name] * value.clamp(max=50) * self.dt
+            weight = self.weights[name] * (self.strictness if self.weights[name] < 0 else 1)
+            points = weight * value.clamp(max=50) * self.dt
             self.totals[name] = points.mean()
             total += points
         self.totals["fall"] = self.weights["fall"] * fell.float().mean()

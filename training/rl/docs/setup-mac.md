@@ -1,6 +1,6 @@
 # Train on a Mac
 
-This is the first path to try. It uses the Mac's processor and needs an Apple chip (M1 or newer).
+This is the first path to try. It uses the Mac's processor and needs an Apple chip (M1 or newer) with macOS 14 or newer.
 
 **1. Install uv.** It fetches Python and everything else. Open Terminal and paste:
 

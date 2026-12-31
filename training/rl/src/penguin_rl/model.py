@@ -33,6 +33,7 @@ def build_xml(cfg) -> str:
     if torso_mass <= 0:
         raise ValueError("The parts in [body] already weigh more than total_mass")
     leg, rx, ry, rz = b["leg_length"], *b["torso_radii"]
+    bx, by, bz = b["torso_mass_size"]
     half_h = 0.010
     blue, red, white = "0.55 0.78 0.95 1", "0.88 0.22 0.20 1", "1 1 1 1"
 
@@ -57,7 +58,7 @@ def build_xml(cfg) -> str:
     flippers = ""
     for side, sign in (("left", 1), ("right", -1)):
         flippers += f"""
-      <body name="{side}_flipper" pos="0 {sign * ry * 0.95} {b['torso_height'] + rz * 0.35}">
+      <body name="{side}_flipper" pos="0 {sign * ry * 0.95} {b['torso_height'] + rz * 0.3}">
         <joint name="{side}_flipper" class="servo" axis="0 1 0" range="{-j['flipper_limit']} {j['flipper_limit']}"/>
         <geom type="ellipsoid" pos="0 {sign * .006} {-b['flipper_length'] / 2}" size=".012 .004 {b['flipper_length'] / 2}" mass="{b['flipper_mass']}" rgba="{blue}"/>
       </body>"""
@@ -90,14 +91,16 @@ def build_xml(cfg) -> str:
     <body name="torso" pos="0 0 {hip_height(cfg)}">
       <freejoint name="root"/>
       <site name="imu"/>
-      <geom name="torso" type="ellipsoid" pos="0 0 {b['torso_height']}" size="{rx} {ry} {rz}" mass="{torso_mass}" rgba="{blue}"/>
-      <geom type="ellipsoid" pos=".006 0 {b['torso_height'] - .004}" size="{rx * .92} {ry * .72} {rz * .82}" mass="0" rgba="{white}"/>
-      <body name="head" pos="0 0 {hz - hr * .5}">
+      <geom name="torso_weight" type="box" pos="0 0 {b['torso_mass_height']}" size="{bx / 2} {by / 2} {bz / 2}" mass="{torso_mass}" rgba="0 0 0 0"/>
+      <geom name="torso" type="ellipsoid" pos="0 0 {b['torso_height']}" size="{rx} {ry} {rz}" mass="0" rgba="{blue}"/>
+      <geom type="ellipsoid" pos=".006 0 {b['torso_height']}" size="{rx * .95} {ry * .75} {rz * .85}" mass="0" rgba="{white}"/>
+      <body name="head" pos="0 0 {hz - hr * .6}">
         <joint name="head_yaw" class="servo" axis="0 0 1" range="{-j['head_yaw_limit']} {j['head_yaw_limit']}"/>
-        <geom name="head" type="sphere" pos=".005 0 {hr * .5}" size="{hr}" mass="{b['head_mass']}" rgba="{blue}"/>
-        <geom type="ellipsoid" pos=".040 0 {hr * .4}" size=".010 .009 .005" mass="0" rgba="{red}"/>
-        <geom type="sphere" pos=".034 .013 {hr * .8}" size=".0045" mass="0" rgba=".05 .05 .05 1"/>
-        <geom type="sphere" pos=".034 -.013 {hr * .8}" size=".0045" mass="0" rgba=".05 .05 .05 1"/>
+        <geom name="head" type="ellipsoid" pos="0 0 {hr * .6}" size="{hr} {hr * 1.08} {hr * .95}" mass="{b['head_mass']}" rgba="{blue}"/>
+        <geom type="ellipsoid" pos="{hr * .14} 0 {hr * .55}" size="{hr * .9} {hr * .75} {hr * .7}" mass="0" rgba="{white}"/>
+        <geom type="ellipsoid" pos="{hr * 1.05} 0 {hr * .4}" size=".014 .013 .007" mass="0" rgba="1 .62 .2 1"/>
+        <geom type="sphere" pos="{hr * .95} {hr * .33} {hr * .75}" size=".007" mass="0" rgba=".05 .05 .05 1"/>
+        <geom type="sphere" pos="{hr * .95} {-hr * .33} {hr * .75}" size=".007" mass="0" rgba=".05 .05 .05 1"/>
       </body>{flippers}{legs}
     </body>
   </worldbody>

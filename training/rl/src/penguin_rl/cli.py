@@ -1,6 +1,5 @@
 """Commands: penguin benchmark | train | export | test | video"""
 import argparse
-import copy
 import datetime
 import os
 import platform
@@ -21,7 +20,7 @@ from .ppo import Actor, Trainer
 RUNS = Path(__file__).resolve().parents[2] / "runs"
 # What `penguin test` asks for: (name, forward m/s, turn rad/s)
 TESTS = [("stand still", 0, 0), ("walk forward", 0.08, 0), ("walk slowly", 0.04, 0), ("walk backward", -0.04, 0),
-         ("turn left", 0, 0.6), ("turn right", 0, -0.6), ("curve left", 0.06, 0.3)]
+         ("turn left", 0, 0.5), ("turn right", 0, -0.5), ("curve left", 0.06, 0.3)]
 
 
 def pick_device(name):
@@ -44,7 +43,7 @@ def make_trainer(cfg, args, out=None):
 
 
 def train(args):
-    cfg = config.load(args.config)
+    cfg = config.load(args.experiment)
     out = RUNS / (args.name or datetime.datetime.now().strftime("%Y-%m-%d_%H-%M"))
     resume = out / "latest.pt"
     if resume.exists() and not args.resume:
@@ -67,7 +66,7 @@ def train(args):
 
 
 def benchmark(args):
-    cfg = config.load(args.config)
+    cfg = config.load()
     trainer = make_trainer(cfg, args)
     batch, _ = trainer.collect()  # warm up
     trainer.learn(batch)
@@ -107,11 +106,11 @@ def export_file(checkpoint, path):
 
 
 def test(args):
-    cfg, policy = config.load(args.config), Policy.load(args.policy)
+    cfg, policy = config.load(), Policy.load(args.policy)
     rated = cfg["servo"]["rated_torque"]
     print(f"{args.trials} different penguins per test, {args.seconds:.0f} s each, physics and code separate from training\n")
     print("request         stayed up   asked            did              hip load vs rating")
-    ok = True
+    problems = []
     for name, speed, turn in TESTS:
         models = pm.random_models(cfg, args.trials, np.random.default_rng(1234))
         up, moved, turned, load = 0, [], [], []
@@ -131,34 +130,50 @@ def test(args):
                 load.append(np.sqrt(np.square(np.array(sim.torques)[:, [0, 1, 3, 4]]).mean(0)).max() / rated)
         did = f"{np.mean(moved) * 100:+5.1f} cm/s {np.degrees(np.mean(turned)):+4.0f} deg/s   {np.mean(load):.1f}x" if moved else "fell every time"
         print(f"{name:15s} {up:3d} of {args.trials:<3d}  {speed * 100:+5.1f} cm/s {np.degrees(turn):+4.0f} deg/s   {did}")
-        ok &= up >= 0.9 * args.trials
-    print("\nReady to try on a robot that is held up by hand." if ok else "\nNot reliable yet. Train longer or look at the rewards.")
+        if up < 0.9 * args.trials:
+            problems.append(f"{name}: falls too often")
+        elif speed and np.mean(moved) / speed < 0.6 or turn and np.mean(turned) / turn < 0.6:
+            problems.append(f"{name}: does less than 60% of what was asked")
+        elif np.mean(load) > 1.5:
+            problems.append(f"{name}: strains the hip servos")
+    print("\nPassed every check in simulation." if not problems else "\nNot good enough yet:\n  " + "\n  ".join(problems))
 
 
 def video(args):
+    """Films one policy, or several side by side doing the same routine."""
     import imageio
     import mujoco
-    cfg, policy = config.load(args.config), Policy.load(args.policy)
-    sim = Rehearsal(cfg, policy, seed=1)
-    script = [("stand", 2, 0, 0), ("walk", 6, .08, 0), ("turn left", 4, 0, .6), ("turn right", 4, 0, -.6), ("curve", 5, .06, .3), ("stand", 2, 0, 0)]
-    out = Path(args.out or Path(args.policy).with_suffix(".mp4"))
+    cfg, files = config.load(), [Path(x) for x in args.policy]
+    sims = [Rehearsal(cfg, Policy.load(x), seed=1) for x in files]
+    script = [("stand", 2, 0, 0), ("walk", 6, .08, 0), ("turn left", 4, 0, .5), ("turn right", 4, 0, -.5), ("curve", 5, .06, .3), ("stand", 2, 0, 0)]
+    out = Path(args.out or (files[0].with_suffix(".mp4") if len(sims) == 1 else RUNS / "compare.mp4"))
+    width = 640 if len(sims) == 1 else 480
+    renderers = [mujoco.Renderer(s.m, 480, width) for s in sims]
     cam = mujoco.MjvCamera()
     cam.distance, cam.elevation, cam.azimuth = 0.65, -14, 145
-    with mujoco.Renderer(sim.m, 480, 640) as renderer, imageio.get_writer(out, fps=25) as film:
+    print("Left to right: " + ", ".join(x.parent.name for x in files))
+    with imageio.get_writer(out, fps=25, macro_block_size=8) as film:
         for name, seconds, speed, turn in script:
-            for k in range(round(seconds / sim.dt)):
-                sim.tick(speed, turn)
+            start = [s.d.qpos[:2].copy() for s in sims]
+            for k in range(round(seconds / sims[0].dt)):
+                for s in sims:
+                    if not s.fell:  # a fallen penguin stays frozen in the picture
+                        s.tick(speed, turn)
                 if k % 2 == 0:
-                    cam.lookat[:] = [sim.d.qpos[0], sim.d.qpos[1], 0.09]
-                    renderer.update_scene(sim.d, cam)
-                    film.append_data(renderer.render())
-            print(f"{name}: {'fell' if sim.fell else 'fine'}")
+                    frames = []
+                    for s, r in zip(sims, renderers):
+                        cam.lookat[:] = [s.d.qpos[0], s.d.qpos[1], 0.09]
+                        r.update_scene(s.d, cam)
+                        frames.append(r.render())
+                    film.append_data(np.hstack(frames))
+            print(f"{name:10s} " + "   ".join("fell" if s.fell else f"moved {np.linalg.norm(s.d.qpos[:2] - p) * 100:4.1f} cm" for s, p in zip(sims, start)))
+    for r in renderers:
+        r.close()
     print(f"Wrote {out}")
 
 
 def main():
     p = argparse.ArgumentParser(prog="penguin", description="Teach the simulated penguin to walk.")
-    p.add_argument("--config", help="another penguin.toml")
     sub = p.add_subparsers(required=True, metavar="command")
     for name, func, text in (("benchmark", benchmark, "time this computer for about a minute"), ("train", train, "learn to walk")):
         s = sub.add_parser(name, help=text)
@@ -169,6 +184,7 @@ def main():
         if name == "benchmark":
             s.add_argument("--seconds", type=float, default=60)
         else:
+            s.add_argument("--experiment", help="use the changes in experiments/<this>.toml")
             s.add_argument("--name", help="folder name under runs/")
             s.add_argument("--steps", type=float, help="ticks to train for, for example 2e6 for a quick try")
             s.add_argument("--resume", action="store_true")
@@ -181,8 +197,8 @@ def main():
     s.add_argument("--trials", type=int, default=20)
     s.add_argument("--seconds", type=float, default=15)
     s.set_defaults(func=test)
-    s = sub.add_parser("video", help="film policy.bin")
-    s.add_argument("policy")
+    s = sub.add_parser("video", help="film policy.bin, or several side by side")
+    s.add_argument("policy", nargs="+")
     s.add_argument("--out")
     s.set_defaults(func=video)
     args = p.parse_args()

@@ -41,10 +41,11 @@ This is where you do most of the steering. The weights are in `[rewards]` in [pe
 | --- | --- |
 | `track_speed`, `track_turn` | Do what was asked |
 | `stepping` | Lift the feet in turn. Without it, the penguin shuffles |
+| `waddle_hint` | Rock from side to side with the clock. A hint, so it finds stepping sooner |
 | `servo_heat` (penalty) | Don't strain motors that overheat |
 | `action_change` (penalty) | Don't twitch |
 
-RL gives you exactly what you score, not what you meant. In an early run here, the penguins found that standing almost still, with their legs pressed hard against each other, earned decent points for "speed". The fix was to be stricter about speed, pay more for stepping and charge more for effort.
+RL gives you exactly what you score, not what you meant. In an early run here, the penguins found that standing almost still, with their legs pressed hard against each other, earned decent points for "speed". Later, charging too much for effort from the start made them afraid to try anything. The fix was to be stricter about speed, pay more for stepping, and let the penalties grow slowly during training (`gentle_start`).
 
 *Code: `reward()` in env.py*
 

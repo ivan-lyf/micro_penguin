@@ -7,7 +7,7 @@ import torch
 from penguin_rl import config, engines
 from penguin_rl import model as pm
 from penguin_rl.deploy import Rehearsal
-from penguin_rl.env import ACT_DIM, OBS_DIM, PenguinEnv, mirror_act, mirror_obs
+from penguin_rl.env import ACT_DIM, OBS_DIM, PenguinEnv, keep_clear, mirror_act, mirror_obs
 from penguin_rl.policy_file import Policy
 
 
@@ -138,3 +138,19 @@ def test_task_runs_and_restarts(cfg):
         assert torch.isfinite(env.obs()).all() and torch.isfinite(env.critic_obs()).all() and torch.isfinite(reward).all()
         fell += int(info["fell"].sum())
     assert fell > 0
+
+
+def test_clearance_rules():
+    """The worked examples in docs/policy-interface.md, then random targets with the speed limit."""
+    before = torch.tensor([[5., 0, -3, 5, 0, -3], [-10, 0, 0, 10, 0, 0], [0, 25, 20, 0, -30, -10]])
+    after = torch.tensor([[5., 0, -3, 5, 0, -3], [-0.5, 0, 0, 0.5, 0, 0], [0, 25, 5, 0, -30, 0]])
+    assert torch.allclose(torch.rad2deg(keep_clear(torch.deg2rad(before))), after, atol=1e-3)
+    limits = torch.deg2rad(torch.tensor([20., 30, 30, 20, 30, 30]))
+    target = torch.zeros(5000, 6)
+    for _ in range(30):
+        want = keep_clear((torch.rand(5000, 6) * 2 - 1) * limits)
+        target = target + (want - target).clamp(-0.2, 0.2)
+        assert (target.abs() <= limits + 1e-5).all()
+        assert (target[:, 3] - target[:, 0] <= torch.deg2rad(torch.tensor(1.0)) + 1e-5).all()
+        for a, b in ((1, 2), (4, 5)):
+            assert ((target[:, a] + target[:, b]).abs() <= limits[1] + 1e-5).all()

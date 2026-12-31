@@ -2,29 +2,31 @@
 # Lengths are metres, weights kilograms, angles degrees, torque newton metres.
 # If a part gets heavier or a leg gets longer, change it here and train again.
 
-[body]
-total_mass = 0.42        # everything, battery included
+[body]                   # from mechanical/cad/fit.json, second draft of the buildable body
+total_mass = 0.415       # everything, battery included. Same as the draft
 hip_spacing = 0.044      # left hip to right hip
 leg_length = 0.045       # hip axis to ankle axis
-ankle_height = 0.018     # ankle axis to the floor
+ankle_height = 0.0185    # ankle axis to the floor
 foot_length = 0.072
 foot_width = 0.042
 foot_forward = 0.006     # how far the foot's centre sits in front of the ankle
-hip_mass = 0.014         # each side: moving hip bracket
-shank_mass = 0.018       # each side: lower leg with the ankle servo
-foot_mass = 0.016        # each side
-torso_height = 0.052     # hip axis up to the torso's centre
-torso_radii = [0.045, 0.050, 0.062]
-head_height = 0.110      # hip axis up to the head's centre
-head_radius = 0.034
-head_mass = 0.050        # estimate until the head is designed
-flipper_mass = 0.006     # each side, estimate
-flipper_length = 0.045
+hip_mass = 0.006         # each side: moving hip bracket
+shank_mass = 0.040       # each side: lower leg with the hip pitch and ankle servos
+foot_mass = 0.0125       # each side
+torso_mass_height = 0.025  # hip axis up to the torso's balance point: battery and board sit low
+torso_mass_size = [0.060, 0.080, 0.050]  # the box its weight is spread over
+torso_height = 0.036     # shape for pictures only: centre above the hip axis, and radii
+torso_radii = [0.058, 0.060, 0.050]
+head_mass = 0.056
+head_height = 0.092      # hip axis up to the head's balance point
+head_radius = 0.053      # shape for pictures only
+flipper_mass = 0.005     # each side
+flipper_length = 0.055
 
-[joints]                 # how far each leg joint may move from straight
-hip_roll_limit = 35
-hip_pitch_limit = 45
-ankle_limit = 45
+[joints]                 # how far each leg joint may move from straight. The firmware uses the same limits
+hip_roll_limit = 20
+hip_pitch_limit = 30
+ankle_limit = 30
 # The policy does not control these. In training they wave about at random,
 # so the legs learn to keep balance whatever the head and flippers are doing.
 head_yaw_limit = 45
@@ -49,7 +51,7 @@ gait_hz = 1.6            # full left-right waddles per second. 1.6 is what the f
 
 [commands]               # what the penguin is asked to do in training
 speed = [-0.05, 0.10]    # m/s, backwards to forwards
-turn = [-0.8, 0.8]       # rad/s, right to left
+turn = [-0.6, 0.6]       # rad/s, right to left
 stand_fraction = 0.15
 turn_only_fraction = 0.25
 seconds_per_command = 4.0
@@ -73,22 +75,24 @@ push_speed = 0.12        # m/s sideways shove
 push_every = 5.0         # seconds
 
 [rewards]                # points per second. Negative numbers are penalties
-track_speed = 3.0
-track_turn = 2.0
+track_speed = 5.0
+track_turn = 4.0
+waddle_hint = 1.5        # rock from side to side with the clock, so it discovers stepping sooner
 stepping = 2.0           # feet on and off the floor in time with the gait clock
-foot_lift = 1.0
+foot_lift = 2.0
 alive = 0.5
 sideways = -1.0
 tilt = -4.0
 body_wobble = -0.02
-action_change = -0.15
-servo_heat = -0.40    # effort squared, compared with the rated torque
+action_change = -2.0
+servo_heat = -0.20       # sustained effort squared, compared with the rated torque, summed over servos
 joint_speed = -0.003
 foot_slip = -0.5
-stand_still = -1.5
+stand_still = -1.5       # also charges for pushing the legs against each other while standing
 fall = -5.0              # once, when it falls
 
 [ppo]
+gentle_start = 6_000_000 # penalties grow to full size over this many ticks, so it dares to explore first
 robots_cpu = 1024
 robots_gpu = 4096        # fits an 8 GB card; halve it if you see "out of memory"
 steps_per_update = 24
@@ -102,5 +106,5 @@ target_kl = 0.01
 gamma = 0.98
 lam = 0.95
 clip = 0.2
-entropy = 0.005
+entropy = 0.01
 start_noise = 0.6

@@ -10,6 +10,7 @@ import json
 import time
 from pathlib import Path
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -37,8 +38,12 @@ class Actor(nn.Module):
     def forward(self, obs):
         return self.net((obs / self.obs_std).clamp(-5, 5))
 
+    def noise(self):
+        """How much it experiments while training. Never below 0.12, or it would stop discovering. The robot uses none."""
+        return self.log_std.clamp(np.log(0.12), 0).exp()
+
     def distribution(self, obs):
-        return torch.distributions.Normal(self(obs), self.log_std.clamp(-3, 0).exp())
+        return torch.distributions.Normal(self(obs), self.noise())
 
 
 class Trainer:
@@ -57,6 +62,7 @@ class Trainer:
         env, T, gamma, lam = self.env, self.p["steps_per_update"], self.p["gamma"], self.p["lam"]
         keep = {k: [] for k in ("obs", "critic_obs", "act", "logp", "mean", "value", "reward", "done")}
         falls, points = 0.0, {}
+        env.strictness = min(1.0, 0.2 + 0.8 * self.steps / self.p["gentle_start"])
         for _ in range(T):
             obs, cobs = env.obs(), env.critic_obs()
             dist = self.actor.distribution(obs)
@@ -91,7 +97,7 @@ class Trainer:
     def learn(self, b):
         p, total = self.p, len(b["obs"])
         adv = (b["adv"] - b["adv"].mean()) / (b["adv"].std() + 1e-8)
-        old_std = self.actor.log_std.clamp(-3, 0).exp().detach().clone()
+        old_std = self.actor.noise().detach().clone()
         kls = []
         for _ in range(p["epochs"]):
             for idx in torch.randperm(total, device=self.dev).chunk(p["minibatches"]):
@@ -134,7 +140,7 @@ class Trainer:
                 rate = (self.steps - first) / (time.time() - start)
                 left = (total_steps - self.steps) / rate / 60
                 row = {"update": self.updates, "steps": self.steps, "points_per_second": sum(v for k, v in points.items() if k != "seconds_between_falls"),
-                       "steps_per_second": rate, "kl": kl, "noise": self.actor.log_std.exp().mean().item(), **points}
+                       "steps_per_second": rate, "kl": kl, "noise": self.actor.noise().mean().item(), **points}
                 print(f"{self.steps / 1e6:6.1f}M ticks | points {row['points_per_second']:6.2f} | speed {points['track_speed'] / self.cfg['rewards']['track_speed']:4.0%}"
                       f" | turn {points['track_turn'] / self.cfg['rewards']['track_turn']:4.0%} | steps {points['stepping'] / self.cfg['rewards']['stepping']:4.0%}"
                       f" | {points['seconds_between_falls']:6.1f} s between falls | {left:4.0f} min left", flush=True)

@@ -28,8 +28,18 @@ The gait clock moves on by `gait_hz` × 0.02 each walking tick, after the inputs
 
 1. Clip each to between -1 and 1. This is the "previous output" for the next tick.
 2. Target angle = default pose + action scale × output.
-3. Clamp to the joint limits.
-4. Move at most 0.20 rad from the last target sent.
+3. Clamp each joint: hip roll ±20°, hip pitch ±30°, ankle ±30°.
+4. Keep the feet apart. If right hip roll − left hip roll is more than 1°, take the excess, add half to the left and subtract half from the right.
+5. Keep each foot clear of the body. If hip pitch + ankle is outside ±30°, move only the ankle until the sum is back at the limit.
+6. Move each joint at most 0.20 rad from the last target sent.
+
+The order matters. Steps 4 and 5 can't push a joint past its limit from step 3, and step 6 can't break the rules as long as the last target obeyed them.
+
+| Step 3 gives (degrees, joint order) | Step 5 gives | Why |
+| --- | --- | --- |
+| 5, 0, -3, 5, 0, -3 | 5, 0, -3, 5, 0, -3 | Leaning both legs the same way is fine |
+| -10, 0, 0, 10, 0, 0 | -0.5, 0, 0, 0.5, 0, 0 | Both feet inward: 19° too much, shared |
+| 0, 25, 20, 0, -30, -10 | 0, 25, 5, 0, -30, 0 | 15° over on the left, 10° under on the right |
 
 The head and flippers are not controlled by the policy. In training they wave about at random.
 
