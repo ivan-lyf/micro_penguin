@@ -82,12 +82,30 @@ The ranges are in `[randomize]` in penguin.toml. Too narrow, and it fails on the
 3. **Hold it up.** First run with the feet off the ground, then on the floor with a hand ready.
 4. **Adjust.** If it does something the simulation didn't, find out what was wrong in the simulation, fix that, and train again.
 
-## Try it yourself
+## Your first experiment
 
-Start with short runs, `--steps 5e6`, and change one thing at a time:
+What happens if you stop paying for lifting the feet? Guess first, then find out. You need a normal run called `first` ([Mac guide](setup-mac.md)). Then:
 
-- Set `stepping = 0`. What does it do instead of walking?
-- Set `servo_heat = 0`. Watch the hip load in `penguin test`.
-- Make `floor_grip` go down to 0.2. Does it walk differently?
+```sh
+caffeinate -i uv run penguin train --experiment no-stepping --name no-stepping --steps 12e6
+uv run penguin test runs/no-stepping/policy.bin
+uv run penguin video runs/first/policy.bin runs/no-stepping/policy.bin
+open runs/compare.mp4
+```
 
-The word list for further reading: agent (the penguin), environment (the simulated world), episode (one attempt, up to 20 seconds), rollout (a batch of recorded experience).
+The first command takes about a fifth as long as a full run. In the video, the normal penguin is on the left.
+
+<details>
+<summary>What happened when we tried it</summary>
+
+It still walked and turned, and it did what it was asked at least as well. But it skimmed over the floor. Turning on the spot, its feet rose about 1 mm, against 3 to 4 mm with the foot rewards.
+
+On the simulator's perfectly flat floor, skimming costs nothing, so the penguin never learns that it is a bad idea. On a real floor, a rug edge would trip it. That is why we pay for lifting the feet: the reward has to say what the simulation can't show.
+
+</details>
+
+An experiment is a small file in [experiments/](../experiments/) that lists only what changes. Copy one, rename it, and change one thing at a time. Two more ideas: set `servo_heat = 0` and watch the hip load in `penguin test`, or set `floor_grip = [0.2, 1.1]` under `[randomize]`.
+
+## Words you will meet elsewhere
+
+Agent (the penguin), environment (the simulated world), episode (one attempt, up to 20 seconds), rollout (a batch of recorded experience).

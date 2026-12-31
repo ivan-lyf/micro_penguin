@@ -18,7 +18,7 @@ The penguin is an original character. The idea of a small, affordable walking ro
 | Circuit board | Drawn and passes the software checks. Never built, not ready to order |
 | Printable body | Second draft: real motor sizes and screw holes are in, not ready to print |
 | Software on the robot | First version written and tested in simulation. Not yet run on a real chip |
-| Learning to walk | Being set up |
+| Learning to walk | Works in simulation, not yet on a real penguin |
 
 ## How it works
 

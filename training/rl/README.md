@@ -25,11 +25,24 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 | [src/penguin_rl/ppo.py](src/penguin_rl/ppo.py) | The learning method |
 | [src/penguin_rl/engines.py](src/penguin_rl/engines.py) | Runs the physics on a processor or an NVIDIA card |
 | [src/penguin_rl/deploy.py](src/penguin_rl/deploy.py) | Rehearses the finished file the way the firmware will run it |
+| [experiments/](experiments/) | Small changes to try, such as rewards switched off |
 | [docs/policy-interface.md](docs/policy-interface.md) | The agreement with the firmware |
 
 ## Where this stands
 
-The training runs, and the first rewards are still being tuned. No real robot has used it yet.
+It works in simulation. No real robot has used it yet. This is [policies/walk-v1.bin](policies/walk-v1.bin), from one full run of 60 million ticks, tested on 20 new penguins of different weight, grip and motor strength:
+
+| Asked for | Stayed up for 15 s | What it did |
+| --- | --- | --- |
+| Stand still | 20 of 20 | Stood still |
+| Forward, 8 cm/s | 20 of 20 | 8.9 cm/s |
+| Forward, 4 cm/s | 20 of 20 | 3.6 cm/s |
+| Backward, 4 cm/s | 20 of 20 | 2.0 cm/s, its weakest move |
+| Turn left or right, 29 degrees a second | 40 of 40 | 21 to 23 degrees a second |
+
+The feet lift about 1 cm. Hip effort is 0.6 to 1.4 times what the servos can sustain, highest while standing in this run, so watch their temperature on the real robot.
+
+What the simulation leaves out: play in the servo gears, uneven floors, and how the real servo behaves. Its stiffness and friction are guesses until one is measured.
 
 ## Credit
 

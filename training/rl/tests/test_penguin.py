@@ -154,3 +154,12 @@ def test_clearance_rules():
         assert (target[:, 3] - target[:, 0] <= torch.deg2rad(torch.tensor(1.0)) + 1e-5).all()
         for a, b in ((1, 2), (4, 5)):
             assert ((target[:, a] + target[:, b]).abs() <= limits[1] + 1e-5).all()
+
+
+def test_saved_walk_still_works(cfg):
+    """The policy in the repository walks forward for 5 seconds with the current settings."""
+    path = config.ROOT / "policies" / "walk-v1.bin"
+    sim = Rehearsal(cfg, Policy.load(path), seed=1)
+    for _ in range(250):
+        assert sim.tick(0.08, 0), "fell over"
+    assert sim.d.qpos[0] > 0.2

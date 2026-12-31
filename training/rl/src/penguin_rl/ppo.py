@@ -141,8 +141,9 @@ class Trainer:
                 left = (total_steps - self.steps) / rate / 60
                 row = {"update": self.updates, "steps": self.steps, "points_per_second": sum(v for k, v in points.items() if k != "seconds_between_falls"),
                        "steps_per_second": rate, "kl": kl, "noise": self.actor.noise().mean().item(), **points}
-                print(f"{self.steps / 1e6:6.1f}M ticks | points {row['points_per_second']:6.2f} | speed {points['track_speed'] / self.cfg['rewards']['track_speed']:4.0%}"
-                      f" | turn {points['track_turn'] / self.cfg['rewards']['track_turn']:4.0%} | steps {points['stepping'] / self.cfg['rewards']['stepping']:4.0%}"
+                score = lambda name: f"{points[name] / weight:4.0%}" if (weight := self.cfg["rewards"][name]) else " off"
+                print(f"{self.steps / 1e6:6.1f}M ticks | points {row['points_per_second']:6.2f} | speed {score('track_speed')}"
+                      f" | turn {score('track_turn')} | steps {score('stepping')}"
                       f" | {points['seconds_between_falls']:6.1f} s between falls | {left:4.0f} min left", flush=True)
                 if self.out:
                     with open(self.out / "log.jsonl", "a") as f:

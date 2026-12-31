@@ -34,7 +34,7 @@ class Rehearsal:
         self.target, self.last_action = pose.copy(), np.zeros(6)
         self.last_angles, self.phase, self.goal = None, 0.0, np.zeros(3)
         self.yaw_total, self._yaw = 0.0, 0.0
-        self.torques, self.fell = [], False
+        self.torques, self.lifts, self.fell = [], [], False
         mujoco.mj_forward(self.m, self.d)
 
     def observation(self, speed, turn):
@@ -81,6 +81,7 @@ class Rehearsal:
             mujoco.mj_step(self.m, self.d)
         loss = self.cfg["servo"]["stall_torque"] / self.cfg["servo"]["no_load_speed"]
         self.torques.append(self.d.actuator_force[self.act] - loss * self.d.qvel[self.vadr])
+        self.lifts.append(max(self.d.sensor(f"{side}_sole_pos").data[2] for side in ("left", "right")))
         w, x, y, z = self.d.qpos[3:7]
         yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
         self.yaw_total += (yaw - self._yaw + math.pi) % (2 * math.pi) - math.pi

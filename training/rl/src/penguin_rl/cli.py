@@ -109,11 +109,11 @@ def test(args):
     cfg, policy = config.load(), Policy.load(args.policy)
     rated = cfg["servo"]["rated_torque"]
     print(f"{args.trials} different penguins per test, {args.seconds:.0f} s each, physics and code separate from training\n")
-    print("request         stayed up   asked            did              hip load vs rating")
+    print("request         stayed up   asked            did                      foot lift   hip load vs rating")
     problems = []
     for name, speed, turn in TESTS:
         models = pm.random_models(cfg, args.trials, np.random.default_rng(1234))
-        up, moved, turned, load = 0, [], [], []
+        up, moved, turned, load, lift = 0, [], [], [], []
         for i, m in enumerate(models):
             sim = Rehearsal(cfg, policy, m, seed=i, delay=0.020 * i / max(1, args.trials - 1))
             path, last = 0.0, sim.d.qpos[:2].copy()
@@ -126,9 +126,10 @@ def test(args):
             up += not sim.fell
             if not sim.fell:
                 moved.append(path / args.seconds)
+                lift.append(np.percentile(sim.lifts, 90) * 1000)
                 turned.append(sim.yaw_total / args.seconds)
                 load.append(np.sqrt(np.square(np.array(sim.torques)[:, [0, 1, 3, 4]]).mean(0)).max() / rated)
-        did = f"{np.mean(moved) * 100:+5.1f} cm/s {np.degrees(np.mean(turned)):+4.0f} deg/s   {np.mean(load):.1f}x" if moved else "fell every time"
+        did = f"{np.mean(moved) * 100:+5.1f} cm/s {np.degrees(np.mean(turned)):+4.0f} deg/s   {np.mean(lift):4.1f} mm     {np.mean(load):.1f}x" if moved else "fell every time"
         print(f"{name:15s} {up:3d} of {args.trials:<3d}  {speed * 100:+5.1f} cm/s {np.degrees(turn):+4.0f} deg/s   {did}")
         if up < 0.9 * args.trials:
             problems.append(f"{name}: falls too often")
