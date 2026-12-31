@@ -51,3 +51,5 @@ Print [paper_fit_check.pdf](fab/paper_fit_check.pdf) at 100% scale. The board ou
 4. **Brain:** both pin rows line up, with USB at the back edge.
 5. **Charger:** 8.4 V, 1 A or less, and pads B+, BM and B-.
 6. **Heights:** a fitted servo plug, and the brain in its sockets.
+7. **Amplifier copies:** Adafruit-type boards have a resistor that holds the SD pin on. A copy without one stays silent. The repair is a 1M resistor from SD to VIN.
+8. **Switch:** with a multimeter, check that the side marked ON really is on. A swapped switch does no harm.
