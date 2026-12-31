@@ -47,8 +47,12 @@ void Body::rest(uint16_t why, int grace_ms) {
   }
 }
 
-const float* Body::stand_pose() const {
-  return policy_ && policy_->ok() ? policy_->default_pose() : kStandPose;
+void Body::set_balance(float mm) {
+  const bool trained = policy_ && policy_->ok();
+  lean_ = trained ? clamp(mm, -kMaxBalance, kMaxBalance) / kBalanceHeight : 0;
+  memcpy(stand_, trained ? policy_->default_pose() : kStandPose, sizeof stand_);
+  stand_[kLAnkle] += lean_;  // toes down on both feet leans the body back
+  stand_[kRAnkle] += lean_;
 }
 
 bool Body::can_walk() const { return (policy_ && policy_->ok()) || kAllowBuiltInGait; }
@@ -197,10 +201,10 @@ const BodyOutput& Body::tick(const BodyInput& in) {
       break;
 
     case State::kStandingUp: {
-      go(stand_pose(), kStandUpSeconds);
+      go(stand_, kStandUpSeconds);
       if (now_ - entered_ > uint32_t(kStandUpSeconds * 1000) + 300) {
         for (int i = 0; i < kNumLegs; ++i)
-          if (std::fabs(angle_[i] - stand_pose()[i]) > kPoseErrorLimit) {
+          if (std::fabs(angle_[i] - stand_[i]) > kPoseErrorLimit) {
             stop_now(kFaultPose);
             break;
           }
@@ -256,17 +260,24 @@ void Body::walk_or_balance(const BodyInput& in, bool walk) {
   float turn = walk ? clamp(cmd_.turn, -kMaxTurn, kMaxTurn) : 0;
   float want[kNumLegs];
   if (policy_ && policy_->ok()) {
-    // The policy can't remember which way it was going, so add up the turning here.
-    if (fwd != 0 && turn == 0 && hold_course_) {
-      off_course_ += (in.gyro.x * in.up.x + in.gyro.y * in.up.y + in.gyro.z * in.up.z) * kTickS;
-      turn = clamp(-kCourseGain * off_course_, -kCourseMaxTurn, kCourseMaxTurn);
+    // The policy can't remember how far it has turned, so add that up here.
+    if (walk && hold_course_ && turn == asked_turn_) {
+      off_course_ += (in.gyro.x * in.up.x + in.gyro.y * in.up.y + in.gyro.z * in.up.z - turn) * kTickS;
+      const float ask = turn - kCourseGain * off_course_;
+      const float steer = clamp(ask, -kCourseMaxTurn, kCourseMaxTurn);
+      off_course_ += (ask - steer) / kCourseGain;  // forget what it can't make up for
+      turn = steer;
     } else {
+      asked_turn_ = turn;
       off_course_ = 0;
     }
-    const float* pose = policy_->default_pose();
+    const float* pose = stand_;
+    // What the sensor would say if the lean were upright.
+    const auto level = [this](Vec3 v) { return Vec3{v.x - lean_ * v.z, v.y, v.z + lean_ * v.x}; };
+    const Vec3 gyro = level(in.gyro), up = level(in.up);
     if (!walk) phase_ = 0;
     const float o[kObs] = {
-        in.gyro.x, in.gyro.y, in.gyro.z, -in.up.x, -in.up.y, -in.up.z,
+        gyro.x, gyro.y, gyro.z, -up.x, -up.y, -up.z,
         fwd, turn, walk ? 1.f : 0.f,
         angle_[0] - pose[0], angle_[1] - pose[1], angle_[2] - pose[2],
         angle_[3] - pose[3], angle_[4] - pose[4], angle_[5] - pose[5],

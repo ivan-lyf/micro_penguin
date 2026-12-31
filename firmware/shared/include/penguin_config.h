@@ -35,11 +35,11 @@ struct ServoType {
 inline constexpr ServoType kScs0009 = {"SCS0009", {5, 4}, false, 511, 1023, 1024 / (300 * kDeg),
                                 48, 21, 0, true, 0, 0, 0.80f, 10.5f, 0.30f};
 // 4096 steps in a full turn. PROVISIONAL, see hardware/servo-data.md: gain 24 should give about
-// 4 N.m per rad, which is what the walk was trained for. Half drive, so that three stalled leg
+// 4 N.m per rad, which is what the walk was trained for. 40 % drive, so that three stalled leg
 // servos don't ask too much of their 6 V supply. It strains at 80 % of that limit. Rated
 // 0.294 of the 0.85 N.m it probably pushes at standstill.
 inline constexpr ServoType kHd1910 = {"HD-1910", {10, 31}, true, 2048, 4095, 4096 / (360 * kDeg),
-                               55, 50, 24, false, 48, 500, 0.40f, 9.6f, 0.35f};
+                               55, 50, 24, false, 48, 400, 0.32f, 9.6f, 0.35f};
 
 // The leg servo is NOT decided for good. Change this one line to go back to kScs0009.
 #ifndef PENGUIN_LEG_SERVO  // the tests build the program both ways
@@ -92,9 +92,14 @@ constexpr float kMaxStepPerTick = 0.20f;  // rad, about the servo's top speed
 constexpr float kMaxForward = 0.10f;      // m/s
 constexpr float kMaxBackward = 0.05f;     // m/s
 constexpr float kMaxTurn = 0.50f;         // rad/s
-// Told to go straight, a trained walk steers gently back to the direction it started in.
+// How far a step turns the penguin depends on the floor. So for a trained walk, the gyro adds
+// up how far it has turned, and the walk is asked to turn more or less to make up the difference.
 constexpr float kCourseGain = 1.5f;       // rad/s of turning for each rad off course
-constexpr float kCourseMaxTurn = 0.5f;    // rad/s
+constexpr float kCourseMaxTurn = 0.6f;    // rad/s, the most the walk was trained for
+// No two penguins balance at quite the same point. If the weight sits too far forward, leaning
+// the whole body back by a small angle puts it over the feet again. Typed in as millimetres.
+constexpr float kBalanceHeight = 85.f;    // mm, from the floor up to the balance point
+constexpr float kMaxBalance = 6.f;        // mm
 // Pose used by the built-in gait and for standing when there is no policy.
 constexpr float kStandPose[kNumLegs] = {0.0584f, -0.1796f, -0.0662f,
                                         -0.0584f, -0.1796f, -0.0662f};

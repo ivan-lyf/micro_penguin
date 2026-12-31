@@ -37,7 +37,7 @@ EXTRAS = ["head_yaw", "left_flipper", "right_flipper"]
 # In the small model a positive flipper angle swings back. In the firmware it lifts forward.
 SIGN = np.array([1, 1, 1, 1, 1, 1, 1, -1, -1.0]) if SMALL else np.ones(9)
 # What the penguin weighs in kg: lightest, expected, heaviest.
-MASSES = (0.38, 0.415, 0.45) if SMALL else (0.41, 0.435, 0.46)
+MASSES = (0.38, 0.415, 0.45) if SMALL else (0.42, 0.446, 0.47)
 MASS = MASSES[1]
 if SIMPLE:
     SERVO = dict(stall_torque=0.226, torque_limit=0.226, stiffness=4.0, no_load_speed=10.5, load_friction=0.0)
@@ -79,8 +79,11 @@ lib.pg_imu.argtypes = [fp, fp, C.c_float]
 lib.pg_tick.argtypes = [C.c_uint32, fp, fp, fp, C.c_int, C.c_float, C.c_int, C.c_int,
                         C.c_float, C.c_float, C.c_float, C.c_int, C.c_int,
                         fp, C.POINTER(C.c_int), C.POINTER(C.c_int)]
-lib.pg_effort.restype = C.c_float
+lib.pg_effort.restype = lib.pg_drive_limit.restype = C.c_float
+lib.pg_balance.argtypes = [C.c_float]
 lib.pg_step.argtypes = [C.c_uint32, fp, fp, fp, C.c_int, C.c_float, C.c_float, fp]
+if not SMALL:  # the simulated leg servos get the limit that the firmware sets
+    SERVO["torque_limit"] = SERVO["stall_torque"] * lib.pg_drive_limit()
 vec = lambda a: np.asarray(a, np.float32).ctypes.data_as(fp)
 
 
@@ -485,6 +488,21 @@ def varied(group):
            f"{fine} did everything they were told, hardest motor push {hardest:.2f} " + "; ".join(why))
 
 
+def balance_trim(mm):
+    """The weight sits this many mm too far forward, and the owner has typed that in."""
+    fine = {}
+    for typed in (0, mm):
+        s = Sim(policy=trained())
+        s.m.body_ipos[1, 0] += mm / 1000 * s.m.body_mass.sum() / s.m.body_mass[1]
+        mujoco.mj_setConst(s.m, mujoco.MjData(s.m))
+        lib.pg_balance(typed)
+        set_down(s)
+        s.run(12, WALK, forward=0.05)
+        fine[typed] = s.state == "walking"
+    report(f"trained walk, weight {mm:+} mm off balance", fine[mm],
+           f"with the trim it {'walks' if fine[mm] else 'falls'}, without it {'walks' if fine[0] else 'falls'}")
+
+
 def trained_switching(seed):
     s = stand(policy=trained(), seed=seed)
     rng = np.random.default_rng(seed)
@@ -541,7 +559,7 @@ def heating():
 
 JOBS = [] if SIMPLE else [(same_as_training,), (trained_standing,), (heating,), (readiness,), (trained_pushes, True),
                           (trained_pushes, False)] + [(trained_switching, k) for k in range(6)]
-JOBS += [] if SMALL else [(varied, k) for k in range(6)]
+JOBS += [] if SMALL else [(varied, k) for k in range(6)] + [(balance_trim, mm) for mm in (-4, 3)]
 JOBS += [] if SIMPLE else [(trained_drift, 0.01), (trained_drift, -0.01)]
 JOBS += [] if SIMPLE else [(trained_walk, m, g, 0.05, 0.0) for m in MASSES for g in (0.5, 0.8, 1.1)]
 JOBS += [] if SIMPLE else [(trained_walk, MASS, 0.8, f, t) for f, t in

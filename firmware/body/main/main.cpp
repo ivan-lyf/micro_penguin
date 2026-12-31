@@ -42,7 +42,7 @@ const char* const kNames[cfg::kNumServos] = {
     "right ankle", "head", "left flipper", "right flipper"};
 
 // Bench jobs run inside the control task, because it owns the servo bus.
-struct Job { enum Kind { kScan, kSetId, kZero, kGain } kind; int a, b; };
+struct Job { enum Kind { kScan, kSetId, kZero, kGain, kBalance } kind; int a, b; };
 QueueHandle_t jobs;
 
 int64_t us() { return esp_timer_get_time(); }
@@ -95,6 +95,11 @@ void do_job(const Job& j) {
       printf("\n");
     }
     printf("Done.\n");
+  } else if (j.kind == Job::kBalance) {
+    const float mm = float(j.a) / 100;
+    body.set_balance(mm);
+    hw::balance_save(mm);
+    printf("Saved. The body will lean to correct %.1f mm. Only the trained walk uses this.\n", double(mm));
   } else if (j.kind == Job::kGain) {
     printf(hw::servo_set_gain(uint8_t(j.a), uint8_t(j.b)) ? "Servo %d has gain %d until its power goes off.\n"
                                                           : "Servo %d did not accept gain %d.\n", j.a, j.b);
@@ -341,6 +346,12 @@ int cmd_gain(int n, char** a) {
   if (id < 1 || id > 250 || gain < 1 || gain > 254) { printf("gain <servo> <1 to 254>. Lower is softer\n"); return 1; }
   return add_job({Job::kGain, id, gain});
 }
+int cmd_balance(int n, char** a) {
+  if (n != 2) { printf("Now %.1f mm. To change it: balance <mm the weight sits too far forward>\n", double(hw::balance_saved())); return 0; }
+  const float mm = strtof(a[1], nullptr);
+  if (!(fabsf(mm) <= cfg::kMaxBalance)) { printf("From -%.0f to %.0f mm\n", double(cfg::kMaxBalance), double(cfg::kMaxBalance)); return 1; }
+  return add_job({Job::kBalance, int(lroundf(mm * 100)), 0});
+}
 int cmd_setid(int n, char** a) {
   if (n != 3) { printf("setid <old> <new>, with only ONE servo plugged in\n"); return 1; }
   return add_job({Job::kSetId, atoi(a[1]), atoi(a[2])});
@@ -362,6 +373,7 @@ void start_console() {
       {"scan", "List the servos that answer", cmd_scan},
       {"setid", "setid <old> <new>. Only one servo may be plugged in", cmd_setid},
       {"gain", "gain <servo> <1 to 254>. Try a softer or stiffer servo, until power off", cmd_gain},
+      {"balance", "balance <mm>. Correct weight that sits too far forward (+) or back (-)", cmd_balance},
       {"zero", "With the legs held straight, print the trim values", cmd_zero}};
   for (const auto& c : list) {
     esp_console_cmd_t d = {};
@@ -387,6 +399,7 @@ extern "C" void app_main() {
   else if (!policy.cleared()) ESP_LOGE(TAG, "This trained walk is for SIMULATION ONLY. Using the built-in gait.");
   else ESP_LOGI(TAG, "Trained policy loaded and checked.");
   body.begin(policy.cleared() ? &policy : nullptr);
+  body.set_balance(hw::balance_saved());
 
   jobs = xQueueCreate(2, sizeof(Job));
   xTaskCreatePinnedToCore(imu_task, "imu", 4096, nullptr, 21, nullptr, 1);

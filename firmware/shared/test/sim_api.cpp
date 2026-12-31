@@ -75,6 +75,8 @@ int pg_step(uint32_t ms, const float* gyro, const float* up, const float* angle,
   for (int i = 0; i < cfg::kNumLegs; ++i) target[i] = out.target[i];
   return int(body->state());
 }
+void pg_balance(float mm) { body->set_balance(mm); }
+float pg_drive_limit() { return cfg::kLegServo.limit ? cfg::kLegServo.limit / 1000.f : 1.f; }
 float pg_effort(int leg) { return body->effort(leg); }
 float pg_tilt() { return attitude.tilt(); }
 }

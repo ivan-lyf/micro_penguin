@@ -45,7 +45,10 @@ void keep_legs_clear(float* q);
 class Body {
  public:
   // The policy may be missing. It must outlive this object.
-  void begin(const Policy* policy) { policy_ = policy; }
+  void begin(const Policy* policy) { policy_ = policy; set_balance(0); }
+  // How many mm the weight sits too far forward (+) or back (-). Corrected with the ankles,
+  // while the trained walk is told that this lean is upright. Only while the motors are off.
+  void set_balance(float mm);
   void hold_course(bool on) { hold_course_ = on; }  // on by default, off only in a test
   const BodyOutput& tick(const BodyInput& in);
   Status status() const;
@@ -60,7 +63,6 @@ class Body {
   void rest(uint16_t why, int grace_ms);
   bool may_stand(const BodyInput& in) const;
   bool can_walk() const;
-  const float* stand_pose() const;
   void go(const float* pose, float seconds);      // move there smoothly
   void walk_or_balance(const BodyInput& in, bool walk);
   void move_extras(const BodyInput& in);          // head and flippers
@@ -90,8 +92,10 @@ class Body {
   float speed_[cfg::kNumLegs] = {};
   float action_[kAct] = {};
   float phase_ = 0;
+  float lean_ = 0;                                // rad, added to both ankles
+  float stand_[cfg::kNumLegs] = {};               // standing pose, lean included
   bool hold_course_ = true;
-  float off_course_ = 0;                          // rad, left positive
+  float off_course_ = 0, asked_turn_ = 0;         // rad and rad/s, left positive
   Gait gait_;
 
   Gesture gesture_ = Gesture::kNone;

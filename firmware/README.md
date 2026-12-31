@@ -82,7 +82,7 @@ The pins in the config file come from the circuit board's schematic, but no boar
 | Setting | Now | Why |
 | --- | --- | --- |
 | Gain, 1 to 254 | 24, factory 32 | How hard it pushes back when off target. 24 should give the stiffness the walk was trained for. `gain 1 20` tries a value on motor 1 until its power goes off |
-| Drive limit | half | Three stalled leg motors at full drive would ask for more than the board's 6 V supply can give |
+| Drive limit | 40% | Three stalled leg motors at full drive would ask for more than the board's 6 V supply can give |
 
 The motors' addresses come from [Pollen Robotics' SCS0009 driver](https://github.com/pollen-robotics/rustypot/blob/develop/src/servo/feetech/scs0009.rs), the [table for the SCS0009's family](https://docs.waveshare.com/Memory_Map_Explanation/SC_Servo_Memory_Map_Explanation), and for the HD-1910 [a tool with a table read from a real one](https://github.com/Juxi-Technology/FT-ServoController-web) and [builders' notes](../hardware/servo-data.md). The two kinds send two-byte numbers in opposite orders.
 
@@ -98,7 +98,16 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 **A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. It has to stay up and stay calm at five different delays, cover at least 50 cm in 20 s, and make at least half of the turn it is told to, both ways.
 
-No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. Its first version passed the test below, but on a simulated foot with flat facets, and it fell often on the smooth sole of the real design. The file has been replaced since, and **the newest version has not been through this test yet**. The older `walk-v1` to `walk-v3` are for nine SCS0009 and were trained with gears that turn too easily, so their results are too good. **A walk only fits the motors and body it was trained for.**
+No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It walks well in the test below, but on a floor that grips a turning foot strongly, it turns a little too slowly to be cleared at three of the five delays.
+
+### Correct the balance
+
+The trained walk falls easily if the weight sits a few millimetres off centre, so correct that before you use it.
+
+- **Sideways:** move the battery or add a small weight until both feet carry the same load.
+- **Front to back:** type `balance 1` if the weight sits 1 mm too far forward, or `balance -1` if it sits too far back. The whole body then leans a little to make up for it. The setting is kept when the power is off, works up to 6 mm, and only affects the trained walk. There is no good way to measure the error yet, so try 1 mm steps while you hold the penguin loosely.
+
+In simulation, 21 of 400 varied penguins fell within 12 seconds as built, 8 with only the front-to-back setting, 12 with only the weight moved sideways, and 2 with both.
 
 Once a cleared walk is loaded, `status` says "using the trained policy". The layout is in [policy-format.md](shared/policy-format.md).
 
@@ -141,7 +150,7 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
-| The trained walk | Not ready. The first `walk-hd1910.bin` passed every check here, but with a wrongly shaped sole, and it fell often on the right one. The newest version still has to be tested with this program. How fast it turns also depends on how easily a foot spins on the spot, which nobody has measured |
+| The trained walk | Walks 5 cm/s forward or backward in simulation, and usually stays up if its balance is corrected. Not cleared for a real robot. The gyro corrects how far it turns, but on a floor that grips a turning foot strongly it still turns at about half the speed it is told, or less if the floor is slippery too. Nobody has measured how easily a real foot spins |
 | Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |
 | Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |
 | Heat | The warnings follow made-up temperatures correctly. How fast a real motor heats up is unknown, so watch `status` closely on the first walks |

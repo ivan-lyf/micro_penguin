@@ -322,7 +322,7 @@ static void body_stops() {
     CHECK(r.body.state() == State::kStopped && r.body.faults() & kFaultOverload); }
   { Robot r; r.walk();  // short strain, as in every step, is fine
     int i = 0;
-    r.run(10, [&] { r.in.servo[1].load = ++i % 30 < 8 ? 0.95f : 0.4f; });
+    r.run(10, [&] { r.in.servo[1].load = ++i % 30 < 8 ? 0.95f : 0.9f * kLegServo.strain; });
     CHECK(r.body.state() == State::kWalking); }
   { Robot r; r.walk();  // hard drive while swinging fast is not strain, but the same drive while blocked is
     int i = 0;
@@ -399,6 +399,28 @@ static void body_policy() {
   r.run(1);
   CHECK(near(r.out.target[0], kStandPose[0] + 0.5f * 0.2f, 0.001f));
   CHECK(r.biggest_step <= kMaxStepPerTick + 1e-5f);
+}
+
+static void balance_trim() {
+  File file = simple_policy(1, 0.5f);
+  Policy p;
+  CHECK(!p.load(file.bytes(), file.size()));
+  Robot plain(&p), leaning(&p);
+  leaning.body.set_balance(3);
+  const float lean = 3 / kBalanceHeight;
+  plain.stand();
+  // Leaning back by this angle is "upright" now, so the walk must want the same as before.
+  leaning.in.up = {lean, 0, 1};
+  leaning.stand();
+  leaning.run(1);
+  plain.run(1);
+  for (int i = 0; i < 6; ++i)
+    if (i != kLAnkle)  // this policy pushes the left ankle to its limit, so it can't show the lean
+      CHECK(near(leaning.out.target[i], plain.out.target[i] + (i == kRAnkle ? lean : 0), 0.002f));
+  Robot far(&p);
+  far.body.set_balance(50);  // a typing mistake must not fold the feet
+  far.stand();
+  CHECK(far.out.target[2] <= p.default_pose()[2] + kMaxBalance / kBalanceHeight + 1e-4f);
 }
 
 static float too_far(const float* q) {  // how much the worst rule is broken, rad
@@ -599,7 +621,7 @@ int main() {
   const struct { const char* name; void (*fn)(); } all[] = {
       {"servo messages", servo_messages}, {"balance", balance}, {"policy file", policy_file},
       {"wire between chips", link}, {"direction check", tilt_check}, {"start-up", body_start}, {"emergency stops", body_stops},
-      {"battery", body_battery}, {"running a policy", body_policy}, {"head and flippers", extras}, {"legs keep clear", leg_rules},
+      {"battery", body_battery}, {"running a policy", body_policy}, {"balance trim", balance_trim}, {"head and flippers", extras}, {"legs keep clear", leg_rules},
       {"behaviour", brain}, {"ball spotting", eyes}, {"chirps", voice}, {"recorded lines", recorded_lines}};
   for (const auto& t : all) {
     const int was = failed;
