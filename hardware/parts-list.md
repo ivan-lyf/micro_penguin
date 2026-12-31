@@ -103,7 +103,7 @@ The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a se
 ## What is most likely to go wrong
 
 1. **Servos wear out.** The maker's life test is 50,000 cycles of 60 degrees at one fifth of full strength. Walking uses about 21 degrees per step at the hips but roughly 1.7 times the test load, so expect somewhere between 8 and 25 hours of walking. This is an estimate. Practise in simulation and save the real robot for testing.
-2. **The hips overheat.** Simulated hip load is slightly above the servo's continuous rating. Firmware must read temperature and rest the robot before the 70 °C cut-out.
+2. **The hips overheat.** In the [trained walk](../training/rl/README.md) the busiest hip works at 0.6 to 1.4 times what the servo can sustain. At 1.4 times, it makes about twice the heat. The highest figure is for standing, and that looks avoidable: [a still, relaxed pose](../training/waddle/check_standing.py) needs only about 0.2 times. Firmware watches the temperature and stops at 60 °C. **Before the full order, test one real servo:** 150 g hung 5 cm from its shaft is about its sustained rating, so hold that for 10 minutes and watch the temperature.
 3. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
 4. **Printed parts don't fit.** Print one hip joint first and try a real servo in it before printing the rest.
 5. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
