@@ -1,0 +1,9 @@
+# Body
+
+Everything about the penguin's shape.
+
+| Folder | What goes there |
+| --- | --- |
+| [look/](look/) | Pictures and a 3D model of how the penguin should look. This model is solid, so it is **not** for printing. |
+| `cad/` | The real body design, with room for the motors, board and battery. Not added yet. |
+| `print/` | Files ready for a 3D printer, with print settings. Not added yet. |
