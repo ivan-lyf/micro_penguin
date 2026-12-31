@@ -2,14 +2,7 @@
 
 **Draft. Do not order yet.** The circuit board and the printed body still have to pass their fit checks against these parts.
 
-The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. Planned totals:
-
-| | Charger in the budget | Charger counted as a tool |
-| --- | --- | --- |
-| Ten servos (four spares) | 506 CAD, over the limit | 475 CAD |
-| Seven servos (one spare) | 484 CAD | 454 CAD |
-
-So ten servos only fit if the charger counts as a tool or is bought in a local shop without delivery. Otherwise buy seven: one pack of five plus two singles, 159.35 CAD.
+The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. The planned total is **479 CAD**. About 180 CAD of that is estimates rather than quoted prices, so the margin is thin. If the DigiKey order stays under 100 CAD, its delivery adds about 15 CAD. A spare head board would add about 25 CAD, and is only worth adding if the final quotes leave room.
 
 Prices are in CAD and were looked up on 2026-12-31. "Live page" means the current shop page was read. "Saved page" means an older copy was read, so check it again. The same list is in [parts.csv](parts.csv).
 
@@ -18,9 +11,9 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 | Ref | Part | Part number | Qty | Each | Supplier | Price basis |
 | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Feetech SCS0009 smart servo, pack of 10 | SCS0009 (SC-0090-C001) | 1 | 178.75 | [Polar Parts](https://polarparts.ca/products/feetech-scs0009-serial-bus-micro-servo-2-3-kg-cm) | live page |
-| A2 | XIAO ESP32S3 Sense, with camera | Seeed 113991115 | 2 | 22.20 | [DigiKey](https://www.digikey.ca/en/products/detail/seeed-technology-co-ltd/113991115/18724504) | saved page, Oct 2026 |
+| A2 | XIAO ESP32S3 Sense, with camera | Seeed 113991115 | 1 | 22.20 | [DigiKey](https://www.digikey.ca/en/products/detail/seeed-technology-co-ltd/113991115/18724504) | saved page, Oct 2026 |
 | A3 | GNB 2S 1100 mAh HV 60C LiPo, XT30 | GNB 1100mAh 2S HV 60C XT30 | 1 | 15.99 | [Rotor Village](https://rotorvillage.ca/gnb-long-range-1100mah-2s-hv-60c-lipo-xt30/) | live page, 5 left |
-| A4 | HotRC B3 balance charger | HotRC B3 10W | 1 | 13.65 | [Rotorgeeks](https://rotorgeeks.com/hotrc-b3-10w-2s-3s-ac-balance-charger) | live page |
+| A4 | USB-C charger module for 2-cell lithium packs, with balancing | IP2326 module, 2S version, pads VIN GND B+ B- BM | 2 | 6.00 | [No shop confirmed yet](https://robiz.net/en-gb/ip2326) | allowance; link shows the board type |
 | A5 | 28 mm speaker, 8 ohm, 2 W, wire leads | Same Sky CMS-28528N-L152 | 1 | 7.26 | [DigiKey](https://www.digikey.com/en/products/detail/cui-devices/CMS-28528N-L152/6137734) | live page, 5.04 USD converted |
 | A6 | XIAO ESP32S3, no camera | Seeed 113991114 | 1 | 11.96 | [DigiKey](https://www.digikey.ca/en/products/detail/seeed-technology-co-ltd/113991114/19285530) | saved page, Oct 2026 |
 | A7 | MPU-6050 balance sensor module | GY-521 | 2 | 4.88 | [Polar Parts](https://polarparts.ca/categories/sensors) | live page |
@@ -30,12 +23,12 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 
 | Cost | CAD |
 | --- | --- |
-| Items above | 321.96 |
-| Sales tax at 12% (British Columbia) | 38.64 |
+| Items above | 298.11 |
+| Sales tax at 12% (British Columbia) | 35.77 |
 | Delivery, allowance (DigiKey free above 100 CAD) | 40.00 |
 | 3D printing, estimate | 45.00 |
 | Bare circuit boards and the parts soldered to them, limit | 60.00 |
-| **Planned total** | **505.60** |
+| **Planned total** | **478.88** |
 
 Parts soldered to the circuit board get their own list in the board's folder. Tools are not included: soldering iron, multimeter, small screwdrivers.
 
@@ -43,10 +36,10 @@ Parts soldered to the circuit board get their own list in the board's folder. To
 
 | Ref | Purpose | Acceptable substitute |
 | --- | --- | --- |
-| A1 | Six leg joints, four spares | SC-0090-C013 (dual shaft) only if the frame is changed to suit |
-| A2 | Head board with camera and microphone; the second is a spare for either brain | Older version with OV2640 camera |
+| A1 | Six leg joints, one head joint, two flippers, one spare | SC-0090-C013 (dual shaft) only if the frame is changed to suit |
+| A2 | Head board with camera and microphone | Older version with OV2640 camera |
 | A3 | Main battery | Any 2S pack, 800 to 1100 mAh, XT30, no bigger than 17 x 25 x 60 mm |
-| A4 | Charges the battery through its balance plug | Any 2S LiPo balance charger with a JST-XH socket and 4.2 V per cell |
+| A4 | Charges the battery inside the robot from USB-C; one is a spare | Any IP2326 board with a cell-middle (BM) pad, set to 8.4 V and at most 1 A |
 | A5 | Voice replies | Any 28 mm, 8 ohm, 1 to 2 W speaker up to 6 mm deep |
 | A6 | Body brain, plugged into sockets on the circuit board | A2 fits the same sockets |
 | A7 | Balance sensor, plus one spare | None without a firmware change |
@@ -59,9 +52,11 @@ Parts soldered to the circuit board get their own list in the board's folder. To
 | Check | Result |
 | --- | --- |
 | Servo voltage | Servos accept 4 to 7.4 V. The board must feed them 6 V, never the battery directly |
-| Servo current | 1.0 A each at stall, so 6 A if all six stall. The board has one 3 A converter per leg, which matches three servos at stall |
+| Servo current | 1.0 A each at stall. The board has one 3 A converter per leg, which matches three stalled leg servos. Whether they also carry the head and flipper servos is being checked |
 | Servo plug | 5264-3P: pin 1 ground, pin 2 power, pin 3 signal. Board side is Molex 5267 header 22-03-5035, 2.50 mm pitch. Pin 1 direction is being confirmed by the board design |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
+| Head and flipper weight | About 50 g more, for an estimated 430 g. In simulation a retuned walk stays up for 20 seconds from 400 to 480 g on normal and slippery floors, and falls on very grippy floor. Turning is less steady: about 100 to 130 degrees in 15 to 20 seconds at 420 to 440 g, often falling by the end. Balance feedback from training has to fix this |
+| Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
 | Battery plug | XT30 on the pack, XT30 on the board |
 | Weight | Battery is 46 g, 28 g lighter than first planned |
@@ -72,13 +67,13 @@ Servo figures come from the [Feetech SCS0009 datasheet](https://pages.switch-sci
 
 ## Why these servos
 
-| Servo | Life test | Stall at 6 V | Weight | Price each | Total with six and the charger as a tool |
+| Servo | Life test | Stall at 6 V | Weight | Price each | Effect on the total |
 | --- | --- | --- | --- | --- | --- |
-| **SCS0009, chosen** | 50,000 cycles | 2.3 kg·cm | 13 g | about 18 CAD in a ten-pack | about 475 CAD with four spares |
-| [HD-1910](https://aifitlab.com/products/feetech-hd1910-servo-motor) | [100,000 cycles](https://akizukidenshi.com/goodsaffix/HD-1910-C001.pdf), at about five times the load | 12 kg·cm | 21 g | 29 USD, about 42 CAD | about 565 CAD, no spare servo |
-| [STS3032](https://aifitlab.com/products/feetech-sts3032-servo-motor) | Not checked | 4.5 kg·cm | 20 g | 40 USD, about 58 CAD | about 675 CAD, no spare servo |
+| **SCS0009, chosen** | 50,000 cycles | 2.3 kg·cm | 13 g | about 18 CAD in a ten-pack | in the planned total, nine used and one spare |
+| [HD-1910](https://aifitlab.com/products/feetech-hd1910-servo-motor) | [100,000 cycles](https://akizukidenshi.com/goodsaffix/HD-1910-C001.pdf), at about five times the load | 12 kg·cm | 21 g | 29 USD, about 42 CAD | over 500 CAD, even with only six |
+| [STS3032](https://aifitlab.com/products/feetech-sts3032-servo-motor) | Not checked | 4.5 kg·cm | 20 g | 40 USD, about 58 CAD | over 500 CAD, even with only six |
 
-The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a sensor that does not wear by contact. It breaks the 500 CAD limit even without spares, adds about 47 g, and is larger. It is the natural upgrade for a second version. Stronger servos did not raise the 420 g weight limit in simulation, because balance sets that limit.
+The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a sensor that does not wear by contact. It breaks the 500 CAD limit even without spares, adds about 47 g, and is larger. It is the natural upgrade for a second version. Stronger servos did not let the simulated robot carry more, because balance is the limit.
 
 ## What is most likely to go wrong
 
@@ -87,6 +82,8 @@ The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a se
 3. **The board has a mistake.** Both brains, the balance sensor and the amplifier are plug-in modules, so they can be swapped. The board also has solder holes for an outside 6 V converter.
 4. **Printed parts don't fit.** Print one hip joint first and try a real servo in it before printing the rest.
 5. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
+6. **The charger module is the wrong version.** Boards sold under this name differ. Before connecting a battery, check that the output is set to 8.4 V, not 12.6 V, and that the current resistor gives 1 A or less. Never leave it charging unattended.
+7. **More than one servo fails.** There is one spare. A flipper servo is the same part, so it can stand in for a leg.
 
 ## What the firmware must support
 
@@ -94,7 +91,7 @@ Pin numbers will be filled in from the finished circuit diagram.
 
 | Part | Connection | How often | Firmware must | Existing code |
 | --- | --- | --- | --- | --- |
-| Six leg servos (A1) | One shared serial line, 1 Mbps, one wire for both directions | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
+| Nine servos (A1): legs, head, flippers | One shared serial line, 1 Mbps, one wire for both directions | Write targets and read positions 50 times a second; read load, voltage and temperature about once a second | Give each servo its own ID before assembly, discard the echo of its own messages, limit joint angles, keep servo power off until the brain has started, move slowly to standing, go limp if the robot falls or a servo stops answering | [scservo](https://github.com/workloads/scservo) for Arduino and ESP32, GPL-3.0. Its support for this exact servo still needs a test |
 | Balance sensor (A7) | I2C | At least 200 times a second | Measure its resting offset at start-up while still, and combine its readings into a tilt angle | Common open MPU-6050 drivers |
 | Walking policy | Runs on the body chip | 50 times a second, highest priority | Read sensors, run the network, send joint targets. Stop safely if a cycle is missed repeatedly | ESP-DL or a small hand-written network |
 | Battery voltage | Analog input through a resistor divider | About 10 times a second, averaged | Warn at 7.0 V, sit down and switch the servos off at 6.6 V | ESP-IDF ADC driver |
@@ -103,6 +100,17 @@ Pin numbers will be filled in from the finished circuit diagram.
 | Microphone on A2 | Built into the head board | Continuous, 16 kHz | Listen for the wake word, then match set phrases. Ignore sound while the speaker plays | Espressif ESP-SR |
 | Speaker (A5) and amplifier (A10) | I2S digital audio | When talking | Stay muted at start-up and between replies | ESP-IDF I2S driver |
 | Wi-Fi to the PC | Built into the head board | Continuous when available | Reconnect by itself, and keep set phrases working without it | ESP-IDF |
-| Charger, battery, converter, screws | None | | No firmware needed | |
+| Charger (A4) | None | | No firmware needed. Plugging in USB-C switches the robot off | |
+| Battery, converters, screws | None | | No firmware needed | |
 
 **What must run together.** The body chip only balances and walks. Everything slow or unpredictable, meaning sound, pictures and Wi-Fi, runs on the head board. If the head board crashes, the penguin must stop and stay standing.
+
+## What it can understand without a PC
+
+| Ability | On the robot | Needs a PC on the same Wi-Fi |
+| --- | --- | --- |
+| Speech | A wake word and a fixed list of phrases, using [ESP-SR](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/benchmark/README.html). Together the two models take about 14 ms of every 32 ms, before sound clean-up | Free sentences and conversation |
+| Sight | Finding a face, about 17 to 56 ms per picture in [Espressif's tests](https://docs.espressif.com/projects/esp-dl/en/release-v1.1/esp32s3/performance.html), or following one bright colour | Describing a scene or finding any named object |
+| Talking back | Recorded phrases | New sentences |
+
+Running speech, sight and Wi-Fi together on one head board has not been tested.
