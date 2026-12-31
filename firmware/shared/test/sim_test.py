@@ -37,7 +37,7 @@ EXTRAS = ["head_yaw", "left_flipper", "right_flipper"]
 # In the small model a positive flipper angle swings back. In the firmware it lifts forward.
 SIGN = np.array([1, 1, 1, 1, 1, 1, 1, -1, -1.0]) if SMALL else np.ones(9)
 # What the penguin weighs in kg: lightest, expected, heaviest.
-MASSES = (0.38, 0.415, 0.45) if SMALL else (0.42, 0.446, 0.47)
+MASSES = (0.38, 0.415, 0.45) if SMALL else (0.425, 0.45, 0.475)
 MASS = MASSES[1]
 if SIMPLE:
     SERVO = dict(stall_torque=0.226, torque_limit=0.226, stiffness=4.0, no_load_speed=10.5, load_friction=0.0)

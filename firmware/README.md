@@ -117,9 +117,9 @@ To measure the front-to-back error with a kitchen scale that shows single grams 
 2. Type `straight`. The legs hold still for up to 3 minutes, but the penguin does **not** balance, so hold on to it.
 3. Stand it on the board, facing the scale, with its ankle joints exactly above the line. Push folded card under its toes and heels until it stands without being touched. Type `status`, and adjust the card until it says it leans less than 0.3° forward or back.
 4. Let go and write down the grams. Then turn it around so that it faces away from the scale, with its ankles above the same line, and do the same again.
-5. Subtract the second number from the first. Multiply by 200, then divide by twice the penguin's weight in grams. That is how many millimetres its weight sits in front of the ankles. The design has 1 mm there, so subtract 1 and type the result after `balance`.
+5. Subtract the second number from the first. Multiply by 200, then divide by twice the penguin's weight in grams. That is how many millimetres its weight sits in front of the ankles. The design has 0.5 mm there, so subtract 0.5 and type the result after `balance`.
 
-For example, a 446 g penguin that shows 230 g and then 216 g gives 14 × 200 ÷ 892 = 3.1 mm, so type `balance 2.1`.
+For example, a 450 g penguin that shows 230 g and then 216 g gives 14 × 200 ÷ 900 = 3.1 mm, so type `balance 2.6`.
 
 In simulation, 21 of 400 varied penguins fell within 12 seconds as built, 8 with only the front-to-back setting, 12 with only the weight moved sideways, and 2 with both.
 
