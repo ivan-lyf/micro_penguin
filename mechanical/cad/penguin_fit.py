@@ -293,6 +293,12 @@ for mx,mz in((-35.4,74),(35.4,74)):
 tab=np.maximum(np.maximum(rng(body,-P['wall']-1.5,-P['wall']-.3),np.abs(X)-9),np.maximum(rng(Z,102,113),Y)); tab=np.minimum(tab,np.maximum(np.maximum(rng(body,-P['wall']-1.5,-.4),np.abs(X)-9),np.maximum(rng(Z,102,107),Y))); ht=np.minimum(ht,tab)
 # ---- all pieces done; print_files.py runs everything above this line in finer detail
 rep['magnets']=MG; P1['belly hatch']=(ht,'F6F6F4'); P1['body']=(bd,'86C3EE')
+# a low frame inside each side wall marks where stick-on weights go, to balance the penguin left and right
+WY,WZ,WL,WH=5,68,26,16; o_=np.maximum(np.abs(Y-WY)-WL/2-1.2,np.abs(Z-WZ)-WH/2-1.2); i_=np.maximum(np.abs(Y-WY)-WL/2,np.abs(Z-WZ)-WH/2)
+wf=np.maximum(np.maximum(np.maximum(o_,-i_),rng(body,-P['wall']-1.2,-P['wall']+.4)),40-np.abs(X)); P1['body']=(np.minimum(P1['body'][0],wf),'86C3EE')
+xs_=np.arange(40,70,.25); xi=min(float(xs_[np.argmax(samp(inner,np.stack([xs_,0*xs_+y,0*xs_+z],1))>0)]) for y in(WY-WL/2,WY+WL/2) for z in(WZ-WH/2,WZ+WH/2))
+rep['balance_weight']={'wall_x':round(xi,1),'gap_to_moving_leg_with_9mm_stack':round(float(min(samp(sw,np.array([[t*(xi-9),y,z]]))[0] for t in(-1,1) for y in np.linspace(WY-WL/2,WY+WL/2,7) for z in np.linspace(WZ-WH/2,WZ+WH/2,5))),1)}
+wb=np.maximum(np.maximum(i_,rng(np.abs(X),xi-9,xi)),-1e9)
 import trimesh
 rep['left_right_leg_gap']=round(2*(HX-17.1),1)
 
@@ -333,7 +339,7 @@ bd_=[np.maximum(bu(0,84,0,58,-4.6,0),(np.abs(X)+np.abs(Y-11)-61)/1.41),bu(17,34.
   bu(27.6,46,52.4,58,0,16),bu(46.6,62,52,58.2,0,16),bu(62.8,73,52,58.2,0,16),bu(41.4,51.8,10,23.1,0,16),bu(57,67.4,42.9,48.6,0,11.3),bu(31,76,2,38,0,11)]
 bd_+=[bu(a,b,y-5.1,y+5.1,0,7) for y in(19.4,30.4,41.3) for a,b in((-5.2,7),(77,89.2))]; B['main board']=np.min(np.broadcast_arrays(*bd_),0)
 B['brain USB plug']=bu(19.4,32.4,-30,.2,10.3,17.3)
-B['battery plug room']=box(G,(-23.3,-29,99.3),(11,22,11)); A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
+B['battery plug room']=box(G,(-23.3,-29,99.3),(11,22,11)); B['balance weights']=wb; A={k:v[0] for k,v in P1.items()}; allp={**A,**B}
 for p_,q_ in itertools.combinations(allp,2):
     if q_.startswith(p_) or 'blank' in p_+q_: continue      # the adapter blanks are drawn loose, not in place
     n_=float(((allp[p_]<-.25)&(allp[q_]<-.25)).sum())*vox**3

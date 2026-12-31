@@ -40,6 +40,10 @@
    -39.5
   ]
  ],
+ "balance_weight": {
+  "wall_x": 55.5,
+  "gap_to_moving_leg_with_9mm_stack": 2.7
+ },
  "left_right_leg_gap": 9.8,
  "flipper": {
   "-105": [
@@ -195,7 +199,7 @@
    "color": "F6F6F4"
   },
   "body": {
-   "g": 28.8,
+   "g": 29.1,
    "size": [
     122,
     121,
@@ -543,7 +547,7 @@
    "color": "3A3F47"
   }
  },
- "printed_total_g": 152.6,
+ "printed_total_g": 152.9,
  "electronics_g": 270.6,
  "wires_screws_g": 25,
  "total_g": 448.0,

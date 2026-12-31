@@ -71,6 +71,18 @@ The flippers use 280 of the servo's 300 degrees, from 100 back to 180 forward an
 
 The flat side can't stop the horn from going onto the servo at a wrong tooth, so step 2 matters. The pocket for the arm is drawn once a real horn has been measured. Until then the adapters are blanks.
 
+## Balancing left and right
+
+In simulation, weight a few millimetres off centre caused most of the remaining falls. The firmware can correct front to back, but not sideways, so do this once the robot is complete.
+
+Inside each side wall is a low frame, 26 x 16 mm, for stick-on weights such as 5 g wheel-balancing weights. Reach it from below or through the belly hatch.
+
+1. Put a kitchen scale under one foot, and something exactly as high under the other. Stand the robot straight with its motors holding, and steady it with a finger without lifting. Write down the weight. Then do the same for the other foot.
+2. If one foot carries more, add 5 g inside the wall on the **other** side. A difference of 20 g means the balance is about 1 mm off.
+3. Measure again. Each 5 g weight changes the difference by about 12 g, and moves the balance by about 0.6 mm. Stop when the feet are within about 6 g of each other.
+
+Three 5 g weights in one frame correct about 1.7 mm. Keep the stack at most 9 mm thick, so the legs clear it by almost 3 mm. If more is needed, look for a heavy part or cable bundle that sits off centre first. The design itself is about 0.3 mm off, towards the penguin's right.
+
 ## Strength, on paper
 
 Simple beam sums on the model, for ABS. ABS prints break at roughly 30 to 40 MPa along the layers and clearly less across them, so how a part is laid down in the printer matters. **Nothing has been load tested.** Loads come from the simulated moves.
