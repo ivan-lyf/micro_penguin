@@ -15,14 +15,25 @@ One Feetech SCS0009 answers six questions that no web page could. Allow two to t
 
 ## What you need
 
-| Part | Use | Reused in the penguin? |
+**No soldering is needed**, as long as the XIAO comes with its pins already soldered on.
+
+| Buy | Use | Reused in the penguin? |
 | --- | --- | --- |
-| 1 SCS0009 (SC-0090-C001), **with horns and screws** | The servo to test | Yes |
-| 1 Seeed XIAO ESP32S3, with its pins soldered on, and a USB-C data cable | Runs the test | Yes |
+| 1 SCS0009 (SC-0090-C001), **with horns and screws** | The servo to test. Ask the shop to confirm the horns, because some listings leave them out | Yes |
+| 1 Seeed XIAO ESP32S3, the **pre-soldered** version | Runs the test | Yes |
 | Holder with switch for 4 AA cells, and 4 new **alkaline** cells (about 6 V) | Powers the servo | No |
-| Small breadboard, 10 jumper wires, resistors: 47 ohm, 1k, 4.7k | Connects it all | No |
-| Multimeter, kitchen scale, ruler or calipers | Measuring | Tools |
-| Stiff stick about 7 cm long, small bag, string, tape, clamp | Arm and weight | No |
+| Small breadboard and 10 male-to-male jumper wires | Connects it all. The jumper pins also push into the servo's plug | No |
+| 2 crocodile clip leads | Join the battery holder's loose wires to jumper wires | No |
+| Resistors: 47 ohm, 1k, 4.7k, one of each (a mixed pack is easiest) | Protect the servo and the XIAO | No |
+| Multimeter with **diode mode** and a **continuity beeper** | Finds the ground wire. Needed again for the circuit board | Tool |
+
+| From around the house | Use |
+| --- | --- |
+| USB-C cable that carries data, not only charging | Connects the XIAO to the computer |
+| Small Phillips screwdriver, size PH0 or PH00 | The horn screw |
+| Kitchen scale | Weighing the bag |
+| Ruler, or better, calipers | Measuring the horns |
+| Stiff stick about 7 cm long, small bag, string, tape, clamp | Arm and weight |
 
 Don't use the penguin's battery. It gives up to 8.7 V, and the servo allows 7.4 V.
 
@@ -46,7 +57,7 @@ This is a strong hint, not proof. Compare it with your photo, and ask for a seco
 
 ## 3. Connect it
 
-Keep the battery holder switched off.
+Keep the battery holder switched off. With the multimeter on volts, first check the holder: about 6 to 6.6 V, and which wire is "+".
 
 | From | To |
 | --- | --- |
