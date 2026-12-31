@@ -38,7 +38,7 @@ def sheet(n, title, page, paper="A4"): return Sheet(L, n, title, page, P, root, 
 # ---------- parts ----------
 FR = "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder"; FC = "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder"
 FC6 = "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder"; FCP = "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm"
-RM = {"100k": "100KL", "10k": "10KL", "1k": "1KL", "33R": "33RL", "1.54k": "1K54L", "1.91k": "1K91L", "49.9k": "49K9L", "24.9k": "24K9L"}
+RM = {"100k": "100KL", "10k": "10KL", "1k": "1KL", "33R": "33RL", "1.54k": "1K54L", "1.91k": "1K91L", "49.9k": "49K9L", "30.1k": "30K1L", "24.9k": "24K9L"}
 CM = {"100nF": (FC, "KEMET", "C0805C104K5RACTU"), "1uF 25V": (FC, "KEMET", "C0805C105K3RACTU"), "10nF": (FC, "KEMET", "C0805C103K5RACTU"), "4.7nF": (FC, "KEMET", "C0805C472K5RACTU"),
       "39pF": (FC, "KEMET", "C0805C390J5GACTU"), "10uF 25V": (FC6, "Samsung", "CL31B106KAHNNNE"), "22uF 25V": (FC6, "Samsung", "CL31A226KAHNNNE")}
 def R(s, ref, v, x, y, rot=0, nets=None, **k): s.sym("Device:R", ref, v, x, y, rot, FR, nets, {"Manufacturer": "Yageo", "MPN": "RC0805FR-07" + RM[v]}, **k)
@@ -105,11 +105,12 @@ s.text("TEST POINTS", 204, 74, 1.6, True)
 # ================= 2. converters =================
 s = sheet("converters", "2. Voltage converters", 3, "A3"); S2 = s
 s.text("THREE STEP-DOWN (BUCK) CONVERTERS", 15, 14, 2.5, True)
-s.text("Each chip switches the battery on and off 570,000 times a second. The inductor and capacitors smooth the pulses into a steady voltage.\nOutput voltage = 0.8 V x (1 + Rtop / Rbottom). 10k and 1.54k give 6.0 V; 10k and 1.91k give 5.0 V. Parts follow the TPS54331 datasheet.", 15, 20)
+s.text("Each chip switches the battery on and off 570,000 times a second. The inductor and capacitors smooth the pulses into a steady voltage.\nOutput voltage = 0.8 V x (1 + Rtop / Rbottom). 10k and 1.54k give 6.0 V; 10k and 1.91k give 5.0 V. U1 is the 3 A chip. U2 and U3 are the 5 A version, with 30.1k at the COMP pin instead of 49.9k.", 15, 20)
 def buck(n, y, title, en, rb, out, base, led):
     x = 101.6; r = lambda k: f"R{base+k}"; c = lambda k: f"C{base+k}"
     s.text(title, 15, y - 25, 2, True)
-    s.sym("penguin:TPS54331DR", f"U{n}", "TPS54331DR", x, y, 0, "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", None, {"Manufacturer": "Texas Instruments", "MPN": "TPS54331DR", "Datasheet": "https://www.ti.com/lit/ds/symlink/tps54331.pdf"}, refat=(-6, -11), valat=(0, -11)); s.gnd(x, y + 10.16)
+    big = n > 1; chip = "TPS54531DDAR" if big else "TPS54331DR"   # same pins; the 5 A one has a ground pad underneath
+    s.sym("penguin:TPS54331DR", f"U{n}", chip, x, y, 0, "penguin:SOIC-8_PadUnderneath" if big else "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", None, {"Manufacturer": "Texas Instruments", "MPN": chip, "Datasheet": f"https://www.ti.com/lit/ds/symlink/{chip[:8].lower()}.pdf"}, refat=(-6, -11), valat=(0, -11)); s.gnd(x, y + 10.16)
     xi = [x - 73.66, x - 58.42, x - 43.18]
     s.wire((xi[0] - 7.62, y - 5.08), (x - 10.16, y - 5.08)); s.label("VBAT", xi[0] - 7.62, y - 5.08, 180)
     for i, (k, v) in enumerate(((0, "10uF 25V"), (1, "10uF 25V"), (2, "100nF"))):
@@ -118,7 +119,7 @@ def buck(n, y, title, en, rb, out, base, led):
     s.wire((x - 10.16, y), (x - 13.97, y)); s.label(en, x - 13.97, y, 180, en.startswith("SERVO"))
     s.wire((x - 10.16, y + 2.54), (x - 26.67, y + 2.54), (x - 26.67, y + 12.7)); s.wire((x - 10.16, y + 5.08), (x - 15.24, y + 5.08), (x - 15.24, y + 12.7))
     C(s, c(3), "10nF", x - 15.24, y + 16.51); s.gnd(x - 15.24, y + 20.32)
-    R(s, r(0), "49.9k", x - 26.67, y + 16.51); C(s, c(4), "4.7nF", x - 26.67, y + 24.13); s.gnd(x - 26.67, y + 27.94)
+    R(s, r(0), "30.1k" if big else "49.9k", x - 26.67, y + 16.51); C(s, c(4), "4.7nF", x - 26.67, y + 24.13); s.gnd(x - 26.67, y + 27.94)
     s.wire((x - 26.67, y + 10.16), (x - 38.1, y + 10.16), (x - 38.1, y + 12.7)); s.dot((x - 26.67, y + 10.16)); C(s, c(5), "39pF", x - 38.1, y + 16.51); s.gnd(x - 38.1, y + 20.32)
     s.wire((x + 10.16, y - 5.08), (x + 15.24, y - 5.08)); C(s, c(6), "100nF", x + 19.05, y - 5.08, 90, refat=(-3, -5), valat=(-3, -3)); s.wire((x + 22.86, y - 5.08), (x + 22.86, y))
     s.wire((x + 10.16, y), (x + 41.91, y)); s.label(f"SW{n}", x + 33.02, y, 0, False)

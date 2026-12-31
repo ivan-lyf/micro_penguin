@@ -2,13 +2,14 @@
 
 Every part on revision A compared with its maker's data, on 2026-12-31. Drawings were read as text, so shapes that exist only as pictures could not be checked. Those are marked.
 
-**Result: no pad, hole or polarity had to change.** Nothing here has been checked against a real part yet.
+**Result: no pad, hole or polarity had to change.** The two 6 V converter chips were later swapped for a stronger version. Nothing here has been checked against a real part yet.
 
 ## Chips and semiconductors
 
 | Part | Compared | Result |
 | --- | --- | --- |
-| U1 to U3, TPS54331DR | All 8 pins, voltage, enable limit, feedback voltage | Match the [datasheet](https://www.ti.com/lit/ds/symlink/tps54331.pdf) |
+| U1, TPS54331DR | All 8 pins, voltage, enable limit, feedback voltage | Match the [datasheet](https://www.ti.com/lit/ds/symlink/tps54331.pdf) |
+| U2, U3, TPS54531DDAR | All 8 pins, ground pad underneath, voltage, feedback voltage | Match the [datasheet](https://www.ti.com/lit/gpn/tps54531). Added after simulation showed 2.8 A peaks. Guaranteed current limit is at least 5.5 A, against 3.5 A for U1. The size of the pad underneath comes from KiCad's library |
 | Q1, Q2, AO4407A | Voltage and gate limits; pins 1 to 3 source, 4 gate, 5 to 8 drain | Limits match the [datasheet](https://www.aosmd.com/sites/default/files/res/datasheets/AO4407A.pdf). Pin numbers come from KiCad's library, because the datasheet's pin picture wasn't readable |
 | Q3, Q4, 2N7002 | Gate limits; pins gate, source, drain | Limits match. Pin numbers come from KiCad's library |
 | U7, U8, SN74LVC1G125 | Pins 1 enable, 2 in, 3 ground, 4 out, 5 power | Match the datasheet's list for a sister package. Enable is active low, as drawn |

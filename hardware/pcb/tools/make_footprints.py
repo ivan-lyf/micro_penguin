@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the three plug-in module footprints. Usage: python3 make_footprints.py <output dir>"""
+"""Writes the module footprints and the one for the 5 A converter chip. Usage: python3 make_footprints.py <output dir> [KiCad footprints folder]"""
 import sys, uuid
 from pathlib import Path
 D = Path(sys.argv[1]) / "penguin.pretty"; D.mkdir(parents=True, exist_ok=True)
@@ -32,3 +32,12 @@ g = ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"]
 fp("GY-521", "GY-521 MPU-6050 module, 8-pin 2.54mm header on the long edge. Module outline varies slightly by maker", [(str(i + 1), 8.89 - 2.54 * i, 0, g[i], 0, 2.7) for i in range(8)], (-10.5, -1.5, 10.5, 14.5), ref=(0, 8))
 a = ["LRC", "BCLK", "DIN", "GAIN", "SD", "GND", "VIN"]
 fp("MAX98357A_Module", "MAX98357A I2S amplifier module, 7-pin 2.54mm header. Check the pin labels against the module before soldering", [(str(i + 1), 7.62 - 2.54 * i, 0, a[i], 0, 3.0) for i in range(7)], (-9.5, -1.5, 9.5, 17), ref=(0, 9))
+# The 5 A converter chip has a metal pad underneath. The 1.5 mm plated hole lets you solder that pad by hand from the back.
+# The pad is numbered 7 because it is ground, like pin 7. The 3 A chip without the pad fits on the same pads.
+if len(sys.argv) > 2:
+    import re
+    t = (Path(sys.argv[2]) / "Package_SO.pretty/SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm.kicad_mod").read_text(); name = "SOIC-8_PadUnderneath"
+    t = t.replace('footprint "SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm"', f'footprint "{name}"').replace('"SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm"', f'"{name}"').replace('(pad "9"', '(pad "7"')
+    t = re.sub(r'\n\t\(pad "" smd.*?\n\t\)', "", t, flags=re.S)
+    hole = f'\t(pad "7" thru_hole circle (at 0 0) (size 2.4 2.4) (drill 1.5) (layers "*.Cu" "B.Mask") (zone_connect 1) (uuid "{uuid.uuid5(NS, name)}"))\n'
+    i = t.index("\t(model"); (D / f"{name}.kicad_mod").write_text(t[:i] + hole + t[i:])

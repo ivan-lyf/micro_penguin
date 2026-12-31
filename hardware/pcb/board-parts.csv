@@ -25,12 +25,14 @@ Q3 Q4,2N7002,2,Diodes Inc,2N7002-7-F,C85049,SOT-23,
 R1 R3 R4 R6 R40,100k,5,Yageo,RC0805FR-07100KL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R2 R5 R11 R21 R31 R43 R60,10k,7,Yageo,RC0805FR-0710KL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R7 R41,24.9k,2,Yageo,RC0805FR-0724K9L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
-R10 R20 R30,49.9k,3,Yageo,RC0805FR-0749K9L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R10,49.9k,1,Yageo,RC0805FR-0749K9L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
+R20 R30,30.1k,2,Yageo,RC0805FR-0730K1L,,R_0805_2012Metric,Any 1% 0805 resistor of this value. 30k also works
 R12,1.91k,1,Yageo,RC0805FR-071K91L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R13 R23 R33 R42 R50 R51 R61,1k,7,Yageo,RC0805FR-071KL,C95781,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R22 R32,1.54k,2,Yageo,RC0805FR-071K54L,,R_0805_2012Metric,Any 1% 0805 resistor of this value
 R62,33R,1,Yageo,RC0805FR-0733RL,,R_0805_2012Metric,Any 1% 0805 resistor of this value
 SW1,PCM12SMTR,1,C&K,PCM12SMTR,C221841,SW_SPDT_PCM12,"Approved substitute: SHOU HAN MSK12C02, LCSC C431540 or C431541. Same pads and positioning holes, and its lever reaches equally far"
-U1 U2 U3,TPS54331DR,3,Texas Instruments,TPS54331DR,C9865,SOIC-8_3.9x4.9mm_P1.27mm,"Buy only from DigiKey, LCSC or another authorised seller"
+U1,TPS54331DR,1,Texas Instruments,TPS54331DR,C9865,SOIC-8_3.9x4.9mm_P1.27mm,"3 A. Buy only from DigiKey, LCSC or another authorised seller"
+U2 U3,TPS54531DDAR,2,Texas Instruments,TPS54531DDAR,C50605,SOIC-8_PadUnderneath,"5 A version of U1 with a metal pad underneath. If sold out, TPS54331DR fits the same pads but gives only 3 A. Same authorised sellers"
 U7 U8,74LVC1G125,2,Texas Instruments,SN74LVC1G125DBVR,C23654,SOT-23-5ing,
 for U4,1x7 socket,2,Sullins,PPTC071LFBN-RC,C225504,1x7 2.54 mm,"Any 1x7 2.54 mm socket, 8.5 mm tall. LCSC has C225504"

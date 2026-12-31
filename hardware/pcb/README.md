@@ -37,7 +37,7 @@ These checks can't tell whether the design works. The tests below do that.
 
 1. **Battery input.** XT30 plug, then a 7 A fuse (F1), then two transistors (Q1, Q2). One blocks a battery connected backwards. The other is the main switch, so the tiny slide switch never carries motor current.
 2. **Charging.** The USB-C charger is a separate module on plug J2. When it has power, the board switches the robot off. The battery's balance plug goes to J3, and only its middle wire is used.
-3. **Three converters.** U1 makes 5 V for the brains and sound. U2 makes 6 V for the right leg and flipper. U3 makes 6 V for the left leg, flipper and head. Each gives up to 3 A. All servos pushing at full strength at once would need 9 A, so the firmware must not allow that.
+3. **Three converters.** U1 makes 5 V for the brains and sound. U2 makes 6 V for the right leg and flipper. U3 makes 6 V for the left leg, flipper and head. U1 is a 3 A chip. U2 and U3 are 5 A chips, so short peaks while the penguin gets up have room to spare. Plan for 3 A per side in steady use, because the wiring and the 7 A battery fuse set the limit. The firmware must still limit the servos' strength.
 4. **Brain.** A XIAO ESP32S3 sits in sockets. Servo power stays off until it asks for it.
 5. **Servo bus.** All nine servos share one signal wire. U7 talks and U8 listens.
 6. **Head cable.** Carries 5 V, a serial link, and sound for the amplifier.
@@ -85,6 +85,8 @@ A wrong sign would make it push itself over.
 Solder the small, flat parts first. Test the 5 V part before adding the rest, so a mistake stays cheap.
 
 1. U1, U2, U3, U7, U8, Q1 to Q4. Match the dot or bar on the chip to the triangle on the board.
+   - U2 and U3 have a metal pad underneath. Solder the eight legs first. Then turn the board over and feed solder into the 1.5 mm hole behind each chip until it joins the pad. Hold the iron there a few seconds, because the board draws heat away.
+   - U1 looks almost the same but has no metal pad. Don't mix them up.
 2. All 0805 and 1206 resistors and capacitors.
 3. Diodes D1 to D11, LEDs, fuses, coils, switch. The bar on each diode goes to the side with the printed bar.
 4. Plugs, sockets and the three tall capacitors. The long leg goes to "+".
@@ -130,7 +132,7 @@ The tallest part is the brain in its sockets, about 16 mm. It stands at the back
 From `tools/`, with KiCad 9 and Python 3:
 
 ```
-python3 make_footprints.py ..
+python3 make_footprints.py .. <KiCad footprints folder>
 python3 make_schematic.py <KiCad symbols folder> ..
 kicad-cli sch export netlist --format kicadxml -o net.xml ../penguin_body.kicad_sch
 python3 make_board.py .. net.xml <KiCad footprints folder>

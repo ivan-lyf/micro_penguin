@@ -47,7 +47,7 @@ A switching converter instead connects the coil to the battery and disconnects i
 | Diode B340A | Carries the coil’s current while the switch is off | Rated 3 A, with a low voltage drop |
 | 22 uF capacitors at the output | Smooth the result | Two per converter |
 | Two feedback resistors | Set the output voltage | See below |
-| 49.9k, 4.7 nF and 39 pF | Stop the converter overreacting | Calculated for a stable response |
+| 49.9k (30.1k at the 6 V converters), 4.7 nF and 39 pF | Stop the converter overreacting | Calculated for a stable response |
 
 **Setting the voltage.** The chip adjusts itself until its feedback pin sees 0.8 V. The resistors divide the output down to that. The output is 0.8 x (1 + top / bottom):
 
@@ -56,7 +56,7 @@ A switching converter instead connects the coil to the battery and disconnects i
 
 Try it yourself: which bottom resistor would give 5.5 V with a 10k on top? The answer is at the end.
 
-**Why three converters?** A stalled servo pulls about 1 A. Two 6 V converters share the load, and the brain has its own 5 V, so a struggling leg can’t easily restart the brain. The limit is real: each side gives 3 A, but nine stalled servos would want 9 A.
+**Why three converters?** A stalled servo pulls about 1 A. Two 6 V converters share the load, and the brain has its own 5 V, so a struggling leg can’t easily restart the brain. The limit is real: each side is planned for 3 A in steady use, but nine stalled servos would want more. The 6 V converters use a 5 A version of the chip, so short peaks have room to spare.
 
 **Look for on the board:** the input capacitors, chip and diode packed tightly together. The current there jumps on and off, and a long loop would act like a radio transmitter. This is the most important layout habit to learn from this board.
 
