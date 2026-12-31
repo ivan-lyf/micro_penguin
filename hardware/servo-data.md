@@ -59,7 +59,7 @@ Feetech published its own bench measurements of this servo at 7.4 V, in the form
 | Friction that grows with load | 0.353 from the motor's own torque, 0.043 from outside loads |
 | Command delay on their bench | about 1 ms, without our control loop or wiring |
 | Drive per radian of error, per unit of gain | 0.163 |
-| Gear inertia | in the files, but the article doesn't give it |
+| Gear inertia | in the files, but the article doesn't give it. See the second pair below |
 
 What we work out from these, not measured:
 
@@ -71,6 +71,22 @@ What we work out from these, not measured:
 
 **So the servo may push much less hard than the 12 kg·cm on its label.** This assumes the load friction works against the motor at stall, and that the values hold at 6 V. Simulations should use this model rather than the label.
 
+### A second pair of measurements
+
+[xgoduck_rl](https://github.com/LuwuDynamics/xgoduck_rl) (Apache 2.0) includes two more fits, labelled HLS1910. We treat them as the same servo, which is not confirmed. They run it at a gain of 5.
+
+| Value | Fit 1 | Fit 2 |
+| --- | --- | --- |
+| Gear inertia at the output, kg·m² | 0.00178 | 0.00161 |
+| Motor constant, N·m/A | 0.624 | 0.590 |
+| Winding resistance, ohm | 4.91 | 3.87 |
+| Basic friction, N·m | 0.0158 | 0.0137 |
+| Command delay, ms | 6.0 | 1.5 |
+
+At 6 V these give about 0.74 and 0.89 N·m of motor push at stall **before** gear friction, against 1.11 from Feetech's numbers. Stiffness is about 0.17 times the gain, close to our 0.186. The three fits differ by about a third in strength, so simulations should cover that whole range.
+
+With a 50% torque limit, these fits leave about 0.27 N·m at the joint after friction. That has been enough for walking in simulation, but probably not for a backflip.
+
 ## Still unknown
 
-The HD-1910's gear inertia, how much one servo differs from the next, and all of these values for the other four servos. The [one-servo test](../firmware/tools/servo_test/README.md) is made to measure them. Until then, the simulation has to vary them widely.
+How much our own servos differ from these fits, and the same values for the other four servos. The [one-servo test](../firmware/tools/servo_test/README.md) is made to measure them.
