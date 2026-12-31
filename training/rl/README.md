@@ -33,15 +33,17 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 
 > **Known gap:** the simulated servo gears are probably too easy to turn. With the gear inertia published for a similar small servo, walk-v3 falls in most trials and works its servos far beyond their limit. The numbers below are therefore too optimistic. The trial walk described next covers this.
 >
-> **Trial walk for stronger motors:** [policies/walk-hd1910.bin](policies/walk-hd1910.bin) uses the body from the 3D design and HD-1910 leg motors, with gear inertia and friction from published measurements. On a smooth sole that matches the design, 133 of 140 simulated penguins of the newest design (446 g) stayed up for 15 seconds, and the hardest-working motor reached 0.8 of its rating. It turns at about 28 of 29 degrees a second on average, but anywhere from 5 to 35 depending on how easily a foot spins on the floor, which nobody has measured. The first version of this file fell more often, because it was trained on a sole made of flat facets. Limiting the motors to 40% of their push instead of 50% made little difference: 131 of 140.
+> **Trial walk for stronger motors:** [policies/walk-hd1910.bin](policies/walk-hd1910.bin) uses the body from the 3D design and HD-1910 leg motors, with gear inertia and friction from published measurements. The motors are limited to 40% of their push, and the feet have the design's 1 mm rubber sole.
 >
-> **Balance matters most.** Nearly all the falls come from penguins whose weight sits a few millimetres off centre. In a longer test 23 of 400 fell. After correcting the balance, 5 of 400 did. On a real penguin, that means moving the battery or adding a small weight until both feet carry the same load, and setting a small fixed ankle angle for front to back. The firmware does not have that setting yet. Leaning the penguin sideways with its hips made things worse, so fix that side with weight. Repeat the test with `uv run python tools/balance_test.py policies/walk-hd1910.bin hd1910`.
+> Tested on the newest design (450 g), with fast head and flipper movement, a shaky balance estimate and floors from slippery to carpet, 138 of 140 simulated penguins stayed up for 15 seconds. The hardest-working motor reached 0.8 of its rating. It walks at 4.9 cm/s when asked for 8, so ask for a little more than you want. It turns at about 26 of 29 degrees a second, and much more slowly on carpet.
+>
+> **Balance still matters.** In a longer test 14 of 400 fell, and 1 of 400 after correcting the balance. On a real penguin, that means moving the battery or adding a small weight until both feet carry the same load, and setting a small fixed ankle angle for front to back. Leaning the penguin sideways with its hips made things worse, so fix that side with weight. Repeat the test with `uv run python tools/balance_test.py policies/walk-hd1910.bin hd1910`.
 >
 > It is not final, because the body and motors may still change. To test it: `uv run penguin test policies/walk-hd1910.bin --experiment hd1910`.
 
 > **Which floor and sole?** How far the penguin turns depends on how easily a foot spins on the spot (`floor_twist`). These are estimates from the sole's curve and the penguin's weight; nobody has measured them:
 >
-> | Sole and floor | `floor_twist`, metres | Turned in 10 s when asked for 286 degrees, by delay |
+> | Sole and floor | `floor_twist`, metres | Turned in 10 s when asked for 286 degrees, by delay (previous walk; the current one is similar) |
 > | --- | --- | --- |
 > | Hard printed sole, sanded smooth, on a hard floor | 0.0002 | 320 to 360 |
 > | Thin rubber sheet on the sole, hard floor | 0.001 to 0.002 | 280 to 330 |
