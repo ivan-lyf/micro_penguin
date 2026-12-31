@@ -20,3 +20,5 @@ python evaluate.py
 It prints how far the penguin walked, or when it fell, for different weights, floors and motor strengths.
 
 `waddle.py` and `turn.py` search for a new walk and a new turn. They take much longer and overwrite the saved ones, `gait.npy` and `turn.npy`.
+
+- [moves/](moves/): getting up after a fall, sitting down, rising, and how far away a backflip is. Simulation only.
