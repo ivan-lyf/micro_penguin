@@ -25,7 +25,7 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 | Screws, inserts, magnets, wire | sizes and Chinese names in [parts-list.md](parts-list.md#screws-and-small-hardware) | 1 set | about 80 | 17 | estimate |
 | Cable plugs: JST XH 5-pin, two JST PH 8-pin or a ready-made 8-wire cable, crimps | XH2.54 5P 端子线, PH2.0 8P 双头端子线 | 1 set | about 15 | 3 | estimate |
 | Five bare circuit boards, 84 x 58 mm, 4 layers | 嘉立创 PCB打样 四层 | 1 | up to about 90 | 20 | estimate |
-| Parts soldered to the board | 立创商城 (LCSC), by the numbers in [board-parts.csv](pcb/board-parts.csv) | 1 set | about 115 | 25 | estimate |
+| Parts soldered to the board | 立创商城 (LCSC), by the numbers in [board-parts.csv](pcb/board-parts.csv), plus one spare capacitor EEU-FR1C221 | 1 set | about 115 | 25 | estimate |
 | 3D printing in ABS, about 145 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
 | **Total** | | | | **about 400 to 460** | |
 

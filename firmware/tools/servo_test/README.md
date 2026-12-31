@@ -130,16 +130,17 @@ This shows whether the torque limit protects the board's power supply. It pushes
 
 1. Switch off. Move the multimeter's red probe to its **10 A socket** and select the 10 A DC range. Put it in the battery + line, so the current flows through it.
 2. Clamp the servo firmly, with the stick resting on a solid block about 3 cm from the shaft. The block must not slide away.
-3. Switch on, type `scan`, then `push`. Copy both RESULT lines, and write down the highest number on the multimeter for each push.
+3. Switch on, type `scan`, then `push`. It pushes three times, at limits 250, 400 and 500. Copy the RESULT lines, and write down the highest number on the multimeter for each push.
 4. If the arm moves away from the block, type `flip` and try again.
-5. **Move the red probe back to its normal socket.** Measuring a battery's voltage with it in the 10 A socket makes a short circuit.
+5. Take the arm off and type `move`. It swings back and forth for five seconds at each of the three limits. Copy the RESULT lines and the steady number on the multimeter for each.
+6. **Move the red probe back to its normal socket.** Measuring a battery's voltage with it in the 10 A socket makes a short circuit.
 
 | Current at limit 500 | Meaning |
 | --- | --- |
 | About 1 A or less, and clearly lower at 250 | The board can power three of them per leg |
 | More than 1 A, or the same at both limits | Report it before ordering anything |
 
-A multimeter shows short peaks poorly, so treat this as a rough check.
+A multimeter shows only the average. If you can borrow an oscilloscope, also note how many times a second the current switches on and off while pushing. Around 1,000 to 2,000 would be bad news for the board, and 20,000 or more is fine.
 
 ## 10. Measure the heat
 
@@ -171,7 +172,7 @@ These limits are our own judgement. Inside the penguin there is less air, and wa
 | Factory gain, damping and torque limit | |
 | Stiffness and delay at each of the four gains | |
 | Does it forget a new gain when switched off? | |
-| Current at limits 250 and 500: servo reading and multimeter | |
+| Current at limits 250, 400 and 500, pushing and moving: servo reading and multimeter | |
 | Temperature at the start and after 10 minutes | |
 | Lead length | |
 

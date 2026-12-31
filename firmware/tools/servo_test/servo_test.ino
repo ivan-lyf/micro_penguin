@@ -211,7 +211,7 @@ void stiff(float grams, float cm) {
 void push() {
   State s;
   if (!found() || !waitEnter("Rest the arm on top of the fixed block, fingers away")) return;
-  for (int lim : {250, 500}) {
+  for (int lim : {250, 400, 500}) {
     if (!holdHere(s)) return;
     if (!setLimit(lim)) { torque(false); Serial.println("The torque limit was not accepted."); return; }
     int start = s.pos, most = 0, n = 0;
@@ -224,6 +224,27 @@ void push() {
     if (n < 50) { Serial.println("Too few good readings. Try again."); return; }
     if (moved) { Serial.println("The arm moved instead of pushing. If it went away from the block, type flip and try again."); return; }
     Serial.printf("RESULT push at limit %d: current reading %d, drive %.0f%%, lowest %.1f V\n", lim, most, load * 100, volts);
+    delay(3000);
+  }
+}
+// Swings back and forth for 5 seconds at each torque limit, so the current while moving can be read.
+void moveTest() {
+  State s;
+  if (!found() || !waitEnter("Take the arm off, fingers away")) return;
+  for (int lim : {250, 400, 500}) {
+    if (!holdHere(s)) return;
+    if (!setLimit(lim)) { torque(false); Serial.println("The torque limit was not accepted."); return; }
+    int mid = constrain(s.pos, 600, 3500), most = 0, n = 0;
+    float low = 99, high = 0;
+    for (int k = 0; k < 20; k++) {
+      go(k % 2 ? mid - 230 : mid + 230);  // about 20 degrees each way
+      uint32_t t = millis();
+      while (millis() - t < 250) if (readState(s)) { n++; most = max(most, s.amps); low = min(low, s.volts); high = max(high, s.volts); }
+      if (s.temp >= HOT) { torque(false); Serial.println("Too hot. Motor off, let it cool."); return; }
+    }
+    go(mid); delay(400); torque(false);
+    if (n < 200) { Serial.println("Too few good readings. Try again."); return; }
+    Serial.printf("RESULT move at limit %d: current reading %d, voltage %.1f to %.1f\n", lim, most, low, high);
     delay(3000);
   }
 }
@@ -257,7 +278,7 @@ void setup() {
   Serial1.begin(1000000, SERIAL_8N1, RX_PIN, TX_PIN);
   Serial1.setRxFIFOFull(1);  // hand over each byte at once, for true timing
   delay(1500);
-  Serial.println("One-servo test. Type: scan, swing, delay, step, stiff 300 5, gain 16, push, flip, heat 10, off");
+  Serial.println("One-servo test. Type: scan, swing, delay, step, stiff 300 5, gain 16, push, flip, move, heat 10, off");
 }
 void loop() {
   String c = line();
@@ -271,7 +292,8 @@ void loop() {
   else if (c.startsWith("gain")) setGain(int(a));
   else if (c.startsWith("heat")) heat(int(a));
   else if (c == "push") push();
+  else if (c == "move") moveTest();
   else if (c == "flip") { pushWay = -pushWay; Serial.println("Push direction changed."); }
   else if (c == "off") { if (found()) torque(false); }
-  else if (c.length()) Serial.println("Type: scan, swing, delay, step, stiff 300 5, gain 16, push, flip, heat 10, off");
+  else if (c.length()) Serial.println("Type: scan, swing, delay, step, stiff 300 5, gain 16, push, flip, move, heat 10, off");
 }
