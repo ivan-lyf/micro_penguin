@@ -88,13 +88,14 @@ class PenguinEnv:
         self.action, self.last_action, self.target, self.last_target = z(n, 6), z(n, 6), z(n, 6), z(n, 6)
         self.command, self.walk, self.phase = z(n, 2), z(n), z(n)
         self.average = z(n, 3)          # forward speed, sideways speed and turn rate, smoothed over a waddle
-        self.reported, self.joint_speed, self.effort = z(n, 6), z(n, 6), z(n, 6)
+        self.reported, self.joint_speed, self.effort, self.heat = z(n, 6), z(n, 6), z(n, 6), z(n, 6)
         self.age, self.extra_goal, self.extra_now = z(n), z(n, 3), z(n, 3)
         self.delay = torch.zeros(n, dtype=torch.long, device=self.dev)
-        self.gyro_bias, self.zero_error, self.imu_tilt = z(n, 3), z(n, 6), z(n, 3)
+        self.gyro_bias, self.zero_error, self.imu_tilt, self.tilt_drift = z(n, 3), z(n, 6), z(n, 3), z(n, 3)
         self.episode_steps = round(20 / self.dt)
         self.totals = {}
         self.strictness = 1.0  # training raises this from 0.2 to 1
+        self.heat_strictness = 1.0  # and this from 0.05 to 1, later
         self.reset(torch.ones(n, dtype=torch.bool, device=self.dev))
         self.age = self.uniform((n,), 0, self.episode_steps).floor()  # so that they don't all restart together
         self.engine.step(self.motor_targets())
@@ -127,7 +128,7 @@ class PenguinEnv:
         # Joint order inside the simulator follows the body tree: torso, head, flippers, legs.
         q[:, 10:16] = legs
         e.qpos[mask], e.qvel[mask] = q, v
-        for x in (self.action, self.last_action, self.joint_speed, self.effort, self.average, self.extra_goal, self.extra_now):
+        for x in (self.action, self.last_action, self.joint_speed, self.effort, self.heat, self.average, self.extra_goal, self.extra_now):
             x[mask] = 0
         self.age[mask] = 0
         self.phase[mask] = 0
@@ -137,6 +138,7 @@ class PenguinEnv:
         self.gyro_bias[mask] = self.uniform((k, 3)) * r["gyro_bias"] * on
         self.zero_error[mask] = self.uniform((k, 6)) * math.radians(r["joint_zero_error"]) * on
         self.imu_tilt[mask] = self.uniform((k, 3)) * math.radians(r["imu_tilt_error"]) * on
+        self.tilt_drift[mask] = 0
         self.reported[mask] = legs + self.zero_error[mask]
         self.new_commands(mask)
 
@@ -181,6 +183,11 @@ class PenguinEnv:
             shove = self.uniform((self.n,), 0, 1) < self.dt / cfg["randomize"]["push_every"]
             e.qvel[shove, :2] += self.uniform((int(shove.sum()), 2)) * cfg["randomize"]["push_speed"]
 
+        if self.noise:
+            # Footsteps shake the accelerometer, so the estimated tilt wanders by a few degrees over about a second.
+            size, keep = math.radians(cfg["randomize"]["tilt_drift"]), self.dt / 1.0
+            self.tilt_drift += -keep * self.tilt_drift + math.sqrt(2 * keep) * size * torch.randn(self.n, 3, generator=self.rng, device=self.dev)
+
         e.step(self.motor_targets())
         self.phase = torch.where(self.walk > 0, (self.phase + cfg["control"]["gait_hz"] * self.dt) % 1.0, 0.0)
         self.age += 1
@@ -208,9 +215,11 @@ class PenguinEnv:
         self.sole_height = torch.stack([s[:, 7], s[:, 13]], 1)
         self.sole_speed = torch.stack([s[:, 8:10].norm(dim=1), s[:, 14:16].norm(dim=1)], 1)
         # Motor current follows drive minus the loss from spinning, so this is what heats the servo.
-        # It is smoothed over about 0.2 s: brief twitches barely warm it, leaning on it does.
+        # Heat grows with the square, so pushing back and forth counts as much as pushing one way.
+        # "effort" is the steady push that is left when back and forth cancel out.
         effort = torch.nan_to_num(s[:, 17:23]) - self.motor_loss * v[:, 9:15].clamp(-30, 30)
         self.effort += (effort - self.effort) * (self.dt / 0.2)
+        self.heat += ((effort / self.cfg["servo"]["rated_torque"]) ** 2 - self.heat) * (self.dt / 0.2)
         down = torch.tensor([0.0, 0.0, -1.0], device=self.dev).expand(self.n, 3)
         self.gravity_true = rotate_inverse(q[:, 3:7], down)
         # Speed in the direction the penguin is facing, ignoring tilt.
@@ -244,7 +253,7 @@ class PenguinEnv:
         gyro, gravity = self.gyro, self.gravity_true
         if self.noise:
             gyro = gyro + self.gyro_bias + torch.cross(self.imu_tilt, gyro, dim=1) + self.uniform((self.n, 3)) * r["gyro_noise"]
-            gravity = gravity + torch.cross(self.imu_tilt, gravity, dim=1) + self.uniform((self.n, 3)) * r["gravity_noise"]
+            gravity = gravity + torch.cross(self.imu_tilt + self.tilt_drift, gravity, dim=1) + self.uniform((self.n, 3)) * r["gravity_noise"]
             gravity = gravity / gravity.norm(dim=1, keepdim=True)
         a = 2 * math.pi * self.phase
         return torch.cat([gyro, gravity, self.command, self.walk[:, None], self.reported - self.default, self.joint_speed,
@@ -270,7 +279,7 @@ class PenguinEnv:
         load = (self.effort / servo["rated_torque"]) ** 2
         terms = {
             "track_speed": close(self.average[:, 0] - self.command[:, 0], 0.03),
-            "track_turn": close(self.average[:, 2] - self.command[:, 1], 0.25),
+            "track_turn": close(self.average[:, 2] - self.command[:, 1], 0.2),
             "waddle_hint": walk * torch.exp(-(self.joints[:, [0, 3]] - 0.2 * s[:, None]).square().sum(1) / 0.15**2),
             "stepping": (should_be_down * (2 * self.contact - 1)).sum(1) / 2,
             "foot_lift": (lift * (self.sole_height / 0.008).clamp(0, 1)).sum(1),
@@ -279,14 +288,18 @@ class PenguinEnv:
             "tilt": self.gravity_true[:, :2].square().sum(1),
             "body_wobble": self.gyro[:, :2].square().sum(1),
             "action_change": (self.action - self.last_action).square().sum(1),
-            "servo_heat": load.sum(1),
+            "steady_push": load.sum(1),
+            "servo_heat": self.heat.sum(1),
             "joint_speed": torch.nan_to_num(self.engine.qvel[:, 9:15]).clamp(-30, 30).square().sum(1),
             "foot_slip": (self.contact * self.sole_speed.clamp(max=1) / 0.1).sum(1) * walk,
+            "restless_standing": stand * (self.action - self.last_action).abs().sum(1),
             "stand_still": stand * ((self.joints - self.default).abs().sum(1) + (self.target - self.default).abs().sum(1) + self.joint_speed.abs().mean(1) * 0.2),
         }
         total = torch.zeros(self.n, device=self.dev)
         for name, value in terms.items():
             weight = self.weights[name] * (self.strictness if self.weights[name] < 0 else 1)
+            if name == "servo_heat":
+                weight *= self.heat_strictness
             points = weight * value.clamp(max=50) * self.dt
             self.totals[name] = points.mean()
             total += points

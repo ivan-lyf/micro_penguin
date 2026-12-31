@@ -158,8 +158,20 @@ def test_clearance_rules():
 
 def test_saved_walk_still_works(cfg):
     """The policy in the repository walks forward for 5 seconds with the current settings."""
-    path = config.ROOT / "policies" / "walk-v1.bin"
+    path = config.ROOT / "policies" / "walk-v2.bin"
     sim = Rehearsal(cfg, Policy.load(path), seed=1)
     for _ in range(250):
         assert sim.tick(0.08, 0), "fell over"
     assert sim.d.qpos[0] > 0.2
+
+
+def test_noise_can_always_shrink_again():
+    """A joint at the noise limit must keep its learning signal, or it stays random for good."""
+    from penguin_rl.ppo import Actor
+    actor = Actor([8], 0.6)
+    with torch.no_grad():
+        actor.log_std.fill_(1.0)
+    actor.limit_noise()
+    assert torch.allclose(actor.noise(), torch.full((6,), 0.6))
+    actor.noise().sum().backward()
+    assert (actor.log_std.grad > 0).all()

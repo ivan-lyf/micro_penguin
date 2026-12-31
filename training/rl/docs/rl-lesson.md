@@ -42,10 +42,13 @@ This is where you do most of the steering. The weights are in `[rewards]` in [pe
 | `track_speed`, `track_turn` | Do what was asked |
 | `stepping` | Lift the feet in turn. Without it, the penguin shuffles |
 | `waddle_hint` | Rock from side to side with the clock. A hint, so it finds stepping sooner |
-| `servo_heat` (penalty) | Don't strain motors that overheat |
+| `servo_heat` (penalty) | Don't overheat the motors, by pushing one way or by shaking |
+| `restless_standing` (penalty) | Stand quietly, without constant small corrections |
 | `action_change` (penalty) | Don't twitch |
 
 RL gives you exactly what you score, not what you meant. In an early run here, the penguins found that standing almost still, with their legs pressed hard against each other, earned decent points for "speed". Later, charging too much for effort from the start made them afraid to try anything. The fix was to be stricter about speed, pay more for stepping, and let the penalties grow slowly during training (`gentle_start`).
+
+A later mistake was harder to see. The first full walk looked fine but strained the servos up to four times too much while standing. The effort penalty averaged the push over a moment and then squared it, so pushing hard forward and then hard back counted as nothing. The penguin rocked to and fro, and it cost no points. Squaring first and averaging afterwards fixed the score, because a real motor heats up in either direction. When something looks wrong, check first whether your score can even see it.
 
 *Code: `reward()` in env.py*
 
@@ -60,6 +63,8 @@ PPO is the learning method. It repeats three steps:
 The P in PPO stands for "proximal", meaning nearby. The scores were collected by the current policy, so they say little about a very different one. PPO therefore only allows small changes per round.
 
 The critic is thrown away after training. Only the policy goes on the robot.
+
+The randomness in step 1 needs care too. It starts large, to discover, and shrinks near the end, to polish. The first walk had a bug here: the two hips that lean sideways stayed almost fully random for the whole run, so everything else had to be learned while being shaken.
 
 *Code: `collect()` and `learn()` in ppo.py. The key line is `policy_loss`.*
 
@@ -78,9 +83,10 @@ The ranges are in `[randomize]` in penguin.toml. Too narrow, and it fails on the
 ## From simulation to the real penguin
 
 1. **Rehearse.** `penguin test` runs the exported file on new penguins, using separate code and finer physics. A mistake in the export shows up here.
-2. **Measure.** Weigh the finished penguin and time how a real servo moves. Put the numbers in penguin.toml and train again. The servo is the biggest guess in the simulation.
-3. **Hold it up.** First run with the feet off the ground, then on the floor with a hand ready.
-4. **Adjust.** If it does something the simulation didn't, find out what was wrong in the simulation, fix that, and train again.
+2. **Try different delays.** The time between sensing and moving matters a lot. The first walk stood quietly with no delay, rocked at 6 thousandths of a second and fell over at 10. [sim_test.py](../../../firmware/shared/test/sim_test.py) runs the robot's own code at five delays.
+3. **Measure.** Weigh the finished penguin and time how a real servo moves. Put the numbers in penguin.toml and train again. The servo is the biggest guess in the simulation.
+4. **Hold it up.** First run with the feet off the ground, then on the floor with a hand ready.
+5. **Adjust.** If it does something the simulation didn't, find out what was wrong in the simulation, fix that, and train again.
 
 ## Your first experiment
 

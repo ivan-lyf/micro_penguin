@@ -33,7 +33,7 @@ class Rehearsal:
         self.d.ctrl[self.act] = pose
         self.target, self.last_action = pose.copy(), np.zeros(6)
         self.last_angles, self.phase, self.goal = None, 0.0, np.zeros(3)
-        self.yaw_total, self._yaw = 0.0, 0.0
+        self.yaw_total, self._yaw, self.drift = 0.0, 0.0, np.zeros(3)
         self.torques, self.lifts, self.fell = [], [], False
         mujoco.mj_forward(self.m, self.d)
 
@@ -46,7 +46,10 @@ class Rehearsal:
         angles = np.round(d.qpos[self.qadr] / self.count) * self.count
         if self.noise:
             gyro += self.rng.normal(0, 0.03, 3)
-            gravity = gravity + self.rng.normal(0, 0.01, 3)
+            # The robot's tilt estimate wanders by a few degrees over about a second.
+            size, keep = math.radians(self.cfg["randomize"]["tilt_drift"]), self.dt
+            self.drift += -keep * self.drift + math.sqrt(2 * keep) * size * self.rng.normal(0, 1, 3)
+            gravity = gravity + np.cross(self.drift, gravity) + self.rng.normal(0, 0.01, 3)
             gravity /= np.linalg.norm(gravity)
         speeds = np.zeros(6) if self.last_angles is None else (angles - self.last_angles) / self.dt
         self.last_angles = angles

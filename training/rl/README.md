@@ -30,17 +30,24 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 
 ## Where this stands
 
-It works in simulation. No real robot has used it yet. This is [policies/walk-v1.bin](policies/walk-v1.bin), from one full run of 60 million ticks, tested on 20 new penguins of different weight, grip and motor strength:
+It works in simulation. No real robot has used it yet. This is [policies/walk-v2.bin](policies/walk-v2.bin), tested on 20 new penguins of different weight, grip, motor strength and reaction time:
 
-| Asked for | Stayed up for 15 s | What it did |
-| --- | --- | --- |
-| Stand still | 20 of 20 | Stood still |
-| Forward, 8 cm/s | 20 of 20 | 8.9 cm/s |
-| Forward, 4 cm/s | 20 of 20 | 3.6 cm/s |
-| Backward, 4 cm/s | 20 of 20 | 2.0 cm/s, its weakest move |
-| Turn left or right, 29 degrees a second | 40 of 40 | 21 to 23 degrees a second |
+| Asked for | Stayed up for 15 s | What it did | Hardest-working servo, average and worst penguin |
+| --- | --- | --- | --- |
+| Stand still | 20 of 20 | Stood still | 0.2, 0.4 |
+| Forward, 8 cm/s | 20 of 20 | 8.1 cm/s | 1.2, 2.1 |
+| Forward, 4 cm/s | 19 of 20 | 4.2 cm/s | 1.0, 1.7 |
+| Backward, 5 cm/s | 19 of 20 | 3.3 cm/s, its weakest move | 1.2, 2.2 |
+| Turn left or right, 29 degrees a second | 39 of 40 | 25 to 26 degrees a second | 1.1, 2.1 |
+| Forward in a curve, 6 cm/s | 19 of 20 | 5.6 cm/s | 1.2, 2.0 |
 
-The feet lift about 1 cm. Hip effort is 0.6 to 1.4 times what the servos can sustain, highest while standing in this run, so watch their temperature on the real robot.
+In the last column, 1 is what the servo can keep up without overheating. Standing is well below it. Walking is around it, and well above it for penguins whose servos are much stiffer or slower to react than we expect. Measure a real servo before trusting this.
+
+It also passes every check in the robot's own code ([sim_test.py](../../firmware/shared/test/sim_test.py)), at five different delays between sensing and moving. There the effort is at most 0.1 standing and 1.1 walking. By itself it wanders off course by a few degrees a second. The firmware steers it straight.
+
+The first walk, [walk-v1.bin](policies/walk-v1.bin), is kept for comparison only. It rocks while standing, and at some delays it falls.
+
+**Not yet confirmed:** walk-v2 was made in several stages while the rewards were being corrected. A single run from the start with the present settings has not been tested yet, so your own run may come out differently.
 
 What the simulation leaves out: play in the servo gears, uneven floors, and how the real servo behaves. Its stiffness and friction are guesses until one is measured.
 

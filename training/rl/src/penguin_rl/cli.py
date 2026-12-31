@@ -19,7 +19,7 @@ from .ppo import Actor, Trainer
 
 RUNS = Path(__file__).resolve().parents[2] / "runs"
 # What `penguin test` asks for: (name, forward m/s, turn rad/s)
-TESTS = [("stand still", 0, 0), ("walk forward", 0.08, 0), ("walk slowly", 0.04, 0), ("walk backward", -0.04, 0),
+TESTS = [("stand still", 0, 0), ("walk forward", 0.08, 0), ("walk slowly", 0.04, 0), ("walk backward", -0.05, 0),
          ("turn left", 0, 0.5), ("turn right", 0, -0.5), ("curve left", 0.06, 0.3)]
 
 
@@ -105,38 +105,49 @@ def export_file(checkpoint, path):
     print(f"Wrote {path}: {policy.parameters:,} numbers, {path.stat().st_size / 1024:.0f} kB, matches the trained network")
 
 
+def one_test(job):
+    """One simulated penguin following one request. Returns None if it falls."""
+    path, seconds, speed, turn, i, trials = job
+    cfg, policy = config.load(), Policy.load(path)
+    m = pm.random_models(cfg, trials, np.random.default_rng(1234))[i]
+    sim = Rehearsal(cfg, policy, m, seed=i, delay=0.020 * i / max(1, trials - 1))
+    moved, last = 0.0, sim.d.qpos[:2].copy()
+    for _ in range(round(seconds / sim.dt)):
+        if not sim.tick(speed, turn):
+            return None
+        now = sim.d.qpos[:2].copy()
+        moved += (now - last) @ [np.cos(sim._yaw), np.sin(sim._yaw)]
+        last = now
+    load = np.sqrt(np.square(np.array(sim.torques)).mean(0)).max() / cfg["servo"]["rated_torque"]
+    return moved / seconds, sim.yaw_total / seconds, load, np.percentile(sim.lifts, 90) * 1000
+
+
 def test(args):
-    cfg, policy = config.load(), Policy.load(args.policy)
-    rated = cfg["servo"]["rated_torque"]
+    from concurrent.futures import ProcessPoolExecutor
     print(f"{args.trials} different penguins per test, {args.seconds:.0f} s each, physics and code separate from training\n")
-    print("request         stayed up   asked            did                      foot lift   hip load vs rating")
+    print("request         stayed up   asked            did                      turn error  foot lift   busiest servo: average, worst")
     problems = []
-    for name, speed, turn in TESTS:
-        models = pm.random_models(cfg, args.trials, np.random.default_rng(1234))
-        up, moved, turned, load, lift = 0, [], [], [], []
-        for i, m in enumerate(models):
-            sim = Rehearsal(cfg, policy, m, seed=i, delay=0.020 * i / max(1, args.trials - 1))
-            path, last = 0.0, sim.d.qpos[:2].copy()
-            for _ in range(round(args.seconds / sim.dt)):
-                if not sim.tick(speed, turn):
-                    break
-                now = sim.d.qpos[:2].copy()
-                path += (now - last) @ [np.cos(sim._yaw), np.sin(sim._yaw)]
-                last = now
-            up += not sim.fell
-            if not sim.fell:
-                moved.append(path / args.seconds)
-                lift.append(np.percentile(sim.lifts, 90) * 1000)
-                turned.append(sim.yaw_total / args.seconds)
-                load.append(np.sqrt(np.square(np.array(sim.torques)[:, [0, 1, 3, 4]]).mean(0)).max() / rated)
-        did = f"{np.mean(moved) * 100:+5.1f} cm/s {np.degrees(np.mean(turned)):+4.0f} deg/s   {np.mean(lift):4.1f} mm     {np.mean(load):.1f}x" if moved else "fell every time"
-        print(f"{name:15s} {up:3d} of {args.trials:<3d}  {speed * 100:+5.1f} cm/s {np.degrees(turn):+4.0f} deg/s   {did}")
-        if up < 0.9 * args.trials:
-            problems.append(f"{name}: falls too often")
-        elif speed and np.mean(moved) / speed < 0.6 or turn and np.mean(turned) / turn < 0.6:
-            problems.append(f"{name}: does less than 60% of what was asked")
-        elif np.mean(load) > 1.5:
-            problems.append(f"{name}: strains the hip servos")
+    jobs = [(args.policy, args.seconds, v, w, i, args.trials) for _, v, w in TESTS for i in range(args.trials)]
+    with ProcessPoolExecutor() as pool:
+        results = pool.map(one_test, jobs)
+        for name, speed, turn in TESTS:
+            good = [r for r in (next(results) for _ in range(args.trials)) if r]
+            did = "fell every time"
+            if good:
+                moved, turned, load, lift = np.array(good).T
+                # The average turn hides penguins that drift left and right, so show the typical error too.
+                drift = np.degrees(np.abs(turned - turn).mean())
+                did = (f"{moved.mean() * 100:+5.1f} cm/s {np.degrees(turned.mean()):+4.0f} deg/s   {drift:4.1f} deg/s  "
+                       f"{lift.mean():4.1f} mm     {load.mean():.1f}x, {load.max():.1f}x")
+            print(f"{name:15s} {len(good):3d} of {args.trials:<3d}  {speed * 100:+5.1f} cm/s {np.degrees(turn):+4.0f} deg/s   {did}", flush=True)
+            if len(good) < 0.9 * args.trials:
+                problems.append(f"{name}: falls too often")
+            elif speed and moved.mean() / speed < 0.6 or turn and turned.mean() / turn < 0.6:
+                problems.append(f"{name}: does less than 60% of what was asked")
+            if good and load.max() > 1.5:
+                problems.append(f"{name}: strains the busiest servo of at least one penguin")
+            if good and not turn and drift > 5:
+                problems.append(f"{name}: drifts off course")
     print("\nPassed every check in simulation." if not problems else "\nNot good enough yet:\n  " + "\n  ".join(problems))
 
 

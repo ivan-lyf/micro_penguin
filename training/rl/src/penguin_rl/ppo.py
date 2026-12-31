@@ -33,14 +33,22 @@ class Actor(nn.Module):
         self.net = network([OBS_DIM, *hidden, ACT_DIM])
         with torch.no_grad():
             self.net[-1].weight *= 0.01  # begin by barely moving
+        self.noise_limits = (0.2, start_noise)
         self.log_std = nn.Parameter(torch.full((ACT_DIM,), start_noise).log())
 
     def forward(self, obs):
         return self.net((obs / self.obs_std).clamp(-5, 5))
 
     def noise(self):
-        """How much it experiments while training. Never below 0.12, or it would stop discovering. The robot uses none."""
-        return self.log_std.clamp(np.log(0.12), 0).exp()
+        """How much it experiments while training. The robot uses none.
+        The limits shrink late in training, when it polishes."""
+        return self.log_std.exp()
+
+    @torch.no_grad()
+    def limit_noise(self):
+        # Moves the number itself back inside. Clamping it only where it is used would cut off its
+        # learning signal at the limit, and a joint that got there would stay fully random for good.
+        self.log_std.clamp_(*np.log(self.noise_limits))
 
     def distribution(self, obs):
         return torch.distributions.Normal(self(obs), self.noise())
@@ -54,7 +62,7 @@ class Trainer:
         self.params = [*self.actor.parameters(), *self.critic.parameters()]
         self.lr = self.p["learning_rate"]
         self.optim = torch.optim.Adam(self.params, lr=self.lr)
-        self.updates, self.steps = 0, 0
+        self.updates, self.steps, self.polish = 0, 0, 0.0
 
     # ---- 1. collect and 2. judge ----------------------------------------------------------
     @torch.no_grad()
@@ -63,6 +71,12 @@ class Trainer:
         keep = {k: [] for k in ("obs", "critic_obs", "act", "logp", "mean", "value", "reward", "done")}
         falls, points = 0.0, {}
         env.strictness = min(1.0, 0.2 + 0.8 * self.steps / self.p["gentle_start"])
+        # Heat costs little until it can walk. If living costs more points than it earns, falling over early pays.
+        begin, full = self.p["heat_matters"]
+        env.heat_strictness = min(1.0, max(0.05, (self.steps - begin) / (full - begin)))
+        end = self.p["final_noise"]
+        self.actor.noise_limits = tuple(x + self.polish * (y - x) for x, y in ((self.p["least_noise"], end), (self.p["start_noise"], 2 * end)))
+        self.actor.limit_noise()
         for _ in range(T):
             obs, cobs = env.obs(), env.critic_obs()
             dist = self.actor.distribution(obs)
@@ -114,7 +128,7 @@ class Trainer:
                 value = self.critic(b["critic_obs"][idx]).squeeze(1)
                 near = b["value"][idx] + (value - b["value"][idx]).clamp(-p["clip"], p["clip"])
                 value_loss = torch.max((value - b["ret"][idx]) ** 2, (near - b["ret"][idx]) ** 2).mean()
-                loss = policy_loss + value_loss - p["entropy"] * dist.entropy().sum(1).mean()
+                loss = policy_loss + value_loss - p["entropy"] * (1 - self.polish) * dist.entropy().sum(1).mean()
                 with torch.no_grad():  # how far has the policy moved from the one that collected the data?
                     std = dist.stddev[0]
                     kl = ((std / old_std).log() + (old_std**2 + (dist.mean - b["mean"][idx]) ** 2) / (2 * std**2) - 0.5).sum(1).mean().item()
@@ -126,12 +140,15 @@ class Trainer:
                 loss.backward()
                 nn.utils.clip_grad_norm_(self.params, 1.0)
                 self.optim.step()
+                self.actor.limit_noise()
         return sum(kls) / len(kls)
 
     # ---- 4. repeat ------------------------------------------------------------------------
     def train(self, total_steps, log_every=10):
         start, first = time.time(), self.steps
         while self.steps < total_steps:
+            # Discover during the first half, then experiment less and less until 80 % of the way.
+            self.polish = min(1.0, max(0.0, (self.steps / total_steps - 0.5) / 0.3))
             batch, points = self.collect()
             kl = self.learn(batch)
             self.updates += 1
