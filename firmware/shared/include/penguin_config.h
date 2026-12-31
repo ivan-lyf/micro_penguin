@@ -94,7 +94,13 @@ constexpr bool kServoBusEcho = true;  // one-wire bus: the chip hears itself
 constexpr int kTickMs = 20;  // 50 Hz
 constexpr float kTickS = kTickMs / 1000.0f;
 constexpr float kMaxStepPerTick = 0.20f;  // rad, about the servo's top speed
-constexpr float kMaxForward = 0.10f;      // m/s
+constexpr float kWalkSpeed = 0.05f;       // m/s, for a spoken "walk forward" and for following
+// walk-hd1910 goes slower than it is told, so it is told more. In simulation 5 cm/s wanted then
+// gives about 5 on average, and little more is possible. walk-v3 needs no correction.
+// Backward isn't corrected: telling it more made it fall. 5 cm/s gives about 3.
+constexpr float kForwardBoost = &kLegServo == &kHd1910 ? 1.6f : 1.0f;
+constexpr float kWalkMaxInput = 0.10f;    // m/s, the most a walk was trained for
+constexpr float kMaxForward = kWalkMaxInput / kForwardBoost;  // m/s, the most anyone may ask for
 constexpr float kMaxBackward = 0.05f;     // m/s
 constexpr float kMaxTurn = 0.50f;         // rad/s
 // How far a step turns the penguin depends on the floor. So for a trained walk, the gyro adds

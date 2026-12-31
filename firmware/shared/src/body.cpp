@@ -390,12 +390,13 @@ void Body::go(const float* pose, float seconds) {
 }
 
 void Body::walk_or_balance(const BodyInput& in, bool walk) {
-  const float fwd = walk ? clamp(cmd_.forward, -kMaxBackward, kMaxForward) : 0;
+  float fwd = walk ? clamp(cmd_.forward, -kMaxBackward, kMaxForward) : 0;
   float turn = walk ? clamp(cmd_.turn, -kMaxTurn, kMaxTurn) : 0;
   float want[kNumLegs];
   if (policy_ && policy_->ok()) {
+    if (fwd > 0 && correct_walk_) fwd = clamp(fwd * kForwardBoost, 0, kWalkMaxInput);
     // The policy can't remember how far it has turned, so add that up here.
-    if (walk && hold_course_ && turn == asked_turn_) {
+    if (walk && correct_walk_ && turn == asked_turn_) {
       off_course_ += (in.gyro.x * in.up.x + in.gyro.y * in.up.y + in.gyro.z * in.up.z - turn) * kTickS;
       const float ask = turn - kCourseGain * off_course_;
       const float steer = clamp(ask, -kCourseMaxTurn, kCourseMaxTurn);

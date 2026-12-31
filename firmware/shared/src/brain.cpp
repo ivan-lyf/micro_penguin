@@ -85,7 +85,7 @@ void Brain::on_phrase(Phrase p, uint32_t now) {
     case Phrase::kStop:
       if (struggling()) cmd_.mode = Mode::kRelax;  // it lies or sits on the floor: let go at once
       break;
-    case Phrase::kForward: move(kMaxForward / 2, 0, kWalkPhraseMs, now); break;
+    case Phrase::kForward: move(kWalkSpeed, 0, kWalkPhraseMs, now); break;
     case Phrase::kBackward:
       if (status_.has_policy) move(-kMaxBackward, 0, kWalkPhraseMs, now);
       else say(Sound::kNoBackward);  // the built-in gait only goes forwards
@@ -196,7 +196,7 @@ Command Brain::tick(uint32_t now) {
       cmd_.mode = Mode::kWalk;
       cmd_.turn = clamp(-last_.x * kCameraFovX / 2 * 1.5f, -kMaxTurn, kMaxTurn);
       // Turn towards it first, then walk.
-      cmd_.forward = std::fabs(last_.x) < 0.5f ? kMaxForward / 2 : 0;
+      cmd_.forward = std::fabs(last_.x) < 0.5f ? kWalkSpeed : 0;
     }
   }
   return cmd_;

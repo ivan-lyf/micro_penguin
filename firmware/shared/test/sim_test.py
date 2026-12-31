@@ -39,6 +39,7 @@ SIGN = np.array([1, 1, 1, 1, 1, 1, 1, -1, -1.0]) if SMALL else np.ones(9)
 # What the penguin weighs in kg: lightest, expected, heaviest.
 MASSES = (0.38, 0.415, 0.45) if SMALL else (0.425, 0.45, 0.475)
 MASS = MASSES[1]
+FAST = 0.1 if SMALL else 0.06  # m/s, about the most that anyone may ask for
 if SIMPLE:
     SERVO = dict(stall_torque=0.226, torque_limit=0.226, stiffness=4.0, no_load_speed=10.5, load_friction=0.0)
 else:
@@ -383,7 +384,7 @@ def same_as_training():  # the same inputs must give the same targets as trainin
     sim, seen, worst = Rehearsal(CFG, policy), [], 0
     look = sim.observation
     sim.observation = lambda *a: seen.append(look(*a)) or seen[-1]
-    orders = [(0, 0), (0.05, 0), (0.1, 0.3), (0, 0), (0, -0.5), (-0.05, 0), (0, 0.5), (0, 0)]
+    orders = [(0, 0), (0.05, 0), (0.06, 0.3), (0, 0), (0, -0.5), (-0.05, 0), (0, 0.5), (0, 0)]
     for i in range(1600):
         go = orders[i // 100 % 8]
         sim.tick(*go)
@@ -497,7 +498,7 @@ def varied(group):
         mujoco.mj_setConst(s.m, mujoco.MjData(s.m))
         s.drift = rng.uniform(-0.01, 0.01)
         set_down(s)
-        for go in ((0, 0), (0.05, 0), (0.1, 0), (-0.05, 0), (0, 0.5), (0, -0.5), (0.05, 0.3), (0, 0)):
+        for go in ((0, 0), (0.05, 0), (FAST, 0), (-0.05, 0), (0, 0.5), (0, -0.5), (0.05, 0.3), (0, 0)):
             s.heat()
             s.run(8, WALK if any(go) else STAND, *go)
             hardest = max(hardest, s.heat())
@@ -529,7 +530,7 @@ def trained_switching(seed):
     s = stand(policy=trained(), seed=seed)
     rng = np.random.default_rng(seed)
     for _ in range(20):
-        go = [(0, 0), (0.05, 0), (0.1, 0), (-0.05, 0), (0, 0.5), (0, -0.5), (0.05, 0.3)][rng.integers(7)]
+        go = [(0, 0), (0.05, 0), (FAST, 0), (-0.05, 0), (0, 0.5), (0, -0.5), (0.05, 0.3)][rng.integers(7)]
         s.head, s.flaps = rng.uniform(-0.7, 0.7), s.flaps + 1
         s.run(rng.uniform(0.3, 3), WALK if any(go) else STAND, *go)
         if s.state not in ("standing", "walking"):
@@ -585,7 +586,7 @@ JOBS += [] if SMALL else [(varied, k) for k in range(6)] + [(balance_trim, mm) f
 JOBS += [] if SIMPLE else [(trained_drift, 0.01), (trained_drift, -0.01)]
 JOBS += [] if SIMPLE else [(trained_walk, m, g, 0.05, 0.0) for m in MASSES for g in (0.5, 0.8, 1.1)]
 JOBS += [] if SIMPLE else [(trained_walk, MASS, 0.8, f, t) for f, t in
-                           ((0.1, 0.0), (-0.05, 0.0), (0.0, 0.5), (0.0, -0.5), (0.05, 0.3))]
+                           ((FAST, 0.0), (-0.05, 0.0), (0.0, 0.5), (0.0, -0.5), (0.05, 0.3))]
 JOBS += [] if SIMPLE else [(straight, ms) for ms in (2, 6, 14)] + [(built_in_delays, ms) for ms in (2, 6, 10, 14)]
 JOBS += [(walks, m, g) for m in (MASSES if not SMALL else (0.36, 0.42, 0.46)) for g in (0.5, 0.8, 1.1)]
 JOBS += [(turns, 0.5), (turns, -0.5), (curve,)]

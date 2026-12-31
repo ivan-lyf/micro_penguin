@@ -55,7 +55,8 @@ class Body {
   // How many mm the weight sits too far forward (+) or back (-). Corrected with the ankles,
   // while the trained walk is told that this lean is upright. Only while the motors are off.
   void set_balance(float mm);
-  void hold_course(bool on) { hold_course_ = on; }  // on by default, off only in a test
+  // Correct the walk's speed and turning. On by default, off only to compare with the training code.
+  void correct_walk(bool on) { correct_walk_ = on; }
   const BodyOutput& tick(const BodyInput& in);
   Status status() const;
   State state() const { return state_; }
@@ -108,7 +109,7 @@ class Body {
   uint32_t good_since_ = 0, up_at_ = 0;
   float lean_ = 0;                                // rad, added to both ankles
   float stand_[cfg::kNumLegs] = {};               // standing pose, lean included
-  bool hold_course_ = true;
+  bool correct_walk_ = true;
   float off_course_ = 0, asked_turn_ = 0;         // rad and rad/s, left positive
   Gait gait_;
 

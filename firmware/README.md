@@ -102,7 +102,7 @@ esptool.py --chip esp32s3 write_flash 0x210000 policy.bin
 
 **A new walk is for simulation only until it is cleared.** The chip refuses it and uses the built-in gait. The simulator test below reports whether a walk is fit for a real robot. Only then mark it with `python firmware/tools/policy_file.py clear policy.bin` before loading it. It has to stay up and stay calm at five different delays, cover at least 50 cm in 20 s, and make at least half of the turn it is told to, both ways.
 
-No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It passes the test below, but it walks at only about two thirds of the speed it is asked for. The test judges it on hard floors and shows carpet as information, using estimates of how hard they resist a turning foot. Nobody has measured that yet.
+No walk is cleared yet, because no real motor has been measured. `walk-hd1910.bin` is the trial walk for the body from the 3D design with HD-1910 leg motors. It passes the test below. By itself it walks slower than it is told, so the program tells it 1.6 times the wanted speed. It can't do much more than 5 cm/s forward and 3 cm/s backward. The test judges it on hard floors and shows carpet as information, using estimates of how hard they resist a turning foot. Nobody has measured that yet.
 
 ### Correct the balance
 
@@ -121,7 +121,7 @@ To measure the front-to-back error with a kitchen scale that shows single grams 
 
 For example, a 450 g penguin that shows 230 g and then 216 g gives 14 × 200 ÷ 900 = 3.1 mm, so type `balance 2.6`.
 
-In simulation, 4 of 400 varied penguins fell within 12 seconds as built, and none after correcting both directions. Without the setting, the penguin always fell when its weight sat 4 mm too far back.
+In simulation, 5 of 400 varied penguins fell within 12 seconds as built, and 3 after correcting both directions, which is too close to tell apart. The setting matters for larger errors: with its weight 4 mm too far back, the test penguin fell without it and walked with it.
 
 ### Getting up and sitting
 
@@ -138,15 +138,15 @@ The flipper check must have passed too. Without it, the penguin behaves as befor
 - **"Stop"** makes it let go at once while it is getting up or sitting down.
 - It still lets go for a low battery, heat, a blocked leg, or a motor or balance sensor that doesn't answer.
 
-In simulation, with 60 different penguins for each row:
+In simulation, with 200 different penguins for each row:
 
 | Test | Worked |
 | --- | --- |
-| Shoved over forwards while walking, gets up and walks on | 59 of 60, usually in 3 s |
-| Shoved over backwards | 54 of 60, usually in 4 s |
-| Shoved over to the left, to the right | 55 of 59, 58 of 60 |
-| Lying in any position, told to stand up | 56 of 60 |
-| Sits down, rests with motors off, rises and walks | 57 of 60 |
+| Shoved over forwards while walking, gets up and walks on | 190 of 200, usually in 3 s |
+| Shoved over backwards | 169 of 200, usually in 4 s |
+| Shoved over to the left, to the right | 180 of 199, 193 of 200 |
+| Lying in any position, told to stand up | 185 of 200 |
+| Sits down, rests with motors off, rises and walks | 188 of 200 |
 
 In the failures looked at closely, the penguin lay on its back with motors weaker than planned. Stronger flippers helped most.
 
@@ -186,7 +186,7 @@ To test another trained walk, add the path of its `.bin` file to the end of that
 
 The second one runs the robot's own code on the simulated penguin: walking, turning, a push, a fall, a flat battery and a lost motor. It includes 48 penguins that each differ in weight, grip, delay, and motor strength, stiffness and friction.
 
-The third test shoves simulated penguins over and tells them to sit and stand. It takes about a minute:
+The third test shoves simulated penguins over and tells them to sit and stand. It wants 90% in every row, and getting up after falling backwards doesn't reach that yet. It takes about a minute:
 
 ```bash
 uv run --no-project --python 3.13 --with 'mujoco~=3.11.0,numpy' firmware/shared/test/moves_test.py build
@@ -199,7 +199,7 @@ uv run --no-project --python 3.13 --with 'mujoco~=3.11.0,numpy' firmware/shared/
 | Walking, balance and safety decisions | Tested in simulation only |
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
-| The trained walk | Rarely falls in simulation, but is slow: about 3.5 cm/s when told 5, and 6 when told 10. Not cleared for a real robot. The gyro corrects how far it turns, which works on hard floors in simulation, and less well on carpet. Nobody has measured how easily a real foot spins |
+| The trained walk | Rarely falls in simulation, but is slow: about 5 cm/s forward and 3 cm/s backward at most. Not cleared for a real robot. The gyro corrects how far it turns, which works on hard floors in simulation, and less well on carpet. Nobody has measured how easily a real foot spins |
 | Getting up and sitting | Works in most simulated trials with this program. Real falls are rougher, and nobody has measured the flipper motors it relies on |
 | Flipper set-up and holding the legs straight | Tested on a computer with pretend motors |
 | Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |
