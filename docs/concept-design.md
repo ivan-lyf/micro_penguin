@@ -1,5 +1,7 @@
 # Baby penguin robot: concept design and parts list
 
+**This is the first design, kept for its reasoning.** The leg servos, size, weight and cost have changed since. The current choices are in the [parts list](../hardware/parts-list.md).
+
 Dec 31, 2026
 
 The full version walks, turns, listens, sees and talks back for an estimated 375 CAD, printing included. That is the chosen build. A cheaper build with the same features comes to about 270 CAD, so the 200 CAD target does not cover the full scope. Both stay under the 500 CAD ceiling.

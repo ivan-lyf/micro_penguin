@@ -2,7 +2,7 @@
 
 An alternative to the shops in [parts-list.md](parts-list.md), for anyone with a delivery address in mainland China. The parts are the same.
 
-**Draft. Do not order yet.** The leg servos may change to the Feetech HD-1910-C001 once [one has been tested](../firmware/tools/servo_test/README.md), and the board and body have not passed their final checks.
+**Draft. Do not order yet.** [One leg servo has to pass its test](../firmware/tools/servo_test/README.md) first, and the changed body has not passed its final checks.
 
 Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/tools/currency-converter/cny-cad), 1 USD = 1.4413 CAD. Taobao, Tmall and JD prices could not be read, so most prices here are estimates. Compare them with the live listing before paying.
 
@@ -10,7 +10,11 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 
 | Part | Search for | Qty | CNY each | CAD total | Price basis |
 | --- | --- | --- | --- | --- | --- |
-| Smart servo SCS0009 (SC-0090-C001, single shaft) with horns | 飞特 SCS0009 总线舵机 单轴 带舵盘 | 12 | about 60 | 155 | [Seeed Studio](https://www.seeedstudio.com/Feetech-SCS0009-Servo-p-6535.html), 8.99 USD each for 10 or more, saved page. Delivery not included |
+| Leg servo HD-1910-C001 (also sold as HD1910M), with **both** output discs, screws and cable | 飞特 HD-1910-C001 总线舵机 双轴 | 8 | 83 to 119 | 144 to 206 | Reference prices in three build lists: [83](https://github.com/heranhe/hello-microduck), [118](https://github.com/lumimoon-robotics/microduck-lumi) and [119](https://github.com/kissqy/Microduck-kissqy/blob/main/DUCK-SHOPPING-LIST.en.md) CNY, from autumn 2026. **Not live** |
+| Small servo SCS0009 (SC-0090-C001, single shaft) with horns | 飞特 SCS0009 总线舵机 单轴 带舵盘 | 4 | about 75 | 65 | estimate for a small order |
+| Cables for the leg servos, 2.0 mm to splice | AMP2.0 3P 舵机线 | 8 | about 1.5 | 3 | reference price in a build list |
+| Ready-made 5264 3-pin leads | 5264 3P 端子线 | 10 | about 2 | 4 | estimate |
+| Clear eye discs, 10 mm wide, 1 mm thick | 透明亚克力圆片 10x1mm | 5 | about 1 | 1 | estimate |
 | XIAO ESP32S3 Sense, with camera | 矽递 Seeed XIAO ESP32S3 Sense 摄像头 | 2 | about 100 | 43 | estimate |
 | XIAO ESP32S3, no camera | 矽递 Seeed XIAO ESP32S3 | 1 | about 55 | 12 | estimate |
 | Balance sensor GY-521 | GY-521 MPU6050 模块 | 2 | about 10 | 4 | estimate |
@@ -18,22 +22,25 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 | Speaker, 28 mm, 8 ohm, 1 to 2 W, up to 6 mm deep | 28mm 喇叭 8欧 2W 带线 | 1 | about 5 | 1 | estimate |
 | USB-C charger, 2 cells, with balancing | IP2326 2串 锂电池充电模块 Type-C 均衡 8.4V | 2 | about 8 | 3 | estimate |
 | Battery, 2 cells, 1100 mAh, XT30 | GNB 2S 1100mAh HV XT30 | 1 | about 60 | 13 | estimate |
-| Plugs, screws, inserts, bearings, magnets, wire | sizes and Chinese names in [parts-list.md](parts-list.md#screws-and-small-hardware) | 1 set | about 80 | 17 | estimate |
+| Screws, inserts, magnets, wire | sizes and Chinese names in [parts-list.md](parts-list.md#screws-and-small-hardware) | 1 set | about 80 | 17 | estimate |
 | Cable plugs: JST XH 5-pin, two JST PH 8-pin or a ready-made 8-wire cable, crimps | XH2.54 5P 端子线, PH2.0 8P 双头端子线 | 1 set | about 15 | 3 | estimate |
 | Five bare circuit boards, 84 x 58 mm, 4 layers | 嘉立创 PCB打样 四层 | 1 | up to about 90 | 20 | estimate |
 | Parts soldered to the board | 立创商城 (LCSC), by the numbers in [board-parts.csv](pcb/board-parts.csv) | 1 set | about 115 | 25 | estimate |
-| 3D printing, about 172 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
-| **Total** | | | | **about 335** | |
+| 3D printing in ABS, about 145 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
+| **Total** | | | | **about 400 to 460** | |
 
-Allow up to about 400 CAD, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
+The limit is 500 CAD, and most prices are estimates, so check the leg servo price first. It decides whether the plan fits. The list includes two spare leg servos, one spare small servo and a spare head board.
 
-**Don't assume that every shop in China is cheaper.** One [web shop](https://www.juxitech.com/products/feetech-scs0009-serial-bus-servo) asks 112 CNY for this servo, about 24 CAD. The Canadian ten-pack is 17.88 CAD each before tax, so skip any offer above about 90 CNY.
+**If the total goes over 500 CAD, drop these first:** the spare head board (about 22 CAD), then one spare leg servo (18 to 26 CAD).
+
+**Don't assume that every shop in China is cheap.** One [web shop](https://www.juxitech.com/products/feetech-hd-1910-c001-serial-bus-servo) asks 223 CNY for the leg servo, about twice the build-list prices. Above about 135 CNY each, the full list no longer fits.
 
 ## Spot the wrong version
 
 | Part | Check |
 | --- | --- |
-| Servo | Full code SC-0090-C001. C013 has two shafts and doesn't fit. The listing must include servo horns (舵盘) for its 20-tooth, 3.95 mm shaft; ordinary SG90 or MG90S horns may not fit. Buy from Feetech's own shop or Seeed Studio |
+| Leg servo | Full code HD-1910-C001. Buy from Feetech's own shop (飞特舵机). Ask whether both output discs, their screws and a cable are in the box |
+| Small servo | Full code SC-0090-C001. C013 has two shafts and doesn't fit. The listing must include servo horns (舵盘) for its 20-tooth, 3.95 mm shaft; ordinary SG90 or MG90S horns may not fit |
 | XIAO boards | Buy from Seeed's own shop. "Sense" must come with the camera board attached |
 | Charger | Needs a pad marked BM for the middle of the battery. Must be the 2-cell version, 8.4 V, not 12.6 V. The current must be 1 A or less |
 | Amplifier | Pins in the order LRC, BCLK, DIN, GAIN, SD, GND, VIN |
@@ -49,14 +56,14 @@ Allow up to about 400 CAD, because only the servo price comes from a shop page. 
 
 ## Test everything before the return window closes
 
-1. **Servos:** connect one at a time. Each should answer, report its position, and move smoothly both ways without grinding. Put a horn on each.
+1. **Servos:** connect one at a time. Each should answer, report its position, and move smoothly both ways without grinding. Fit the disc or horn on each. All new servos usually have the same number, so two at once will clash.
 2. **XIAO boards:** plug into USB, load a test program, and check Wi-Fi, camera and microphone.
 3. **Balance sensor and amplifier:** read a tilt angle, and play a sound.
 4. **Charger:** before connecting a battery, check that it is set for 2 cells, and measure the output with a multimeter. It must not go above 8.4 V.
 5. **Battery:** no swelling, and both cells within 0.05 V of each other.
-6. **Servo plug:** compare the wires on a real servo plug with the board before connecting it. Ground must meet the pin marked GND. If it is reversed, swap the two outer pins in the plug.
+6. **Servo plugs:** the leg servo and the board have different plugs and the opposite wire order. Before connecting a splice, check with a multimeter that ground goes to the pin marked GND and power to the middle. Power backwards destroys the servo.
 7. **Board:** compare it with the drawing, and check with a multimeter that power and ground aren't connected.
-8. **Printed parts:** push a real servo, bearing and battery into their places.
+8. **Printed parts:** push a real servo of each kind and the battery into their places.
 
 ## Carrying the battery by air
 
