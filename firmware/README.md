@@ -37,7 +37,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | The head or a flipper is blocked or hot | Only that motor goes limp, for 10 s |
 | The battery gets low | Warns at 7.0 V. At 6.6 V it stands, chirps for 20 s, then motors off. At 6.2 V motors off at once |
 
-**It can't sit down or get up by itself yet.** The program is ready for it, but the network that does it is still being trained. With its motors off, it tipped over from every pose tried in simulation, because its soles are rounded. When it chirps a warning, take hold of it. To stand up, it needs you to hold it upright until it chirps again. The body design includes a [separate stand](../mechanical/cad/README.md#stand) to put it on when it is off.
+**It can sit down and get up by itself in simulation only.** The real chip won't do it until that network is [cleared](#getting-up-and-sitting). Until then, somebody has to hold it when its motors go off: it tips over from standing, because its soles are rounded. When it chirps a warning, take hold of it. To stand up, it needs you to hold it upright until it chirps again. The body design includes a [separate stand](../mechanical/cad/README.md#stand) to put it on when it is off.
 
 ## Folders
 
@@ -125,18 +125,30 @@ In simulation, 4 of 400 varied penguins fell within 12 seconds as built, and non
 
 ### Getting up and sitting
 
-A second network, `moves.bin`, will do this. **It isn't finished.** It has its own area in the memory:
+A second network, [`moves.bin`](../training/moves/policies/moves.bin), does this. **It is for simulation only so far**, and the chip refuses it until it is cleared. It has its own area in the memory:
 
 ```bash
 esptool.py --chip esp32s3 write_flash 0x310000 moves.bin
 ```
 
-It has to be cleared too, and the flipper check must have passed. Without it, the penguin behaves as before: after a fall the motors go off, and "sit down" makes it ask to be held. With it:
+The flipper check must have passed too. Without it, the penguin behaves as before: after a fall the motors go off, and "sit down" makes it ask to be held. With it:
 
 - **After a fall**, everything goes limp until the penguin has been still for one second. Then it tries to get up, at most three times for 8 seconds each. After that it lets go and asks for help. It can't tell lying on the floor from being held still, so put it down or say "stop" if you pick it up.
 - **"Sit down"** makes it sit, and its motors go limp after 2 seconds. "Stand up" makes it rise again.
 - **"Stop"** makes it let go at once while it is getting up or sitting down.
 - It still lets go for a low battery, heat, a blocked leg, or a motor or balance sensor that doesn't answer.
+
+In simulation, with 60 different penguins for each row:
+
+| Test | Worked |
+| --- | --- |
+| Shoved over forwards while walking, gets up and walks on | 59 of 60, usually in 3 s |
+| Shoved over backwards | 54 of 60, usually in 4 s |
+| Shoved over to the left, to the right | 55 of 59, 58 of 60 |
+| Lying in any position, told to stand up | 56 of 60 |
+| Sits down, rests with motors off, rises and walks | 57 of 60 |
+
+In the failures looked at closely, the penguin lay on its back with motors weaker than planned. Stronger flippers helped most.
 
 The limits are in the config file under "getting up and sitting". Set `kGetUpAfterFall` to `false` if it should stay down after a fall.
 
@@ -174,6 +186,12 @@ To test another trained walk, add the path of its `.bin` file to the end of that
 
 The second one runs the robot's own code on the simulated penguin: walking, turning, a push, a fall, a flat battery and a lost motor. It includes 48 penguins that each differ in weight, grip, delay, and motor strength, stiffness and friction.
 
+The third test shoves simulated penguins over and tells them to sit and stand. It takes about a minute:
+
+```bash
+uv run --no-project --python 3.13 --with 'mujoco~=3.11.0,numpy' firmware/shared/test/moves_test.py build
+```
+
 ## What is untested
 
 | Part | State |
@@ -182,7 +200,7 @@ The second one runs the robot's own code on the simulated penguin: walking, turn
 | Spoken lines | The packed recordings unpack correctly on a computer. Never played through the real speaker |
 | Built-in waddle | Stays up in simulation, but is slow (5 to 8 cm in 20 s) and drifts to one side. It is a stand-in for the trained walk |
 | The trained walk | Rarely falls in simulation, but is slow: about 3.5 cm/s when told 5, and 6 when told 10. Not cleared for a real robot. The gyro corrects how far it turns, which works on hard floors in simulation, and less well on carpet. Nobody has measured how easily a real foot spins |
-| Getting up and sitting | The decisions are tested with a stand-in network. The real network is still being trained and has never run with this program |
+| Getting up and sitting | Works in most simulated trials with this program. Real falls are rougher, and nobody has measured the flipper motors it relies on |
 | Flipper set-up and holding the legs straight | Tested on a computer with pretend motors |
 | Talking to the HD-1910 | Tested with made-up messages only. The addresses come from other people's notes |
 | Delay from reading the sensors to moving the motors | Unknown, and it matters a lot. `status` shows the part inside the chip. The motor's own part has to be measured |

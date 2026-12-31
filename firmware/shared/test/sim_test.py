@@ -66,8 +66,8 @@ def model_xml(mass, grip):
                         '<gyro name="gyro" site="imu"/><accelerometer name="accel" site="imu"/>')
 
 
-STATES = "starting relaxed standing-up standing walking resting stopped".split()
-RELAX, STAND, WALK, REST = range(4)
+STATES = "starting relaxed standing-up standing walking resting stopped fallen getting-up sitting-down seated".split()
+RELAX, STAND, WALK, REST, SIT = range(5)
 FELL, OVERLOAD, LOST, IMU, HOT, BATTERY = 1, 2, 4, 8, 16, 32
 FLAP = 1
 
@@ -113,6 +113,7 @@ class Sim:
         self.friction = self.m.dof_frictionloss[self.v].copy()
         self.pushes, self.steps = np.zeros(6), 0  # of the leg motors, squared, for the real heat
         self.gain = self.m.actuator_gainprm.copy(), self.m.actuator_biasprm.copy()
+        self.all_rub = False  # gears of the head and flippers rub harder under load too
         self.policy = policy  # the C++ side reads from these bytes, so they must stay alive
         self.delay = delay_ms // 2  # physics steps from reading the sensors to moving the servos
         why = lib.pg_begin(policy, len(policy or b""))
@@ -128,6 +129,15 @@ class Sim:
         self.reached = np.zeros(9)
         self.tightest = np.zeros(2)  # pitch plus ankle, and both legs inward, in degrees
 
+    def swap(self, model, strength=1.0):
+        """Use another body model with the same joints. Its battery makes the motors this strong."""
+        self.m, self.d, self.strength = model, mujoco.MjData(model), strength
+        self.v = [model.joint(j).dofadr[0] for j in LEGS + EXTRAS]
+        self.friction = model.dof_frictionloss[self.v].copy()
+        self.gain = model.actuator_gainprm.copy(), model.actuator_biasprm.copy()
+        self.all_rub = True
+        mujoco.mj_forward(model, self.d)
+
     def power(self, on):
         g, b = self.gain
         self.m.actuator_gainprm[:] = g if on else 0
@@ -142,10 +152,13 @@ class Sim:
             load = np.zeros(9)  # a servo reports its drive, which follows how far off target it is
             if self.torque:
                 most = SERVO["torque_limit"] / SERVO["stall_torque"]
-                load[:6] = np.clip(self.stiff * (self.pending - q)[:6] / (self.strength * SERVO["stall_torque"]), -most, most)
-                load[6:] = np.clip(4 * (self.pending - q)[6:] / EXTRA_STALL, -1, 1)
+                kp = self.gain[0][self.act, 0]
+                load[:6] = np.clip(kp[:6] * (self.pending - q)[:6] / (self.strength * SERVO["stall_torque"]), -most, most)
+                if n == 9:
+                    load[6:] = np.clip(kp[6:] * (self.pending - q)[6:] / (self.strength * EXTRA_STALL), -1, 1)
             # All legs answer every time, head and flippers take turns.
-            answering = 63 | (64 << self.ticks % 3 if n == 9 else 0)
+            both_flippers = self.state in ("getting-up", "sitting-down")
+            answering = 63 | (384 if both_flippers else 64 << self.ticks % 3 if n == 9 else 0)
             self.ticks += 1
             target = np.zeros(9, np.float32)
             torque, faults = C.c_int(), C.c_int()
@@ -169,11 +182,12 @@ class Sim:
                     self.d.qpos[self.q] = (self.pending * SIGN)[:n]
                 else:
                     if self.v:  # gears rub harder the harder they are pushed. As in training/rl deploy.py
-                        push = np.abs(self.d.actuator_force[self.act[:6]]
-                                      - self.strength * SERVO["stall_torque"] / SERVO["no_load_speed"]
-                                      * self.d.qvel[self.v])
-                        self.m.dof_frictionloss[self.v] = self.friction + self.load_friction * push
-                        self.pushes += push ** 2
+                        rub = 9 if self.all_rub else 6
+                        slow = np.full(rub, self.strength * SERVO["stall_torque"] / SERVO["no_load_speed"])
+                        slow[6:] = self.strength * EXTRA_STALL / EXTRA_SPEED
+                        push = np.abs(self.d.actuator_force[self.act[:rub]] - slow * self.d.qvel[self.v[:rub]])
+                        self.m.dof_frictionloss[self.v[:rub]] = self.friction[:rub] + self.load_friction * push
+                        self.pushes += push[:6] ** 2
                         self.steps += 1
                     mujoco.mj_step(self.m, self.d)
                     gyro, accel = self.d.sensor("gyro").data, self.d.sensor("accel").data
