@@ -17,7 +17,7 @@ The penguin is an original character. The idea of a small, affordable walking ro
 | Parts list | Draft, waiting for the circuit board and body to be checked against it |
 | Circuit board | Being designed |
 | Printable body | Second draft: real motor sizes and screw holes are in, not ready to print |
-| Software on the robot | Being written |
+| Software on the robot | First version written and tested in simulation. Not yet run on a real chip |
 | Learning to walk | Being set up |
 
 ## How it works
@@ -36,7 +36,7 @@ The goal is to spend no more than 500 Canadian dollars on parts, circuit board a
 | [docs/](docs/) | [Why the penguin is designed this way](docs/concept-design.md) |
 | [hardware/](hardware/) | [What to buy, with prices and substitutes](hardware/parts-list.md). The circuit board goes in `hardware/pcb/`. |
 | [mechanical/](mechanical/) | How it looks, and later the body to print |
-| `firmware/` | The software that runs on the penguin. Not here yet. |
+| [firmware/](firmware/) | The software that runs on the penguin: how it works, how to load it, and what is untested |
 | [training/](training/) | The simulations that teach it to walk |
 
 The design page came first. Where it disagrees with the parts list, trust the parts list.

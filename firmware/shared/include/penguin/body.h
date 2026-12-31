@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MIT
+// The body chip's decisions, once every 20 ms. No hardware code in here, so the
+// same file runs on the robot, in the unit tests and inside the simulator.
+#pragma once
+#include "penguin/attitude.h"
+#include "penguin/gait.h"
+#include "penguin/link.h"
+#include "penguin/policy.h"
+#include "penguin_config.h"
+
+namespace penguin {
+
+struct ServoReading {
+  bool ok = false;        // answered this time
+  float angle = 0;        // rad
+  float load = 0;         // -1 to 1
+  float celsius = 0;
+};
+
+struct BodyInput {
+  uint32_t now_ms = 0;
+  bool imu_ok = false;    // fresh reading, and the resting offset is measured
+  Vec3 up{0, 0, 1}, gyro{0, 0, 0};
+  // Legs are read every time. Head and flippers take turns, so ok is often false.
+  ServoReading servo[cfg::kNumServos];
+  float volts = 0;        // battery, one reading
+  bool late = false;      // the previous cycle overran its 20 ms
+  bool has_command = false;
+  Command command;        // the newest one, if has_command
+};
+
+struct BodyOutput {
+  bool power = false;     // 6 V supply for the servos
+  bool torque = false;    // legs hold their position. False means everything is limp
+  bool hold[cfg::kNumServos] = {};  // the same for each servo
+  float target[cfg::kNumServos] = {};
+};
+
+class Body {
+ public:
+  // The policy may be missing. It must outlive this object.
+  void begin(const Policy* policy) { policy_ = policy; }
+  const BodyOutput& tick(const BodyInput& in);
+  Status status() const;
+  State state() const { return state_; }
+  uint16_t faults() const { return faults_; }
+
+ private:
+  void check(const BodyInput& in);
+  void enter(State s);
+  void stop_now(uint16_t why);
+  void rest(uint16_t why, int grace_ms);
+  bool may_stand(const BodyInput& in) const;
+  bool can_walk() const;
+  const float* stand_pose() const;
+  void go(const float* pose, float seconds);      // move there smoothly
+  void walk_or_balance(const BodyInput& in, bool walk);
+  void move_extras(const BodyInput& in);          // head and flippers
+
+  const Policy* policy_ = nullptr;
+  State state_ = State::kStarting;
+  uint16_t faults_ = 0;
+  BodyOutput out_;
+  uint32_t now_ = 0, entered_ = 0, last_command_ = 0, asked_at_ = 0;
+  int grace_ms_ = 0;
+  bool linked_ = false;
+  Command cmd_;
+  Mode last_mode_ = Mode::kRelax;
+  bool stand_asked_ = false;
+
+  float volts_ = 0;                // smoothed
+  bool battery_low_ = false;       // stays set until the penguin is switched off
+  int fell_ = 0, late_ = 0, imu_lost_ = 0;
+  int lost_[cfg::kNumLegs] = {}, strain_[cfg::kNumServos] = {};
+  uint32_t limp_until_[cfg::kNumServos] = {};  // head and flippers only
+  float hottest_ = 0, tilt_ = 0;
+  uint32_t still_since_ = 0;
+
+  float from_[cfg::kNumLegs] = {}, angle_[cfg::kNumServos] = {}, prev_[cfg::kNumLegs] = {};
+  bool seen_[cfg::kNumServos] = {};
+  float speed_[cfg::kNumLegs] = {};
+  float action_[kAct] = {};
+  float phase_ = 0;
+  Gait gait_;
+
+  Gesture gesture_ = Gesture::kNone;
+  uint8_t gesture_seq_ = 0;
+  uint32_t gesture_start_ = 0;
+};
+
+}  // namespace penguin

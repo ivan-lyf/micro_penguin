@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MIT
+// Everything on the body chip that touches a pin.
+#pragma once
+#include <cstdint>
+
+#include "penguin/attitude.h"
+#include "penguin/body.h"
+#include "penguin/link.h"
+#include "penguin/servo_bus.h"
+
+namespace hw {
+
+void power_pin_off();  // call first: servos stay off while the chip starts
+void init();
+void servo_power(bool on);
+
+// ---- servo bus. Used by the control task only.
+bool servo_read(uint8_t id, penguin::scs::Feedback* out);
+bool servo_ping(uint8_t id);
+void servo_goals(const int* steps, const bool* hold);  // those that hold, at once
+void servo_torque(const bool* on);         // each servo: hold or limp
+void servo_all_limp();
+bool servo_set_id(uint8_t from, uint8_t to);
+
+// ---- balance sensor
+bool imu_start();                          // true if the sensor answered
+bool imu_read(penguin::Vec3* gyro, penguin::Vec3* accel);  // rad/s and g, body frame
+
+// ---- the rest
+float battery_volts();
+int link_read(uint8_t* buf, int size);     // returns at once
+void link_write(const uint8_t* buf, int size);
+const uint8_t* policy_data(size_t* size);  // the "policy" area of the flash
+
+}  // namespace hw

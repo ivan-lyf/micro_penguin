@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: MIT
+// The one place for pins, parts and limits. Both chips and the tests use it.
+//
+// PROVISIONAL: every pin here is a guess until the circuit board's schematic is
+// finished. Compare it with the board's pin map before powering anything.
+#pragma once
+#include <cstdint>
+
+namespace cfg {
+
+constexpr float kDeg = 3.14159265f / 180.0f;
+
+// ---------------------------------------------------------------- joints
+// Nine Feetech SCS0009 servos on one wire. x forward, y left, z up. A positive roll
+// turns about x, a positive pitch about y, as in training/rl/penguin.toml.
+// The legs come first, because the walking policy uses joints 0 to 5.
+enum Joint { kLRoll, kLPitch, kLAnkle, kRRoll, kRPitch, kRAnkle,
+             kHead, kLFlipper, kRFlipper, kNumServos };
+constexpr int kNumLegs = 6;
+
+struct JointServo {
+  uint8_t id;      // bus address, set one servo at a time before assembly
+  int8_t dir;      // +1 or -1: which way the servo turns compared with the joint
+  float trim;      // rad, added so that joint angle 0 really is straight
+  float min, max;  // rad, joint limits
+};
+// `dir` depends on how the body holds each servo, so it is unknown until then.
+constexpr JointServo kJoints[kNumServos] = {
+    {1, +1, 0.f, -35 * kDeg, 35 * kDeg},  // left hip roll
+    {2, +1, 0.f, -45 * kDeg, 45 * kDeg},  // left hip pitch
+    {3, +1, 0.f, -45 * kDeg, 45 * kDeg},  // left ankle pitch
+    {4, +1, 0.f, -35 * kDeg, 35 * kDeg},  // right hip roll
+    {5, +1, 0.f, -45 * kDeg, 45 * kDeg},  // right hip pitch
+    {6, +1, 0.f, -45 * kDeg, 45 * kDeg},  // right ankle pitch
+    {7, +1, 0.f, -45 * kDeg, 45 * kDeg},  // head, left positive
+    {8, +1, 0.f, 0.f, 60 * kDeg},         // left flipper: 0 hangs down, + lifts forward
+    {9, -1, 0.f, 0.f, 60 * kDeg},         // right flipper, the same
+};
+// Kept slow enough that waving doesn't throw the penguin off balance.
+constexpr float kHeadSpeed = 1.5f, kFlipperSpeed = 5.0f;  // rad/s
+
+// From the SCS0009 datasheet: 1024 steps over 300 degrees, middle 511.
+constexpr float kServoStepsPerRad = 1024.0f / (300.0f * kDeg);
+constexpr int kServoCentre = 511;
+constexpr int kServoBaud = 1000000;
+constexpr bool kServoBusEcho = true;  // one-wire bus: the chip hears itself
+
+// ---------------------------------------------------------------- walking
+constexpr int kTickMs = 20;  // 50 Hz
+constexpr float kTickS = kTickMs / 1000.0f;
+constexpr float kMaxStepPerTick = 0.20f;  // rad, about the servo's top speed
+constexpr float kMaxForward = 0.10f;      // m/s
+constexpr float kMaxBackward = 0.05f;     // m/s
+constexpr float kMaxTurn = 0.50f;         // rad/s
+// Pose used by the built-in gait and for standing when there is no policy.
+constexpr float kStandPose[kNumLegs] = {0.0584f, -0.1796f, -0.0662f,
+                                        -0.0584f, -0.1796f, -0.0662f};
+// Without a trained policy, use the simple gait in shared/src/gait.cpp.
+constexpr bool kAllowBuiltInGait = true;
+
+// ---------------------------------------------------------------- safety
+constexpr float kFallTilt = 50 * kDeg;       // counted as fallen
+constexpr int kFallTicks = 5;                // 0.1 s
+constexpr float kStandUpTilt = 25 * kDeg;    // must be this upright to stand up
+constexpr float kStillGyro = 0.35f;          // rad/s
+constexpr float kOverloadShare = 0.80f;      // of full drive
+constexpr int kOverloadStopTicks = 25;       // 0.5 s: stop walking
+constexpr int kOverloadLimpTicks = 75;       // 1.5 s: motors off (servo cuts at 2 s)
+constexpr float kHotStop = 60.f, kHotLimp = 68.f, kCoolEnough = 50.f;  // deg C
+constexpr int kStrainHoldTicks = 5;          // 0.1 s: a leg strains, so hold head and flippers still
+constexpr int kExtraStrainReads = 8;         // about 0.5 s: head or flipper is blocked, let go of it
+constexpr int kExtraOffMs = 10000;           // then leave it limp this long
+constexpr int kServoLostTicks = 5;           // 0.1 s without an answer
+constexpr int kImuLostTicks = 5;
+constexpr int kLateTicks = 3;                // late cycles in a row
+constexpr int kLinkTimeoutMs = 500;          // head chip silent
+constexpr float kStandUpSeconds = 2.0f;
+// With its motors off the penguin tips over, in every pose tried in simulation,
+// because its soles are rounded. So it warns with a chirp and keeps standing for
+// this long, to give someone time to take hold of it.
+constexpr int kRestAskedMs = 5000;    // "sit down", or the balance sensor failed
+constexpr int kRestBatteryMs = 20000;
+constexpr float kPoseErrorLimit = 0.35f;     // rad, after standing up
+
+// ---------------------------------------------------------------- battery, 2 cells
+constexpr float kBattWarn = 7.0f;    // volts: warn, and refuse to stand up
+constexpr float kBattRest = 6.6f;    // warn, then switch the motors off
+constexpr float kBattLimp = 6.2f;    // motors off at once
+constexpr float kBattAbsent = 4.0f;  // below this no battery is connected
+constexpr float kBattDivider = 3.0f; // PROVISIONAL: (R1 + R2) / R2
+
+// ---------------------------------------------------------------- pins, body chip
+// XIAO ESP32S3. The comment gives the name printed on the module.
+namespace body {
+constexpr int kBattAdc = 1;       // D0, must be an ADC1 pin (GPIO 1 to 10)
+constexpr int kServoPower = 2;    // D1, high = 6 V on. The board must pull it low
+constexpr int kSda = 5, kScl = 6;            // D4, D5
+constexpr int kLinkTx = 43, kLinkRx = 44;    // D6, D7
+constexpr int kServoTx = 9, kServoRx = 8;    // D10, D9
+constexpr int kImuAddr = 0x68;
+constexpr int kImuHz = 200;
+// Rows give body x, y, z from the sensor's x, y, z. Set from the board's marking.
+constexpr float kImuMount[3][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+}  // namespace body
+
+// ---------------------------------------------------------------- pins, head chip
+// XIAO ESP32S3 Sense. Camera and microphone are wired inside the module.
+namespace head {
+constexpr int kLinkTx = 43, kLinkRx = 44;                     // D6, D7
+constexpr int kAmpBclk = 2, kAmpLrc = 4, kAmpDin = 5;         // D1, D3, D4
+constexpr int kAmpOn = 1;                                     // D0, low = silent
+constexpr int kMicClk = 42, kMicData = 41;
+constexpr int kCamXclk = 10, kCamSda = 40, kCamScl = 39;
+constexpr int kCamD[8] = {15, 17, 18, 16, 14, 12, 11, 48};    // D0..D7
+constexpr int kCamVsync = 38, kCamHref = 47, kCamPclk = 13;
+}  // namespace head
+
+constexpr int kLinkBaud = 115200;
+
+// ---------------------------------------------------------------- behaviour
+constexpr int kWalkPhraseMs = 6000;    // one spoken "walk forward"
+constexpr int kTurnPhraseMs = 4000;
+constexpr int kFollowMs = 30000;       // give up following after this
+constexpr int kTargetLostMs = 2000;
+constexpr float kSpeakerVolume = 0.25f;
+constexpr float kCameraFovX = 60 * kDeg;  // approximate, differs between cameras
+
+}  // namespace cfg

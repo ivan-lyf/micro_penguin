@@ -1,0 +1,314 @@
+// SPDX-License-Identifier: MIT
+// Body chip: balance, walk, stay safe.
+//
+//   core 1  imu_task      200 times a second   where is up?
+//           control_task   50 times a second   read legs, decide, move legs
+//   core 0  link_task                          talk to the head chip
+//           console                            typed commands over USB
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#include "esp_console.h"
+#include "esp_log.h"
+#include "esp_task_wdt.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "freertos/task.h"
+#include "hardware.h"
+
+using namespace penguin;
+
+namespace {
+const char* TAG = "body";
+Policy policy;
+Body body;
+
+portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;  // guards the shared values below
+struct { bool ready = false; Vec3 up{0, 0, 1}, gyro{0, 0, 0}; int64_t at = 0; } imu_now;
+Command order;          // the newest order
+bool order_new = false;
+int64_t console_until = 0;  // orders typed over USB win until this time
+Status status_now;
+struct Reading { ServoReading servo; float volts; uint32_t ms; };
+struct { Reading joint[cfg::kNumServos]; bool imu_ok; int worst_us; int late; } report;
+const char* const kNames[cfg::kNumServos] = {
+    "left hip roll", "left hip pitch", "left ankle", "right hip roll", "right hip pitch",
+    "right ankle", "head", "left flipper", "right flipper"};
+
+// Bench jobs run inside the control task, because it owns the servo bus.
+struct Job { enum Kind { kScan, kSetId, kZero } kind; int a, b; };
+QueueHandle_t jobs;
+
+int64_t us() { return esp_timer_get_time(); }
+
+void imu_task(void*) {
+  Attitude attitude;
+  int bad = 0;
+  bool started = hw::imu_start();
+  TickType_t wake = xTaskGetTickCount();
+  int64_t last = us();
+  for (;;) {
+    vTaskDelayUntil(&wake, pdMS_TO_TICKS(1000 / cfg::body::kImuHz));
+    Vec3 g, a;
+    if (started && hw::imu_read(&g, &a)) {
+      bad = 0;
+      const int64_t t = us();
+      attitude.update(g, a, fminf(float(t - last) * 1e-6f, 0.05f));
+      last = t;
+      taskENTER_CRITICAL(&lock);
+      imu_now.ready = attitude.ready();
+      imu_now.up = attitude.up();
+      imu_now.gyro = attitude.gyro();
+      imu_now.at = t;
+      taskEXIT_CRITICAL(&lock);
+    } else if (++bad > 100) {  // half a second of silence: start the sensor again
+      bad = 0;
+      started = hw::imu_start();
+      wake = xTaskGetTickCount();
+    }
+  }
+}
+
+void do_job(const Job& j) {
+  if (j.kind == Job::kScan) {
+    printf("Looking for servos...\n");
+    for (int id = 1; id <= 20; ++id) {
+      esp_task_wdt_reset();
+      scs::Feedback f;
+      if (hw::servo_read(uint8_t(id), &f))
+        printf("  servo %d: step %d, %.1f V, %.0f C\n", id, f.position, double(f.volts), double(f.celsius));
+    }
+    printf("Done.\n");
+  } else if (j.kind == Job::kSetId) {
+    printf(hw::servo_set_id(uint8_t(j.a), uint8_t(j.b)) ? "Servo %d is now servo %d.\n"
+                                                        : "Could not change servo %d to %d.\n", j.a, j.b);
+  } else {
+    // Which trim makes the present position count as angle 0?
+    for (int i = 0; i < cfg::kNumServos; ++i) {
+      scs::Feedback f;
+      if (hw::servo_read(cfg::kJoints[i].id, &f))
+        printf("  %-15s trim %.4f\n", kNames[i], double(scs::to_rad(i, f.position) + cfg::kJoints[i].trim));
+      else
+        printf("  %-15s no answer\n", kNames[i]);
+    }
+  }
+}
+
+void control_task(void*) {
+  ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
+  TickType_t wake = xTaskGetTickCount();
+  bool held[cfg::kNumServos] = {}, late = false;
+  Reading joint[cfg::kNumServos] = {};
+  int turn = 0;
+  int64_t began = us();
+  for (;;) {
+    if (xTaskDelayUntil(&wake, pdMS_TO_TICKS(cfg::kTickMs)) == pdFALSE) {
+      late = true;                  // already past the next start time
+      wake = xTaskGetTickCount();   // don't rush to catch up
+    }
+    esp_task_wdt_reset();
+    const int64_t now = us();
+    if (now - began > cfg::kTickMs * 1000 + 3000) late = true;
+    began = now;
+
+    BodyInput in;
+    in.now_ms = uint32_t(now / 1000);
+    in.late = late;
+    late = false;
+    // Each answer takes time, so read all the legs but only one of the other three.
+    turn = (turn + 1) % (cfg::kNumServos - cfg::kNumLegs);
+    for (int n = 0; n <= cfg::kNumLegs; ++n) {
+      const int i = n < cfg::kNumLegs ? n : cfg::kNumLegs + turn;
+      scs::Feedback f;
+      if (hw::servo_read(cfg::kJoints[i].id, &f)) {
+        in.servo[i] = {true, scs::to_rad(i, f.position), f.load, f.celsius};
+        joint[i] = {in.servo[i], f.volts, in.now_ms};
+      }
+    }
+    in.volts = hw::battery_volts();
+    taskENTER_CRITICAL(&lock);
+    in.imu_ok = imu_now.ready && now - imu_now.at < 15000;
+    in.up = imu_now.up;
+    in.gyro = imu_now.gyro;
+    in.has_command = order_new;
+    in.command = order;
+    order_new = false;
+    taskEXIT_CRITICAL(&lock);
+
+    const BodyOutput& out = body.tick(in);
+
+    hw::servo_power(out.power);
+    if (out.torque) {
+      int steps[cfg::kNumServos];
+      bool repeat = false;
+      for (int i = 0; i < cfg::kNumServos; ++i) {
+        steps[i] = scs::to_steps(i, out.target[i]);
+        repeat |= !out.hold[i];
+      }
+      hw::servo_goals(steps, out.hold);  // the goal goes first, so switching on doesn't jump
+      if (repeat || memcmp(held, out.hold, sizeof held)) hw::servo_torque(out.hold);
+    } else {
+      hw::servo_all_limp();  // every time, in case one message is lost
+    }
+    memcpy(held, out.hold, sizeof held);
+
+    const int took = int(us() - began);
+    taskENTER_CRITICAL(&lock);
+    status_now = body.status();
+    memcpy(report.joint, joint, sizeof joint);
+    report.imu_ok = in.imu_ok;
+    if (took > report.worst_us) report.worst_us = took;
+    report.late += in.late;
+    taskEXIT_CRITICAL(&lock);
+
+    Job j;
+    if (!out.torque && xQueueReceive(jobs, &j, 0) == pdTRUE) {
+      do_job(j);
+      wake = xTaskGetTickCount();
+      began = us();
+    }
+  }
+}
+
+void link_task(void*) {
+  LinkParser parser;
+  int64_t sent = 0;
+  for (;;) {
+    uint8_t b[64];
+    const int n = hw::link_read(b, sizeof b);
+    for (int i = 0; i < n; ++i)
+      if (parser.feed(b[i]) == LinkParser::kCommand) {
+        taskENTER_CRITICAL(&lock);
+        if (us() > console_until) { order = parser.command(); order_new = true; }
+        taskEXIT_CRITICAL(&lock);
+      }
+    if (us() - sent > 200000) {
+      sent = us();
+      taskENTER_CRITICAL(&lock);
+      const Status s = status_now;
+      taskEXIT_CRITICAL(&lock);
+      uint8_t m[kLinkMax];
+      hw::link_write(m, int(encode(s, m)));
+    }
+    // Repeat a typed order, just as the head chip repeats its orders.
+    taskENTER_CRITICAL(&lock);
+    if (console_until) {
+      if (us() < console_until) order_new = true;
+      else console_until = 0;
+    }
+    taskEXIT_CRITICAL(&lock);
+    vTaskDelay(pdMS_TO_TICKS(10));
+  }
+}
+
+// ---------------------------------------------------------------- typed commands
+void type_order(Mode m, float forward, float turn, int seconds) {
+  taskENTER_CRITICAL(&lock);
+  order = Command();
+  order.mode = m;
+  order.forward = forward;
+  order.turn = turn;
+  order_new = true;
+  console_until = us() + seconds * 1000000LL;
+  taskEXIT_CRITICAL(&lock);
+}
+
+int cmd_status(int, char**) {
+  taskENTER_CRITICAL(&lock);
+  const Status s = status_now;
+  const auto r = report;
+  report.worst_us = 0;
+  taskEXIT_CRITICAL(&lock);
+  static const char* const names[] = {"starting (keep it still)", "relaxed", "standing up", "standing",
+                                      "walking", "about to let go: hold it", "stopped"};
+  static const char* const why[] = {"fell", "overload", "servo lost", "balance sensor", "hot",
+                                    "battery", "too slow", "joint not in place", "head chip silent",
+                                    "bad policy output"};
+  printf("%s, using %s\n", names[int(s.state)], s.has_policy ? "the trained policy" : "the built-in gait");
+  for (int i = 0; i < 10; ++i)
+    if (s.faults >> i & 1) printf("  problem: %s\n", why[i]);
+  printf("battery %.2f V, tilt %.1f deg, balance sensor %s\n", double(s.volts),
+         double(s.tilt / cfg::kDeg), r.imu_ok ? "ok" : "not ready");
+  for (int i = 0; i < cfg::kNumServos; ++i) {
+    const auto& j = r.joint[i].servo;
+    if (j.ok && uint32_t(us() / 1000) - r.joint[i].ms < 500)
+      printf("  %-15s %6.1f deg, drive %4.0f %%, %.0f C, %.1f V\n", kNames[i], double(j.angle / cfg::kDeg),
+             double(j.load * 100), double(j.celsius), double(r.joint[i].volts));
+    else printf("  %-15s no answer\n", kNames[i]);
+  }
+  printf("slowest cycle since last time %d us of %d, %d late in total\n", r.worst_us, cfg::kTickMs * 1000, r.late);
+  return 0;
+}
+int cmd_stand(int, char**) { type_order(Mode::kRelax, 0, 0, 1); vTaskDelay(60); type_order(Mode::kStand, 0, 0, 60); return 0; }
+int cmd_rest(int, char**) { type_order(Mode::kRest, 0, 0, 10); return 0; }
+int cmd_stop(int, char**) { type_order(Mode::kStand, 0, 0, 60); return 0; }
+int cmd_walk(int n, char** a) {
+  if (n != 4) { printf("walk <m/s> <turn rad/s> <seconds, up to 30>\n"); return 1; }
+  const int sec = atoi(a[3]);
+  type_order(Mode::kWalk, strtof(a[1], nullptr), strtof(a[2], nullptr), sec < 1 ? 1 : sec > 30 ? 30 : sec);
+  return 0;
+}
+int add_job(Job j) {
+  taskENTER_CRITICAL(&lock);
+  const State s = status_now.state;
+  taskEXIT_CRITICAL(&lock);
+  if (s != State::kRelaxed && s != State::kStopped && s != State::kStarting) {
+    printf("Only while the motors are off. Type: rest\n");
+    return 1;
+  }
+  xQueueSend(jobs, &j, 0);
+  return 0;
+}
+int cmd_scan(int, char**) { return add_job({Job::kScan, 0, 0}); }
+int cmd_zero(int, char**) { return add_job({Job::kZero, 0, 0}); }
+int cmd_setid(int n, char** a) {
+  if (n != 3) { printf("setid <old> <new>, with only ONE servo plugged in\n"); return 1; }
+  return add_job({Job::kSetId, atoi(a[1]), atoi(a[2])});
+}
+
+void start_console() {
+  esp_console_repl_t* repl;
+  esp_console_repl_config_t rc = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
+  rc.prompt = "penguin>";
+  esp_console_dev_usb_serial_jtag_config_t dc = ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
+  ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&dc, &rc, &repl));
+  const struct { const char *name, *help; esp_console_cmd_func_t fn; } list[] = {
+      {"status", "Show everything the body chip knows", cmd_status},
+      {"stand", "Stand up. Hold the penguin upright until it stands", cmd_stand},
+      {"walk", "walk <m/s> <turn rad/s> <seconds>", cmd_walk},
+      {"stop", "Stop walking and stand", cmd_stop},
+      {"rest", "Motors off after 5 seconds. Take hold of the penguin", cmd_rest},
+      {"scan", "List the servos that answer", cmd_scan},
+      {"setid", "setid <old> <new>. Only one servo may be plugged in", cmd_setid},
+      {"zero", "With the legs held straight, print the trim values", cmd_zero}};
+  for (const auto& c : list) {
+    esp_console_cmd_t d = {};
+    d.command = c.name;
+    d.help = c.help;
+    d.func = c.fn;
+    ESP_ERROR_CHECK(esp_console_cmd_register(&d));
+  }
+  ESP_ERROR_CHECK(esp_console_start_repl(repl));
+}
+}  // namespace
+
+extern "C" void app_main() {
+  hw::power_pin_off();
+  hw::init();
+
+  size_t size = 0;
+  const uint8_t* data = hw::policy_data(&size);
+  const char* why = data ? policy.load(data, size) : "no policy area in flash";
+  if (why) ESP_LOGW(TAG, "No trained policy (%s). Using the built-in gait.", why);
+  else ESP_LOGI(TAG, "Trained policy loaded and checked.");
+  body.begin(&policy);
+
+  jobs = xQueueCreate(2, sizeof(Job));
+  xTaskCreatePinnedToCore(imu_task, "imu", 4096, nullptr, 21, nullptr, 1);
+  xTaskCreatePinnedToCore(control_task, "control", 8192, nullptr, 20, nullptr, 1);
+  xTaskCreatePinnedToCore(link_task, "link", 4096, nullptr, 10, nullptr, 0);
+  start_console();
+}
