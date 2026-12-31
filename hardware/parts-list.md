@@ -1,6 +1,6 @@
 # Parts list
 
-**Draft. Do not order yet.** The circuit board and the printed body still have to pass their fit checks against these parts.
+**Draft. Do not order yet.** The servo is a provisional choice until [one has been tested](../firmware/tools/servo_test/README.md). The circuit board and the printed body also still have to pass their fit checks against these parts.
 
 The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit board. Bought in Canada, the planned total is now **511 CAD, over the limit**, because the finished board costs more than first planned. About 210 CAD of that is estimates rather than quoted prices. The biggest possible saving is the servos: Seeed Studio lists them about 49 CAD cheaper for ten, before delivery, which is not checked.
 
@@ -94,7 +94,7 @@ Servo figures come from the [Feetech SCS0009 datasheet](https://pages.switch-sci
 
 | Servo | Life test | Stall at 6 V | Weight | Price each | Effect on the total |
 | --- | --- | --- | --- | --- | --- |
-| **SCS0009, chosen** | 50,000 cycles | 2.3 kg·cm | 13 g | about 18 CAD in a ten-pack | in the planned total, nine used and one spare |
+| **SCS0009, provisional choice** | 50,000 cycles | 2.3 kg·cm | 13 g | about 18 CAD in a ten-pack | in the planned total, nine used and one spare |
 | [HD-1910](https://aifitlab.com/products/feetech-hd1910-servo-motor) | [100,000 cycles](https://akizukidenshi.com/goodsaffix/HD-1910-C001.pdf), at about five times the load | 12 kg·cm | 21 g | 29 USD, about 42 CAD | over 500 CAD, even with only six |
 | [STS3032](https://aifitlab.com/products/feetech-sts3032-servo-motor) | Not checked | 4.5 kg·cm | 20 g | 40 USD, about 58 CAD | over 500 CAD, even with only six |
 
@@ -103,7 +103,7 @@ The HD-1910 is the better servo: stronger, cooler, longer lasting, and with a se
 ## What is most likely to go wrong
 
 1. **Servos wear out.** The maker's life test is 50,000 cycles of 60 degrees at one fifth of full strength. Walking uses about 21 degrees per step at the hips but roughly 1.7 times the test load, so expect somewhere between 8 and 25 hours of walking. This is an estimate. Practise in simulation and save the real robot for testing.
-2. **The hips overheat.** In the [trained walk](../training/rl/README.md) the busiest hip works at 0.6 to 1.4 times what the servo can sustain. At 1.4 times, it makes about twice the heat. The highest figure is for standing, because the first trained walk rocks back and forth on the spot. [A still, relaxed pose](../training/waddle/check_standing.py) needs only about 0.2 times, and a retrained walk is being tested. **The servo choice stays open until that result is in.** Firmware watches the temperature and stops at 60 °C. **Before the full order, [test one real servo](../firmware/tools/servo_test/README.md).**
+2. **The leg servos overheat.** With the [retrained walk](../training/rl/README.md) in simulation, the busiest servo works at about 0.2 times what it can sustain while standing (worst case 0.4), and 1.0 to 1.2 times while walking (worst case 2.2, if the real servo is stiff or slow). So standing is fine, but walking without breaks is at the limit. Plan on short walks with rests. Firmware watches the temperature and stops the walk before the servo gets too hot. **The full order waits until [one real servo has passed its test](../firmware/tools/servo_test/README.md).**
 3. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
 4. **Printed parts don't fit.** Print one hip joint first and try a real servo in it before printing the rest.
 5. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
