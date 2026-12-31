@@ -6,8 +6,8 @@ The limit is 500 CAD, covering parts, tax, delivery, printing and the circuit bo
 
 | Where you buy | Planned total | Within the limit? |
 | --- | --- | --- |
-| Inside China, two spare leg servos | about 390 to 460 CAD, mostly estimates | Yes, but with little room at the high end |
-| Online from Canada, one spare leg servo | about 720 CAD | **No** |
+| Inside China, two spare leg servos | about 410 to 475 CAD, mostly estimates | Yes, but with little room at the high end |
+| Online from Canada, one spare leg servo | about 740 CAD | **No** |
 
 The strong servos make the difference. Shops that ship abroad ask 25 to 33 USD each, while Chinese build lists show 83 to 119 CNY, about 18 to 26 CAD. **The plan is therefore to buy inside China:** see [buying-in-china.md](buying-in-china.md). The table below is for anyone who can't.
 
@@ -29,15 +29,16 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 | A8 | Servo plug housings and crimp pins | Molex 50-37-5033 and 08-70-1040 | 1 | 5.00 | [DigiKey](https://digikey.com/product-detail/en/molex-llc/0050375033/WM18874-ND/280419) | allowance |
 | A11 | Cable plugs: one JST XH 5-pin for the charger, two JST PH 8-pin for the head cable, with crimps, or a ready-made 8-wire cable | JST XHP-5, PHR-8 | 1 set | 6.00 | Any | allowance |
 | A9 | Screws, inserts, magnets, eye discs, wire, foam tape | sizes in [the table below](#screws-and-small-hardware) | 1 | 25.00 | Any | allowance |
+| A13 | Glue suited to ABS | Any | 1 | 5.00 | Any | allowance |
 
 | Cost | CAD |
 | --- | --- |
-| Items above | 471.83 |
-| Sales tax at 12% (British Columbia) | 56.62 |
+| Items above | 476.83 |
+| Sales tax at 12% (British Columbia) | 57.22 |
 | Delivery, allowance, with 20 for the servos from abroad | 60.00 |
-| 3D printing, estimate | 45.00 |
+| 3D printing, about 152 g plus 40 g of test pieces, estimate | 57.00 |
 | Bare circuit boards and the parts soldered to them, estimate of 80 to 90 | 85.00 |
-| **Planned total** | **718.45** |
+| **Planned total** | **736.05** |
 
 Parts soldered to the circuit board are in [pcb/board-parts.csv](pcb/board-parts.csv). Tools are not included: soldering iron, multimeter, small screwdrivers.
 
@@ -73,6 +74,7 @@ The screw lengths come from the maker's 3D file. Check them on a real servo befo
 | A8 | Join each leg servo's cable to a plug that fits the board, and repair leads | Ready-made 5264 3-pin servo extension leads |
 | A11 | Joins the charger and the head to the board | A ready-made cable with the same plugs. Check the wire order before use |
 | A9 | Assembly | Same sizes from any shop |
+| A13 | Flipper caps, eyes and clear eye discs | Any plastic glue that lists ABS |
 
 ## Fit checks
 
@@ -85,7 +87,7 @@ The screw lengths come from the maker's 3D file. Check them on a real servo befo
 | Leg servo discs | **Open.** The legs need an output disc on both sides. One seller lists only one, so ask before buying |
 | Module mounting | The balance sensor and the amplifier are soldered straight to the board, without sockets, or they hit the flipper servos |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
-| Weight | About 432 to 441 g, give or take 15 g. The simulated walk was trained on this body, and falls in a small share of trials |
+| Weight | About 446 g, give or take 15 g, with 70 mm flippers and a thicker shell for falls. The moves were simulated at about 434 g, so they need a recheck at this weight |
 | Running time | **Not recalculated for the new leg servos.** The target is 30 minutes |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
@@ -122,7 +124,7 @@ What the motors can do in simulation, with varied weight, grip and motor strengt
 1. **The real leg servo differs from the simulated one.** Its strength comes from other people's measurements, which differ by about a third. **The full order waits for [the one-servo test](../firmware/tools/servo_test/README.md).**
 2. **The leg servos overheat.** Walking stays under their rating in simulation. Sitting still doesn't yet: it holds slightly more than the rating, so the motors should go limp once seated. Firmware watches the temperature and stops before a servo gets too hot. A stalled servo on full power can burn, which is one more reason for the torque limit.
 3. **The board has a mistake.** The body brain plugs in, and the balance sensor and amplifier are separate modules that can be desoldered. Factories usually make five boards, so there are spares. The board also has solder holes for an outside 6 V converter.
-4. **Printed parts don't fit.** Print one hip joint first and try a real servo in it before printing the rest.
+4. **Printed parts don't fit.** Print one hip bracket, one flipper and one shell piece first, and try real servos in them. Use ABS, 25% filled, with the two hip brackets completely filled.
 5. **The battery is damaged.** Never run it below about 6.6 V, and stop using it if it swells.
 6. **The charger module is the wrong version.** Boards sold under this name differ. Before connecting a battery, check that the output is set to 8.4 V, not 12.6 V, and that the current resistor gives 1 A or less. Never leave it charging unattended.
 7. **More than one leg servo fails.** Small servos can't stand in for leg servos, so buy at least one spare leg servo.
