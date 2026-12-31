@@ -49,6 +49,11 @@ constexpr int kServoCentre = 511;
 constexpr int kServoBaud = 1000000;
 constexpr bool kServoBusEcho = true;  // one-wire bus: the chip hears itself
 
+// How hard a leg servo pushes back when it is off target ("position gain"). Lower is
+// softer. 1 to 254, or 0 to leave the servo as it came from the factory. What the factory
+// uses, and what each value means in N.m per rad, must be measured on a real servo.
+constexpr int kLegGain = 0;
+
 // ---------------------------------------------------------------- walking
 constexpr int kTickMs = 20;  // 50 Hz
 constexpr float kTickS = kTickMs / 1000.0f;

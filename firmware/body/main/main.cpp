@@ -42,7 +42,7 @@ const char* const kNames[cfg::kNumServos] = {
     "right ankle", "head", "left flipper", "right flipper"};
 
 // Bench jobs run inside the control task, because it owns the servo bus.
-struct Job { enum Kind { kScan, kSetId, kZero } kind; int a, b; };
+struct Job { enum Kind { kScan, kSetId, kZero, kGain } kind; int a, b; };
 QueueHandle_t jobs;
 
 int64_t us() { return esp_timer_get_time(); }
@@ -82,9 +82,16 @@ void do_job(const Job& j) {
       esp_task_wdt_reset();
       scs::Feedback f;
       if (hw::servo_read(uint8_t(id), &f))
-        printf("  servo %d: step %d, %.1f V, %.0f C\n", id, f.position, double(f.volts), double(f.celsius));
+        printf("  servo %d: step %d, %.1f V, %.0f C", id, f.position, double(f.volts), double(f.celsius));
+      else continue;
+      uint8_t gain, damping;
+      if (hw::servo_gains(uint8_t(id), &gain, &damping)) printf(", gain %d, damping %d", gain, damping);
+      printf("\n");
     }
     printf("Done.\n");
+  } else if (j.kind == Job::kGain) {
+    printf(hw::servo_set_gain(uint8_t(j.a), uint8_t(j.b)) ? "Servo %d has gain %d until its power goes off.\n"
+                                                          : "Servo %d did not accept gain %d.\n", j.a, j.b);
   } else if (j.kind == Job::kSetId) {
     printf(hw::servo_set_id(uint8_t(j.a), uint8_t(j.b)) ? "Servo %d is now servo %d.\n"
                                                         : "Could not change servo %d to %d.\n", j.a, j.b);
@@ -105,7 +112,8 @@ void control_task(void*) {
   TickType_t wake = xTaskGetTickCount();
   bool held[cfg::kNumServos] = {}, late = false;
   Reading joint[cfg::kNumServos] = {};
-  int turn = 0;
+  int turn = 0, next_gain = 0;
+  bool gain_set[cfg::kNumLegs] = {}, held_any = false;
   int64_t began = us();
   for (;;) {
     if (xTaskDelayUntil(&wake, pdMS_TO_TICKS(cfg::kTickMs)) == pdFALSE) {
@@ -131,6 +139,13 @@ void control_task(void*) {
         joint[i] = {in.servo[i], f.volts, in.now_ms, 0};
       }
     }
+    // While the motors are off, give the leg servos their gain, one each cycle.
+    if (!held_any) {
+      next_gain = (next_gain + 1) % cfg::kNumLegs;
+      if (cfg::kLegGain && !gain_set[next_gain] && in.servo[next_gain].ok)
+        gain_set[next_gain] = hw::servo_set_gain(cfg::kJoints[next_gain].id, uint8_t(cfg::kLegGain));
+    }
+    for (bool set : gain_set) in.gains_set &= set || !cfg::kLegGain;
     in.volts = hw::battery_volts();
     taskENTER_CRITICAL(&lock);
     in.imu_ok = imu_now.ready && now - imu_now.at < 15000;
@@ -145,6 +160,8 @@ void control_task(void*) {
     const BodyOutput& out = body.tick(in);
 
     hw::servo_power(out.power);
+    if (!out.power) memset(gain_set, 0, sizeof gain_set);  // servos forget it
+    held_any = out.torque;
     if (out.torque) {
       int steps[cfg::kNumServos];
       bool repeat = false;
@@ -313,6 +330,11 @@ int cmd_tiltcheck(int, char**) {
   else printf("Gave up waiting. Is the balance sensor ready? Type: status\n");
   return 1;
 }
+int cmd_gain(int n, char** a) {
+  const int id = n == 3 ? atoi(a[1]) : 0, gain = n == 3 ? atoi(a[2]) : 0;
+  if (id < 1 || id > 250 || gain < 1 || gain > 254) { printf("gain <servo> <1 to 254>. Lower is softer\n"); return 1; }
+  return add_job({Job::kGain, id, gain});
+}
 int cmd_setid(int n, char** a) {
   if (n != 3) { printf("setid <old> <new>, with only ONE servo plugged in\n"); return 1; }
   return add_job({Job::kSetId, atoi(a[1]), atoi(a[2])});
@@ -333,6 +355,7 @@ void start_console() {
       {"tiltcheck", "Check the balance sensor's direction. Needed once before standing", cmd_tiltcheck},
       {"scan", "List the servos that answer", cmd_scan},
       {"setid", "setid <old> <new>. Only one servo may be plugged in", cmd_setid},
+      {"gain", "gain <servo> <1 to 254>. Try a softer or stiffer servo, until power off", cmd_gain},
       {"zero", "With the legs held straight, print the trim values", cmd_zero}};
   for (const auto& c : list) {
     esp_console_cmd_t d = {};

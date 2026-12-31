@@ -152,6 +152,25 @@ bool servo_set_id(uint8_t from, uint8_t to) {
   return servo_ping(to);
 }
 
+bool servo_gains(uint8_t id, uint8_t* gain, uint8_t* damping) {
+  uint8_t p[16], r[scs::reply_size(2)], d[2];
+  if (!transact(p, scs::read(id, scs::kRegGain, 2, p), r, sizeof r) ||
+      !scs::parse_reply(r, sizeof r, id, d, 2, nullptr))
+    return false;
+  *gain = d[0];
+  *damping = d[1];
+  return true;
+}
+
+// The gain is a stored setting. With the lock on, a change should only last until the
+// power goes off, which spares the servo's memory. Not yet tried on a real servo.
+bool servo_set_gain(uint8_t id, uint8_t gain) {
+  uint8_t p[16], r[scs::reply_size(0)], v = 1, now, damping;
+  transact(p, scs::write(id, scs::kRegLock, &v, 1, p), r, sizeof r);
+  transact(p, scs::write(id, scs::kRegGain, &gain, 1, p), r, sizeof r);
+  return servo_gains(id, &now, &damping) && now == gain;
+}
+
 // ---------------------------------------------------------------- balance sensor, MPU-6050
 bool imu_start() {
   if (!i2c_bus) {

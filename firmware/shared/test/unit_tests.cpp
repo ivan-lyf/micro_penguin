@@ -267,6 +267,7 @@ static void body_start() {
   };
   refuses([](Robot& q) { q.in.imu_ok = false; });
   refuses([](Robot& q) { q.in.tilt_checked = false; });
+  refuses([](Robot& q) { q.in.gains_set = false; });
   Robot unchecked;
   unchecked.in.tilt_checked = false;
   unchecked.run(2); CHECK(unchecked.body.faults() == 0);

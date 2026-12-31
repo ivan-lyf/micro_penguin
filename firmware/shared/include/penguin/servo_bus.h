@@ -14,7 +14,7 @@ namespace scs {
 
 constexpr uint8_t kBroadcast = 0xFE;
 enum Reg : uint8_t {
-  kRegId = 5, kRegTorque = 40, kRegGoal = 42, kRegLock = 48, kRegPosition = 56,
+  kRegId = 5, kRegGain = 21, kRegDamping = 22, kRegTorque = 40, kRegGoal = 42, kRegLock = 48, kRegPosition = 56,
 };
 constexpr int kFeedbackLen = 8;  // position, speed, load, voltage, temperature
 

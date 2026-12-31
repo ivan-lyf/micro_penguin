@@ -75,6 +75,8 @@ The pins in the config file come from the circuit board's schematic, but no boar
 5. **Check the leg range.** The software stops at 20° for hip roll and 30° for hip pitch and ankles, which is as far as the body has been checked on the computer. It also keeps the feet from touching each other or the body. Move each leg by hand and lower the limits in the config file if anything touches.
 6. **Test with the legs in the air**, then on the floor with a hand around it. Type `stand`, then `walk 0.05 0 5`. Type `rest` to finish.
 
+**Softer or stiffer legs.** The motor has a gain setting from 0 to 254: how hard it pushes back when it is off target. In simulation, softer legs rock less. `scan` shows the factory value, `gain 1 10` tries a value on motor 1 until its power goes off, and `kLegGain` in the config file sets it for all six legs. It stays at the factory setting until a real motor has been measured. The setting's address comes from [Pollen Robotics' driver for this motor](https://github.com/pollen-robotics/rustypot/blob/develop/src/servo/feetech/scs0009.rs) and the [maker's table for its family](https://docs.waveshare.com/Memory_Map_Explanation/SC_Servo_Memory_Map_Explanation).
+
 On the head chip, `say walk forward` acts as if it had heard the phrase.
 
 ## Load a trained walk
