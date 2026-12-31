@@ -21,7 +21,7 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 | A7 | MPU-6050 balance sensor module | GY-521 | 2 | 4.88 | [Polar Parts](https://polarparts.ca/categories/sensors) | live page |
 | A10 | MAX98357A amplifier module, 7 pins | MAX98357A | 1 | 10.19 | [Polar Parts](https://polarparts.ca/products/max98357a-i2s-3w-class-d-amplifier-breakout) | saved page, Dec 2026 |
 | A8 | Servo plug housings and crimp pins | Molex 50-37-5033 and 08-70-1040 | 1 | 5.00 | [DigiKey](https://digikey.com/product-detail/en/molex-llc/0050375033/WM18874-ND/280419) | allowance |
-| A9 | Screws, inserts, wire, foam tape | sizes to come from the body design | 1 | 25.00 | Any | allowance |
+| A9 | Screws, inserts, bearings, magnets, wire, foam tape | sizes in [the table below](#screws-and-small-hardware) | 1 | 25.00 | Any | allowance |
 
 | Cost | CAD |
 | --- | --- |
@@ -33,6 +33,24 @@ Prices are in CAD and were looked up on 2026-12-31. "Live page" means the curren
 | **Planned total** | **478.88** |
 
 Parts soldered to the circuit board get their own list in the board's folder. Tools are not included: soldering iron, multimeter, small screwdrivers.
+
+## Screws and small hardware
+
+Counts come from the second body draft and may still change. Speaker and head board mounts may add up to 6 small screws.
+
+| Part | 中文 | Needed | Buy | Used for |
+| --- | --- | --- | --- | --- |
+| M2x6 self-tapping screw | M2x6 自攻螺丝 | 18 | 30 | Servo ears |
+| M2x8 self-tapping screw | M2x8 自攻螺丝 | 4 | 10 | Leg covers |
+| M2x5 self-tapping screw | M2x5 自攻螺丝 | 18 | 30 | Horn adapters |
+| M2x4 screw | M2x4 螺丝 | 9 | 15 | Centre of each servo horn |
+| Bearing 3 x 6 x 2.5 mm, MR63ZZ | MR63ZZ 轴承 3x6x2.5 | 4 | 6 | Far side of each hip and ankle |
+| M3x6 screw | M3x6 螺丝 | 4 | 10 | Bearings |
+| M3 washer, 0.5 mm thick | M3 平垫片 厚0.5 | 4 | 10 | Bearings |
+| M3 thin nut, 1.8 mm high | M3 薄螺母 厚1.8 | 4 | 10 | Bearings. The standard 2.4 mm nut doesn't fit |
+| M2.5x6 screw | M2.5x6 螺丝 | 14 | 25 | Shell, frame and board |
+| M2.5 heat-set insert, 3.5 mm long, for a 3.5 mm hole | M2.5 热熔铜螺母 长3.5 | 14 | 25 | Shell, frame and board |
+| Round magnet, 6 x 2 mm | 6x2 圆形强磁铁 | 4 | 8 | Belly hatch |
 
 ## What each part is for
 
@@ -57,13 +75,14 @@ Parts soldered to the circuit board get their own list in the board's folder. To
 | Servo current | 1.0 A each at stall. Each side has a 3 A converter: left leg and flipper on one, right leg, flipper and head on the other. That covers one whole leg stalled, but not every servo at once |
 | Servo plug | 5264-3P: pin 1 ground, pin 2 power, pin 3 signal. Board side is Molex 5267 header 22-03-5035, 2.50 mm pitch. Pin 1 direction is being confirmed by the board design |
 | Servo signal | The servo reads 2 V and above as high, so the ESP32's 3.3 V signal works |
-| Weight | About 406 g with the first body draft. In [simulation](../training/waddle/check_body_draft.py) at 390 to 430 g the penguin walks for 20 seconds on normal and grippy floors, and turns about 200 degrees in 20 seconds. On slippery floors the walk can fall after about 16 seconds. Balance training has to fix that |
+| Weight | About 415 g with the second body draft, 5 g under the 420 g limit. In [simulation](../training/waddle/check_body_draft.py) at 390 to 430 g the penguin walks for 20 seconds on normal and grippy floors, and turns about 200 degrees in 20 seconds. On slippery floors the walk can fall after about 16 seconds. Balance training has to fix that |
 | Charging | About 0.75 to 1 A into the battery, so roughly 1.5 to 2 hours. Use a USB-C supply of 15 W or more. Balancing is weak (20 to 40 mA), so check both cells now and then |
 | Battery | High-voltage type, 8.7 V at its limit. The board must accept at least that. Charge to 8.4 V |
 | Battery plug | XT30 on the pack, XT30 on the board |
 | Weight | Battery is 46 g, 28 g lighter than first planned |
 | Board size | 64 x 58 mm, lying flat. Agreed with the body design, with cut corners |
 | Servo mounting holes | Checked against the maker's 3D model: ears 32.5 mm end to end, 2.0 mm holes 28.5 mm apart, shaft 5.95 mm from the end of the case |
+| Speaker | 28.0 mm across, at most 5.2 mm deep. One shop lists the wires as only 28 mm long, so plan to extend them |
 | Servo horns | **Open.** The Polar Parts packing list shows no horns, but the body needs nine. [Seeed Studio](https://www.seeedstudio.com/Feetech-SCS0009-Servo-p-6535.html) sells the same servo at 8.99 USD each for ten or more, and [a reseller](https://www.pakronics.com.au/products/feetech-scs0009-ultra-compact-servo-6v-2-3kg-for-amazing-hand-ss100067882) lists three horns and screws with each. Its delivery cost to Canada is not checked |
 
 Servo figures come from the [Feetech SCS0009 datasheet](https://pages.switch-science.com/comparison/files/feetech/serial-scs/SCS0009_datasheet.pdf).

@@ -18,10 +18,10 @@ Checked on 2026-12-31. Rates used: [1 CNY = 0.2165 CAD](https://pluang.com/en/to
 | Speaker, 28 mm, 8 ohm, 1 to 2 W, up to 6 mm deep | 28mm 喇叭 8欧 2W 带线 | 1 | about 5 | 1 | estimate |
 | USB-C charger, 2 cells, with balancing | IP2326 2串 锂电池充电模块 Type-C 均衡 8.4V | 2 | about 8 | 3 | estimate |
 | Battery, 2 cells, 1100 mAh, XT30 | GNB 2S 1100mAh HV XT30 | 1 | about 60 | 13 | estimate |
-| Plugs, screws, inserts, bearings, magnets, wire | sizes to come from the body design | 1 set | about 80 | 17 | estimate |
+| Plugs, screws, inserts, bearings, magnets, wire | sizes and Chinese names in [parts-list.md](parts-list.md#screws-and-small-hardware) | 1 set | about 80 | 17 | estimate |
 | Five bare circuit boards | 嘉立创 PCB打样 | 1 | up to about 90 | 20 | estimate |
 | Parts soldered to the board | 立创商城 (LCSC), by exact part number | 1 set | about 115 | 25 | estimate |
-| 3D printing, about 165 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
+| 3D printing, about 172 g | 嘉立创 3D打印 | 1 set | about 160 | 35 | estimate |
 | **Total** | | | | **about 330** | |
 
 Allow up to about 400 CAD, because only the servo price comes from a shop page. The list includes three spare servos and a spare head board.
