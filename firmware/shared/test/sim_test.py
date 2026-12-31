@@ -19,6 +19,9 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 SIMPLE = "simple" in sys.argv
+# The trained walk to test. Name another .bin file on the command line to test that instead.
+WALK_FILE = pathlib.Path(next((a for a in sys.argv[2:] if a.endswith(".bin")),
+                              ROOT / "training/rl/policies/walk-v2.bin"))
 sys.path += [str(ROOT / p) for p in ("training/waddle", "training/rl/src", "firmware/tools")]
 import policy_file
 
@@ -283,7 +286,7 @@ def same_sums():  # the chip's sums must match numpy's, for files from either wr
 
 
 def trained():
-    return (ROOT / "training/rl/policies/walk-v1.bin").read_bytes()
+    return WALK_FILE.read_bytes()
 
 
 def effort():
@@ -295,7 +298,7 @@ def same_as_training():  # the same inputs must give the same targets as trainin
     from penguin_rl.deploy import Rehearsal
     from penguin_rl.policy_file import Policy
     cfg = tomllib.loads((ROOT / "training/rl/penguin.toml").read_text())
-    policy = Policy.load(ROOT / "training/rl/policies/walk-v1.bin")
+    policy = Policy.load(WALK_FILE)
     data, out, ms = trained(), np.zeros(6, np.float32), 0
     assert lib.pg_begin(data, len(data)) is None
 
@@ -331,19 +334,32 @@ def straight(delay):
 
 def readiness():
     """Is the trained walk fit for a real robot? The delay between reading the sensors and
-    the motors moving isn't known yet, so it has to stay calm at all of them."""
+    the motors moving isn't known yet, so it has to stay calm at all of them. It also has to
+    do at least half of what it is told, because a walk that only shuffles is calm too."""
     fit = True
     for ms in (2, 6, 10, 14, 18):
         s, effort_standing = stand(policy=trained(), mass=0.415, delay_ms=ms), 0.0
         if s.state == "standing":
             s.run(30, STAND)
             effort_standing = effort()
+        cm = left = right = effort_walking = 0.0
         if s.state == "standing":
-            s.run(20, WALK, forward=0.05)
-        ok = s.state == "walking" and effort_standing < 0.5 and effort() < 1.2
+            x, y = s.d.qpos[:2]
+            w, i, j, k = s.d.qpos[3:7]
+            ahead = np.array([1 - 2 * (j * j + k * k), 2 * (i * j + w * k)])
+            s.run(20, WALK, forward=0.05)  # asked for 100 cm
+            cm = 100 * float(ahead @ (s.d.qpos[0] - x, s.d.qpos[1] - y)) / np.hypot(*ahead)
+            effort_walking = effort()
+        if s.state == "walking":
+            left = np.degrees(s.run(10, WALK, turn=0.5))  # asked for 286 degrees
+        if s.state == "walking":
+            right = -np.degrees(s.run(10, WALK, turn=-0.5))
+        ok = (s.state == "walking" and effort_standing < 0.5 and max(effort_walking, effort()) < 1.2
+              and cm >= 50 and min(left, right) >= 143)
         fit &= ok
-        results.append((None, f"{ms:2} ms delay", f"{'calm' if ok else 'NOT GOOD ENOUGH'}: {s.state}, effort "
-                        f"{effort_standing:.1f} standing, {effort():.1f} at the end"))
+        results.append((None, f"{ms:2} ms delay", f"{'good' if ok else 'NOT GOOD ENOUGH'}: {s.state}, {cm:.0f} cm ahead in 20 s, "
+                        f"turns {left:.0f} left and {right:.0f} right in 10 s, effort {effort_standing:.1f} standing, "
+                        f"{effort_walking:.1f} walking, {effort():.1f} after turning"))
     marked = policy_file.unpack(trained())["cleared"]
     report("the trained walk is only marked for a real robot if it is fit", fit or not marked,
            f"{'fit' if fit else 'not fit'}, {'marked as cleared' if marked else 'marked as simulation only'}")
