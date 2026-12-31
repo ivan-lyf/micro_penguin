@@ -47,7 +47,7 @@ physics_hz = 250
 action_scale = [20, 25, 25]  # hip roll, hip pitch, ankle: degrees for an action of 1.0
 default_pose = [0, 0, -3]    # the same joints, standing, in degrees
 max_target_change = 0.20     # rad per policy tick, also enforced by the firmware
-gait_hz = 1.6            # full left-right waddles per second. 1.6 is what the fixed waddle found best
+gait_hz = 2.0            # full left-right waddles per second
 
 [commands]               # what the penguin is asked to do in training
 speed = [-0.05, 0.10]    # m/s, backwards to forwards
@@ -84,10 +84,10 @@ alive = 0.5
 sideways = -1.0
 tilt = -4.0
 body_wobble = -0.02
-action_change = -2.0
+action_change = -1.2
 servo_heat = -0.20       # sustained effort squared, compared with the rated torque, summed over servos
 joint_speed = -0.003
-foot_slip = -0.5
+foot_slip = -0.2
 stand_still = -1.5       # also charges for pushing the legs against each other while standing
 fall = -5.0              # once, when it falls
 
@@ -103,7 +103,7 @@ epochs = 5
 minibatches = 4
 learning_rate = 1.0e-3
 target_kl = 0.01
-gamma = 0.98
+gamma = 0.99
 lam = 0.95
 clip = 0.2
 entropy = 0.01
