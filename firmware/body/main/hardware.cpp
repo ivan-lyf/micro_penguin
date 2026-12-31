@@ -15,6 +15,8 @@
 #include "esp_rom_sys.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "nvs.h"
+#include "nvs_flash.h"
 #include "penguin_config.h"
 
 using namespace penguin;
@@ -77,6 +79,12 @@ void power_pin_off() {
 void servo_power(bool on) { gpio_set_level(gpio_num_t(pin::kServoPower), on); }
 
 void init() {
+  esp_err_t e = nvs_flash_init();
+  if (e == ESP_ERR_NVS_NO_FREE_PAGES || e == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+    ESP_ERROR_CHECK(nvs_flash_erase());
+    e = nvs_flash_init();
+  }
+  ESP_ERROR_CHECK(e);
   uart_setup(kServoUart, cfg::kServoBaud, pin::kServoTx, pin::kServoRx);
   // Hand over every byte at once. The default waits for 120, or a pause.
   ESP_ERROR_CHECK(uart_set_rx_full_threshold(kServoUart, 1));
@@ -206,6 +214,33 @@ float battery_volts() {
 
 int link_read(uint8_t* buf, int size) { return uart_read_bytes(kLinkUart, buf, size, 0); }
 void link_write(const uint8_t* buf, int size) { uart_write_bytes(kLinkUart, buf, size); }
+
+// The saved mark includes kImuMount, so changing that asks for the check again.
+namespace {
+uint32_t mount_mark() {
+  uint32_t mark = 1;
+  for (const auto& row : pin::kImuMount)
+    for (float v : row) mark = mark * 3 + uint32_t(lroundf(v) + 1);
+  return mark;
+}
+}  // namespace
+
+bool tilt_check_saved() {
+  nvs_handle_t h;
+  uint32_t v = 0;
+  if (nvs_open("body", NVS_READONLY, &h) != ESP_OK) return false;
+  const bool ok = nvs_get_u32(h, "tilt_ok", &v) == ESP_OK && v == mount_mark();
+  nvs_close(h);
+  return ok;
+}
+
+void tilt_check_save(bool passed) {
+  nvs_handle_t h;
+  ESP_ERROR_CHECK(nvs_open("body", NVS_READWRITE, &h));
+  ESP_ERROR_CHECK(nvs_set_u32(h, "tilt_ok", passed ? mount_mark() : 0));
+  ESP_ERROR_CHECK(nvs_commit(h));
+  nvs_close(h);
+}
 
 const uint8_t* policy_data(size_t* size) {
   const esp_partition_t* p =

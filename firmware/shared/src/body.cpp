@@ -56,7 +56,7 @@ bool Body::can_walk() const { return (policy_ && policy_->ok()) || kAllowBuiltIn
 bool Body::may_stand(const BodyInput& in) const {
   for (int i = 0; i < kNumLegs; ++i)
     if (!in.servo[i].ok) return false;
-  return in.imu_ok && tilt_ < kStandUpTilt && now_ - still_since_ >= 1000 &&
+  return in.imu_ok && in.tilt_checked && tilt_ < kStandUpTilt && now_ - still_since_ >= 1000 &&
          hottest_ < kCoolEnough && !battery_low_ && volts_ > kBattWarn;
 }
 
@@ -177,6 +177,8 @@ const BodyOutput& Body::tick(const BodyInput& in) {
     case State::kRelaxed:
     case State::kStopped:
       out_.torque = false;
+      if (in.tilt_checked) faults_ &= uint16_t(~kFaultNotChecked);
+      else if (stand_asked_) { faults_ |= kFaultNotChecked; stand_asked_ = false; }
       if (stand_asked_ && may_stand(in)) {
         stand_asked_ = false;
         faults_ = 0;

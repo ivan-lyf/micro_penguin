@@ -31,6 +31,7 @@ int pg_tick(uint32_t ms, const float* angle, const float* load, const float* cel
   BodyInput in;
   in.now_ms = ms;
   in.imu_ok = attitude.ready();
+  in.tilt_checked = true;
   in.up = attitude.up();
   in.gyro = attitude.gyro();
   for (int i = 0; i < cfg::kNumServos; ++i)

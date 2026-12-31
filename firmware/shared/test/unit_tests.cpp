@@ -5,6 +5,7 @@
 #include <functional>
 #include <vector>
 
+#include "penguin/tilt_check.h"
 #include "penguin/body.h"
 #include "penguin/brain.h"
 #include "penguin/crc.h"
@@ -181,7 +182,7 @@ struct Robot {  // perfect servos: they go where they are told
   float biggest_step = 0;
   explicit Robot(const Policy* p = nullptr) {
     body.begin(p);
-    in.imu_ok = true;
+    in.imu_ok = in.tilt_checked = true;
     in.volts = 7.8f;
     for (auto& s : in.servo) { s.ok = true; s.celsius = 30; s.angle = 0.1f; }
   }
@@ -206,6 +207,21 @@ struct Robot {  // perfect servos: they go where they are told
   void stand() { run(1.5f); mode = Mode::kStand; run(4); CHECK(body.state() == State::kStanding); }
   void walk() { stand(); mode = Mode::kWalk; forward = 0.05f; run(2); CHECK(body.state() == State::kWalking); }
 };
+
+static void tilt_check() {
+  const Vec3 flat{0, 0, 1}, front{0.5f, 0, 0.87f}, back{-0.5f, 0, 0.87f}, left{0, 0.5f, 0.87f},
+      right{0, -0.5f, 0.87f}, upside_down{0, 0, -1}, corner{0.4f, 0.4f, 0.82f};
+  auto hold = [](TiltCheck& c, Vec3 up, int ticks = 60) { for (int i = 0; i < ticks; ++i) c.step(up); return c.stage(); };
+  using S = TiltCheck;
+  { S c; CHECK(hold(c, flat) == S::kFront && hold(c, flat) == S::kFront);
+    CHECK(hold(c, corner) == S::kFront);  // between two directions: wait
+    CHECK(hold(c, front) == S::kLeft && hold(c, front) == S::kLeft);  // must be put down first
+    CHECK(hold(c, flat) == S::kLeft && hold(c, left) == S::kPassed); }
+  { S c; CHECK(hold(c, upside_down) == S::kWrong); }
+  for (Vec3 v : {back, left, right}) { S c; hold(c, flat); CHECK(hold(c, v) == S::kWrong); }
+  for (Vec3 v : {back, front, right}) { S c; hold(c, flat); hold(c, front); hold(c, flat); CHECK(hold(c, v) == S::kWrong); }
+  { S c; hold(c, flat); for (int i = 0; i < 20; ++i) { hold(c, left, 20); hold(c, flat, 5); } CHECK(c.stage() == S::kFront); }  // a wobble
+}
 
 static void body_start() {
   Robot r;
@@ -235,6 +251,12 @@ static void body_start() {
     CHECK(!q.out.torque && q.body.state() != State::kStanding);
   };
   refuses([](Robot& q) { q.in.imu_ok = false; });
+  refuses([](Robot& q) { q.in.tilt_checked = false; });
+  Robot unchecked;
+  unchecked.in.tilt_checked = false;
+  unchecked.run(2); CHECK(unchecked.body.faults() == 0);
+  unchecked.mode = Mode::kStand; unchecked.run(1); CHECK(unchecked.body.faults() == kFaultNotChecked);
+  unchecked.in.tilt_checked = true; unchecked.run(4); CHECK(unchecked.body.faults() == 0 && !unchecked.out.torque);
   refuses([](Robot& q) { q.in.servo[4].ok = false; });
   refuses([](Robot& q) { q.in.servo[2].celsius = 55; });
   refuses([](Robot& q) { q.in.volts = 6.9f; });
@@ -513,7 +535,7 @@ static void recorded_lines() {
 int main() {
   const struct { const char* name; void (*fn)(); } all[] = {
       {"servo messages", servo_messages}, {"balance", balance}, {"policy file", policy_file},
-      {"wire between chips", link}, {"start-up", body_start}, {"emergency stops", body_stops},
+      {"wire between chips", link}, {"direction check", tilt_check}, {"start-up", body_start}, {"emergency stops", body_stops},
       {"battery", body_battery}, {"running a policy", body_policy}, {"head and flippers", extras}, {"legs keep clear", leg_rules},
       {"behaviour", brain}, {"ball spotting", eyes}, {"chirps", voice}, {"recorded lines", recorded_lines}};
   for (const auto& t : all) {

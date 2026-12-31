@@ -30,6 +30,8 @@ bool imu_read(penguin::Vec3* gyro, penguin::Vec3* accel);  // rad/s and g, body 
 float battery_volts();
 int link_read(uint8_t* buf, int size);     // returns at once
 void link_write(const uint8_t* buf, int size);
+bool tilt_check_saved();                   // passed before, with the same kImuMount
+void tilt_check_save(bool passed);
 const uint8_t* policy_data(size_t* size);  // the "policy" area of the flash
 
 }  // namespace hw

@@ -26,7 +26,7 @@ enum class State : uint8_t { kStarting, kRelaxed, kStandingUp, kStanding, kWalki
 enum Fault : uint16_t {
   kFaultFell = 1, kFaultOverload = 2, kFaultServoLost = 4, kFaultImu = 8,
   kFaultHot = 16, kFaultBattery = 32, kFaultLate = 64, kFaultPose = 128,
-  kFaultLink = 256, kFaultPolicy = 512,
+  kFaultLink = 256, kFaultPolicy = 512, kFaultNotChecked = 1024,
 };
 
 struct Status {        // body to head, 5 times a second

@@ -1,6 +1,6 @@
 # Built two ways: as an ESP-IDF component for the chips, and on a computer for tests.
 set(SRCS src/attitude.cpp src/body.cpp src/brain.cpp src/gait.cpp src/link.cpp
-         src/policy.cpp src/servo_bus.cpp src/voice.cpp)
+         src/policy.cpp src/servo_bus.cpp src/tilt_check.cpp src/voice.cpp)
 if(ESP_PLATFORM)
   idf_component_register(SRCS ${SRCS} INCLUDE_DIRS include)
   target_compile_options(${COMPONENT_LIB} PRIVATE -O2 -Wdouble-promotion)

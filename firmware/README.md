@@ -28,6 +28,7 @@ The penguin has two small computers, so that a busy or crashed head can't make i
 | If this happens | The penguin does this |
 | --- | --- |
 | It switches on | Motors stay off until it is asked to stand up |
+| The balance sensor's direction was never checked | It refuses to stand |
 | It falls | Motors off within about 0.1 s of passing 50° |
 | A leg motor stops answering | All motors off |
 | A leg strains | Head and flippers hold still. After 0.5 s it stops walking, after 1.5 s motors off |
@@ -67,7 +68,7 @@ Do the same in `firmware/head` for the head chip. Its first build downloads the 
 The pins in the config file come from the circuit board's schematic, but no board has been made yet. **Compare them with the board first.** Keep the battery unplugged when a step doesn't need the motors.
 
 1. **Number the motors, one at a time.** They all arrive with the same number. Plug in one, type `scan`, then `setid 1 2` to change 1 into 2. Numbers 1 to 6 are the left hip roll, left hip pitch, left ankle, then the same on the right. 7 is the head, 8 the left flipper, 9 the right.
-2. **Check the balance sensor.** Hold it still and level and type `status`. The tilt should be near 0°. If it isn't, correct `kImuMount`.
+2. **Check the balance sensor. This is required.** Type `tiltcheck` and follow the steps: lay it flat, lift the front, then lift its left side. The penguin refuses to stand until this has passed once, because a sensor facing the wrong way would make it throw itself over. If it says the direction is wrong, compare the arrows on the sensor with [the board guide](../hardware/pcb/README.md) and correct `kImuMount`. Do it again if you ever replace the sensor.
 3. **Check directions.** Turn each joint by hand and watch `status`. If an angle goes the wrong way, change that motor's `dir` in the config file. A positive hip roll moves either foot to the penguin's left. A positive hip pitch swings the foot backwards. A positive ankle angle points the toes down. A positive head turn is to the left, and a positive flipper lifts forward.
 4. **Set the zero.** Hold everything straight, type `zero`, and copy the printed trims into the config file.
 5. **Check the leg range.** The software stops at 20° for hip roll and 30° for hip pitch and ankles, which is as far as the body has been checked on the computer. It also keeps the feet from touching each other or the body. Move each leg by hand and lower the limits in the config file if anything touches.

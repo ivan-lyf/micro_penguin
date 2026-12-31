@@ -5,6 +5,7 @@
 //           control_task   50 times a second   read legs, decide, move legs
 //   core 0  link_task                          talk to the head chip
 //           console                            typed commands over USB
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -18,6 +19,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "hardware.h"
+#include "penguin/tilt_check.h"
 
 using namespace penguin;
 
@@ -32,6 +34,7 @@ Command order;          // the newest order
 bool order_new = false;
 int64_t console_until = 0;  // orders typed over USB win until this time
 Status status_now;
+std::atomic<bool> tilt_checked{false};
 struct Reading { ServoReading servo; float volts; uint32_t ms; };
 struct { Reading joint[cfg::kNumServos]; bool imu_ok; int worst_us; int late; } report;
 const char* const kNames[cfg::kNumServos] = {
@@ -131,6 +134,7 @@ void control_task(void*) {
     in.volts = hw::battery_volts();
     taskENTER_CRITICAL(&lock);
     in.imu_ok = imu_now.ready && now - imu_now.at < 15000;
+    in.tilt_checked = tilt_checked;
     in.up = imu_now.up;
     in.gyro = imu_now.gyro;
     in.has_command = order_new;
@@ -226,9 +230,10 @@ int cmd_status(int, char**) {
                                       "walking", "about to let go: hold it", "stopped"};
   static const char* const why[] = {"fell", "overload", "servo lost", "balance sensor", "hot",
                                     "battery", "too slow", "joint not in place", "head chip silent",
-                                    "bad policy output"};
+                                    "bad policy output",
+                                    "type tiltcheck first, it has not been done yet"};
   printf("%s, using %s\n", names[int(s.state)], s.has_policy ? "the trained policy" : "the built-in gait");
-  for (int i = 0; i < 10; ++i)
+  for (int i = 0; i < 11; ++i)
     if (s.faults >> i & 1) printf("  problem: %s\n", why[i]);
   printf("battery %.2f V, tilt %.1f deg, balance sensor %s\n", double(s.volts),
          double(s.tilt / cfg::kDeg), r.imu_ok ? "ok" : "not ready");
@@ -251,19 +256,58 @@ int cmd_walk(int n, char** a) {
   type_order(Mode::kWalk, strtof(a[1], nullptr), strtof(a[2], nullptr), sec < 1 ? 1 : sec > 30 ? 30 : sec);
   return 0;
 }
-int add_job(Job j) {
+bool motors_off() {
   taskENTER_CRITICAL(&lock);
   const State s = status_now.state;
   taskEXIT_CRITICAL(&lock);
   if (s != State::kRelaxed && s != State::kStopped && s != State::kStarting) {
     printf("Only while the motors are off. Type: rest\n");
-    return 1;
+    return false;
   }
+  return true;
+}
+int add_job(Job j) {
+  if (!motors_off()) return 1;
   xQueueSend(jobs, &j, 0);
   return 0;
 }
 int cmd_scan(int, char**) { return add_job({Job::kScan, 0, 0}); }
 int cmd_zero(int, char**) { return add_job({Job::kZero, 0, 0}); }
+// Proves that the balance sensor's arrows point the way the code expects. If not,
+// the penguin would throw itself over, so it won't stand until this has passed.
+int cmd_tiltcheck(int, char**) {
+  if (!motors_off()) return 1;
+  tilt_checked = false;
+  hw::tilt_check_save(false);
+  static const char* const ask[] = {
+      "Put the penguin flat, facing away from you, and let go.",
+      "Good. Now lift its FRONT (the beak side) by a hand's width and hold it.",
+      "Good. Put it flat again, then lift its own LEFT side and hold it."};
+  TiltCheck check;
+  int said = -1;
+  Vec3 up;
+  for (int i = 0; i < 90 * 50 && check.stage() < TiltCheck::kPassed; ++i) {
+    if (check.stage() != said) printf("%s\n", ask[said = check.stage()]);
+    vTaskDelay(pdMS_TO_TICKS(20));
+    taskENTER_CRITICAL(&lock);
+    const bool fresh = imu_now.ready && us() - imu_now.at < 15000;
+    up = imu_now.up;
+    taskEXIT_CRITICAL(&lock);
+    if (fresh) check.step(up);
+  }
+  if (check.stage() == TiltCheck::kPassed) {
+    hw::tilt_check_save(true);
+    tilt_checked = true;
+    printf("Passed and saved. The penguin may stand up now.\n");
+    return 0;
+  }
+  if (check.stage() == TiltCheck::kWrong)
+    printf("WRONG direction. The sensor says up is x %.2f, y %.2f, z %.2f.\n"
+           "Compare its arrows with kImuMount in penguin_config.h, then try again.\n",
+           double(up.x), double(up.y), double(up.z));
+  else printf("Gave up waiting. Is the balance sensor ready? Type: status\n");
+  return 1;
+}
 int cmd_setid(int n, char** a) {
   if (n != 3) { printf("setid <old> <new>, with only ONE servo plugged in\n"); return 1; }
   return add_job({Job::kSetId, atoi(a[1]), atoi(a[2])});
@@ -281,6 +325,7 @@ void start_console() {
       {"walk", "walk <m/s> <turn rad/s> <seconds>", cmd_walk},
       {"stop", "Stop walking and stand", cmd_stop},
       {"rest", "Motors off after 5 seconds. Take hold of the penguin", cmd_rest},
+      {"tiltcheck", "Check the balance sensor's direction. Needed once before standing", cmd_tiltcheck},
       {"scan", "List the servos that answer", cmd_scan},
       {"setid", "setid <old> <new>. Only one servo may be plugged in", cmd_setid},
       {"zero", "With the legs held straight, print the trim values", cmd_zero}};
@@ -298,6 +343,8 @@ void start_console() {
 extern "C" void app_main() {
   hw::power_pin_off();
   hw::init();
+  tilt_checked = hw::tilt_check_saved();
+  if (!tilt_checked) ESP_LOGW(TAG, "It won't stand until you type tiltcheck and follow the steps.");
 
   size_t size = 0;
   const uint8_t* data = hw::policy_data(&size);
