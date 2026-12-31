@@ -206,7 +206,7 @@ def main():
             s.add_argument("--name", help="folder name under runs/")
             s.add_argument("--steps", type=float, help="ticks to train for, for example 2e6 for a quick try")
             s.add_argument("--resume", action="store_true")
-            s.add_argument("--start-from", help="begin with a saved walk, such as policies/walk-v2.pt, instead of from nothing")
+            s.add_argument("--start-from", help="begin with a saved walk, such as policies/walk-v3.pt, instead of from nothing")
     s = sub.add_parser("export", help="turn a checkpoint into policy.bin")
     s.add_argument("checkpoint", type=Path)
     s.add_argument("--out", type=Path)

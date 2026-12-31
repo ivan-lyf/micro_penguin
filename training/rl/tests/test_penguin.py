@@ -158,7 +158,7 @@ def test_clearance_rules():
 
 def test_saved_walk_still_works(cfg):
     """The policy in the repository walks forward for 5 seconds with the current settings."""
-    path = config.ROOT / "policies" / "walk-v2.bin"
+    path = config.ROOT / "policies" / "walk-v3.bin"
     sim = Rehearsal(cfg, Policy.load(path), seed=1)
     for _ in range(250):
         assert sim.tick(0.08, 0), "fell over"

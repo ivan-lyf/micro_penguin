@@ -11,7 +11,7 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 | Command | What it does |
 | --- | --- |
 | `uv run penguin benchmark` | Times your computer and estimates a full training run |
-| `uv run penguin train --name first --start-from policies/walk-v2.pt` | Trains a little more, starting from the walk that works. Do this after a change |
+| `uv run penguin train --name first --start-from policies/walk-v3.pt` | Trains a little more, starting from the walk that works. Do this after a change |
 | `uv run penguin train --name scratch` | Trains from nothing, six times as long |
 | `uv run penguin test runs/first/policy.bin` | Tries the result on 20 new penguins |
 | `uv run penguin video runs/first/policy.bin` | Films it |
@@ -31,26 +31,24 @@ A thousand simulated penguins practise at once, and what they learn becomes a sm
 
 ## Where this stands
 
-It works in simulation. No real robot has used it yet. This is [policies/walk-v2.bin](policies/walk-v2.bin), tested on 20 new penguins of different weight, grip, motor strength and reaction time:
+It works in simulation. No real robot has used it yet. This is [policies/walk-v3.bin](policies/walk-v3.bin), from one full run of 90 million ticks with the settings in this folder. It was tested on 20 new penguins of different weight, grip, motor strength and reaction time:
 
 | Asked for | Stayed up for 15 s | What it did | Hardest-working servo, average and worst penguin |
 | --- | --- | --- | --- |
 | Stand still | 20 of 20 | Stood still | 0.2, 0.4 |
-| Forward, 8 cm/s | 20 of 20 | 8.1 cm/s | 1.2, 2.1 |
-| Forward, 4 cm/s | 19 of 20 | 4.2 cm/s | 1.0, 1.7 |
-| Backward, 5 cm/s | 19 of 20 | 3.3 cm/s, its weakest move | 1.2, 2.2 |
-| Turn left or right, 29 degrees a second | 39 of 40 | 25 to 26 degrees a second | 1.1, 2.1 |
-| Forward in a curve, 6 cm/s | 19 of 20 | 5.6 cm/s | 1.2, 2.0 |
+| Forward, 8 cm/s | 20 of 20 | 8.1 cm/s | 1.2, 2.0 |
+| Forward, 4 cm/s | 20 of 20 | 3.4 cm/s | 1.1, 2.0 |
+| Backward, 5 cm/s | 20 of 20 | 4.9 cm/s | 1.1, 2.1 |
+| Turn left or right, 29 degrees a second | 40 of 40 | 22 to 23 degrees a second, its weakest move | 1.0, 2.1 |
+| Forward in a curve, 6 cm/s | 20 of 20 | 5.9 cm/s | 1.1, 2.0 |
 
-In the last column, 1 is what the servo can keep up without overheating. Standing is well below it. Walking is around it, and well above it for penguins whose servos are much stiffer or slower to react than we expect. Measure a real servo before trusting this.
+In the last column, 1 is what the servo can keep up without overheating. Standing is well below it. Walking is around it, and well above it for penguins whose servos are much stiffer or slower to react than we expect. Measure a real servo before trusting this. `penguin test` lists these strained penguins as problems, and it should.
 
-It also passes the 66 checks in the robot's own code ([sim_test.py](../../firmware/shared/test/sim_test.py)), some of them at five different delays between sensing and moving. There the effort is at most 0.1 standing and 1.1 walking forward. By itself it wanders off course by a few degrees a second. The firmware steers it straight.
+It also passes the 66 checks in the robot's own code ([sim_test.py](../../firmware/shared/test/sim_test.py)). A stricter check for real robots is met when commands reach the servos within 10 thousandths of a second, but not at 14 and 18, where the servos work too hard.
 
-The first walk, [walk-v1.bin](policies/walk-v1.bin), is kept for comparison only. It rocks while standing, and at some delays it falls.
+Older walks are kept for comparison: [walk-v2.bin](policies/walk-v2.bin) turns a little faster and takes slightly harder shoves, but is worse at going backward and on grippy floors. [walk-v1.bin](policies/walk-v1.bin) rocks while standing and falls at some delays.
 
-The firmware also has a stricter check for real robots, which counts turning. walk-v2 passes it when commands reach the servos within 10 thousandths of a second, but strains them while turning at 14 and 18.
-
-**Training it yourself.** The short run in the Mac guide starts from walk-v2. We tried it: 140 of 140 penguins stayed up, with speeds much like the table. It failed one of the 66 checks in the robot's own code, a fall after quick changes of order, so results vary from run to run. Training from nothing with the present settings has not reached a walk this good yet.
+Results vary from run to run, so always test your own.
 
 What the simulation leaves out: play in the servo gears, uneven floors, and how the real servo behaves. Its stiffness and friction are guesses until one is measured.
 
