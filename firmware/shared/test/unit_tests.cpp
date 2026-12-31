@@ -499,7 +499,7 @@ static void getting_up() {
     r.run(1); CHECK(r.body.state() == State::kSittingDown);
     float worst = 0;  // the foot rule holds all the way
     r.run(1.5f, [&] { worst = std::min(worst, r.out.target[kLPitch] + r.out.target[kLAnkle]); });
-    CHECK(near(r.out.target[kLPitch], -75 * kDeg, 0.02f) && near(r.out.target[kLAnkle], 40 * kDeg, 0.02f));
+    CHECK(near(r.out.target[kLPitch], -75 * kDeg, 0.02f) && near(r.out.target[kLAnkle], kMovePitchPlusAnkleMin + 75 * kDeg, 0.02f));
     CHECK(worst > kMovePitchPlusAnkleMin - 0.01f && near(r.out.target[kLFlipper], -10 * kDeg, 0.02f));
     CHECK(r.biggest_step <= kMaxStepPerTick + 1e-5f);
     r.run(2); CHECK(r.body.state() == State::kSeated && !r.out.torque && r.body.faults() == 0);

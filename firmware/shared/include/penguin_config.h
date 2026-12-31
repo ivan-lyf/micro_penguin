@@ -116,7 +116,7 @@ constexpr bool kAllowBuiltInGait = true;
 // not finished, so every number here may still change. Nothing here runs without that network.
 constexpr bool kGetUpAfterFall = true;       // false: motors off after a fall, and ask for help
 // Hip pitch plus ankle. Outside this, the toes hit the belly or the heel hits the back.
-constexpr float kMovePitchPlusAnkleMin = -35 * kDeg, kMovePitchPlusAnkleMax = 50 * kDeg;
+constexpr float kMovePitchPlusAnkleMin = -68 * kDeg, kMovePitchPlusAnkleMax = 50 * kDeg;
 constexpr float kMoveSmooth = 0.3f;          // share of the way to the new target in each tick
 constexpr int kFallenStillMs = 1000;         // lie still this long first. Someone may be carrying it
 constexpr int kFallenGiveUpMs = 20000;       // never still for this long: give up

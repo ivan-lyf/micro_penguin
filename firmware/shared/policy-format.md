@@ -38,7 +38,7 @@ The inputs are plain units, and the file's mean and spread do the scaling. In or
 After the network has answered, the chip does this, in this order. Training must do the same.
 
 1. An output of 1 is the joint's upper limit, -1 the lower one and 0 the default pose.
-2. If hip pitch plus ankle is below -35° or above 50°, change the ankle until it isn't.
+2. If hip pitch plus ankle is below -68° or above 50°, change the ankle until it isn't.
 3. The same rule for the hip rolls as above.
 4. Move 30% of the way from the last target, and at most 0.20 rad.
 
